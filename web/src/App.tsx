@@ -22,6 +22,7 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  ChevronDown,
   Clock,
   Code,
   Cpu,
@@ -53,6 +54,7 @@ import {
   Wrench,
   X,
   Zap,
+  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@nous-research/ui/ui/components/button";
 import { SelectionSwitcher } from "@nous-research/ui/ui/components/selection-switcher";
@@ -91,8 +93,9 @@ import ChannelsPage from "@/pages/ChannelsPage";
 import WebhooksPage from "@/pages/WebhooksPage";
 import SystemPage from "@/pages/SystemPage";
 import ChatPage from "@/pages/ChatPage";
+import ImageGeneratorPage from "@/pages/ImageGeneratorPage";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+
 import { useI18n } from "@/i18n";
 import type { Translations } from "@/i18n/types";
 import { PluginPage, PluginSlot, usePlugins } from "@/plugins";
@@ -133,6 +136,7 @@ const CHAT_NAV_ITEM: NavItem = {
 const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/": RootRedirect,
   "/sessions": SessionsPage,
+  "/image-generator": ImageGeneratorPage,
   "/files": FilesPage,
   "/analytics": AnalyticsPage,
   "/models": ModelsPage,
@@ -160,13 +164,20 @@ function ChatRouteSink() {
   return null;
 }
 
+const ADMIN_PATHS = new Set([
+  "/files", "/logs", "/cron", "/skills", "/plugins", "/mcp", 
+  "/channels", "/webhooks", "/pairing", "/profiles", "/config", "/env", "/system", "/docs"
+]);
+
 const BUILTIN_NAV_REST: NavItem[] = [
+  { path: "/image-generator", label: "Image Generator", icon: ImageIcon },
   {
     path: "/sessions",
     labelKey: "sessions",
     label: "Sessions",
     icon: MessageSquare,
   },
+  { path: "/models", labelKey: "models", label: "Models", icon: Cpu },
   { path: "/files", label: "Files", icon: FolderOpen },
   {
     path: "/analytics",
@@ -174,12 +185,7 @@ const BUILTIN_NAV_REST: NavItem[] = [
     label: "Analytics",
     icon: BarChart3,
   },
-  {
-    path: "/models",
-    labelKey: "models",
-    label: "Models",
-    icon: Cpu,
-  },
+
   { path: "/logs", labelKey: "logs", label: "Logs", icon: FileText },
   { path: "/cron", labelKey: "cron", label: "Cron", icon: Clock },
   { path: "/skills", labelKey: "skills", label: "Skills", icon: Package },
@@ -202,6 +208,7 @@ const BUILTIN_NAV_REST: NavItem[] = [
 
 const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   Activity,
+  ImageIcon,
   BarChart3,
   Clock,
   Cpu,
@@ -275,7 +282,7 @@ function partitionSidebarNav(
   const coreItems: NavItem[] = [];
   const pluginItems: NavItem[] = [];
   for (const item of merged) {
-    if (builtinPaths.has(item.path)) coreItems.push(item);
+    if (builtinPaths.has(item.path) || item.path === "/kanban") coreItems.push(item);
     else pluginItems.push(item);
   }
   return { coreItems, pluginItems };
@@ -352,6 +359,8 @@ export default function App() {
   const { manifests, loading: pluginsLoading } = usePlugins();
   const { theme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [adminExpanded, setAdminExpanded] = useState(false);
+  const [pluginsExpanded, setPluginsExpanded] = useState(false);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   const [collapsed, setCollapsed] = useState(() => {
@@ -614,7 +623,7 @@ export default function App() {
               aria-label={t.app.navigation}
             >
               <ul className="flex flex-col">
-                {sidebarNav.coreItems.map((item) => (
+                {sidebarNav.coreItems.filter((i) => !ADMIN_PATHS.has(i.path)).map((item) => (
                   <SidebarNavLink
                     closeMobile={closeMobile}
                     collapsed={isDesktopCollapsed}
@@ -626,81 +635,107 @@ export default function App() {
                 ))}
               </ul>
 
+              <div className="flex flex-col mt-2">
+                <button
+                  onClick={() => setAdminExpanded(!adminExpanded)}
+                  className={cn(
+                    "flex items-center gap-3 px-5 py-2.5 text-text-tertiary hover:text-midground transition-colors",
+                    isDesktopCollapsed ? "justify-center" : "justify-between"
+                  )}
+                  title="Admin"
+                >
+                  {isDesktopCollapsed ? (
+                    <Shield className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <>
+                      <span className="font-sans text-display text-xs tracking-[0.12em] uppercase">Admin</span>
+                      <ChevronDown className={cn("h-4 w-4 transition-transform shrink-0", adminExpanded && "rotate-180")} />
+                    </>
+                  )}
+                </button>
+                
+                {adminExpanded && (
+                  <div className="flex flex-col mt-1">
+                    <ul className={cn("flex flex-col", !isDesktopCollapsed && "pl-2 border-l border-current/10 ml-5")}>
+                      {sidebarNav.coreItems.filter((i) => ADMIN_PATHS.has(i.path)).map((item) => (
+                        <SidebarNavLink
+                          closeMobile={closeMobile}
+                          collapsed={isDesktopCollapsed}
+                          item={item}
+                          key={item.path}
+                          t={t}
+                          tooltipWarmRef={tooltipWarmRef}
+                        />
+                      ))}
+                    </ul>
+                    <div className={cn("flex flex-col mt-2 pt-2 border-t border-current/10", !isDesktopCollapsed && "pl-2 border-l border-current/10 ml-5")}>
+                      <SidebarSystemActions
+                        collapsed={isDesktopCollapsed}
+                        onNavigate={closeMobile}
+                        status={sidebarStatus}
+                        tooltipWarmRef={tooltipWarmRef}
+                      />
+                      <div className="flex shrink-0 items-center gap-2 px-3 py-2 mt-2 border-t border-current/10 justify-between">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <PluginSlot name="header-right" />
+
+                          <SidebarIconWithTooltip
+                            collapsed={isDesktopCollapsed}
+                            label={t.language.switchTo}
+                            tooltipWarmRef={tooltipWarmRef}
+                          >
+                            <LanguageSwitcher collapsed={isDesktopCollapsed} dropUp={false} />
+                          </SidebarIconWithTooltip>
+                        </div>
+                      </div>
+                      <SidebarFooter status={sidebarStatus} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {sidebarNav.pluginItems.length > 0 && (
                 <div
                   aria-labelledby="hermes-sidebar-plugin-nav-heading"
-                  className="flex flex-col border-t border-current/10 pb-2"
+                  className="flex flex-col border-t border-current/10 pb-2 mt-2"
                   role="group"
                 >
-                  <span
+                  <button
+                    onClick={() => setPluginsExpanded(!pluginsExpanded)}
                     className={cn(
-                      "px-5 pt-2.5 pb-1",
-                      "font-sans text-display text-xs tracking-[0.12em] text-text-tertiary",
-                      isDesktopCollapsed && "lg:hidden",
+                      "flex items-center gap-3 px-5 py-2.5 text-text-tertiary hover:text-midground transition-colors mt-2",
+                      isDesktopCollapsed ? "justify-center" : "justify-between"
                     )}
+                    title={t.app.pluginNavSection}
                     id="hermes-sidebar-plugin-nav-heading"
                   >
-                    {t.app.pluginNavSection}
-                  </span>
+                    {isDesktopCollapsed ? (
+                      <Puzzle className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <>
+                        <span className="font-sans text-display text-xs tracking-[0.12em] uppercase">{t.app.pluginNavSection}</span>
+                        <ChevronDown className={cn("h-4 w-4 transition-transform shrink-0", pluginsExpanded && "rotate-180")} />
+                      </>
+                    )}
+                  </button>
 
-                  <ul className="flex flex-col">
-                    {sidebarNav.pluginItems.map((item) => (
-                      <SidebarNavLink
-                        closeMobile={closeMobile}
-                        collapsed={isDesktopCollapsed}
-                        item={item}
-                        key={item.path}
-                        t={t}
-                        tooltipWarmRef={tooltipWarmRef}
-                      />
-                    ))}
-                  </ul>
+                  {pluginsExpanded && (
+                    <ul className={cn("flex flex-col mt-1", !isDesktopCollapsed && "pl-2 border-l border-current/10 ml-5")}>
+                      {sidebarNav.pluginItems.map((item) => (
+                        <SidebarNavLink
+                          closeMobile={closeMobile}
+                          collapsed={isDesktopCollapsed}
+                          item={item}
+                          key={item.path}
+                          t={t}
+                          tooltipWarmRef={tooltipWarmRef}
+                        />
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
             </nav>
-
-            <SidebarSystemActions
-              collapsed={isDesktopCollapsed}
-              onNavigate={closeMobile}
-              status={sidebarStatus}
-              tooltipWarmRef={tooltipWarmRef}
-            />
-
-            <div
-              className={cn(
-                "flex shrink-0 items-center gap-2",
-                "px-3 py-2",
-                "border-t border-current/20",
-                isDesktopCollapsed
-                  ? "lg:flex-col lg:items-start lg:gap-3 lg:py-3"
-                  : "justify-between",
-              )}
-            >
-              <div
-                className={cn(
-                  "flex min-w-0 items-center gap-2",
-                  isDesktopCollapsed && "lg:flex-col lg:items-start",
-                )}
-              >
-                <PluginSlot name="header-right" />
-
-                <SidebarIconWithTooltip
-                  collapsed={isDesktopCollapsed}
-                  label={t.theme?.switchTheme ?? "Switch theme"}
-                  tooltipWarmRef={tooltipWarmRef}
-                >
-                  <ThemeSwitcher collapsed={isDesktopCollapsed} dropUp />
-                </SidebarIconWithTooltip>
-
-                <SidebarIconWithTooltip
-                  collapsed={isDesktopCollapsed}
-                  label={t.language.switchTo}
-                  tooltipWarmRef={tooltipWarmRef}
-                >
-                  <LanguageSwitcher collapsed={isDesktopCollapsed} dropUp />
-                </SidebarIconWithTooltip>
-              </div>
-            </div>
 
             <div
               className={cn(
@@ -709,7 +744,6 @@ export default function App() {
               )}
             >
               <AuthWidget />
-              <SidebarFooter status={sidebarStatus} />
             </div>
           </aside>
 

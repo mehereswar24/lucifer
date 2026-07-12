@@ -54,11 +54,11 @@
   --foreground: color-mix(in srgb, #ffffff 0%, transparent);
   --foreground-base: #ffffff;
   --foreground-alpha: 0;
-  --midground: color-mix(in srgb, #ff003c 100%, transparent);
-  --midground-base: #ff003c;
+  --midground: color-mix(in srgb, #ffffff 100%, transparent);
+  --midground-base: #ffffff;
   --midground-alpha: 1;
-  --background: color-mix(in srgb, #0a0002 100%, transparent);
-  --background-base: #0a0002;
+  --background: color-mix(in srgb, #000000 100%, transparent);
+  --background-base: #000000;
   --background-alpha: 1;
 
   /* Typography tokens — rewritten by ThemeProvider. Defaults match the
@@ -84,8 +84,8 @@
      look: cream input + emerald-400 output read as warm/cool against
      the dark canvas. Themes override via ThemeProvider, which emits
      these as `--series-input-token` / `--series-output-token`. */
-  --series-input-token: #ffe6cb;
-  --series-output-token: #34d399;
+  --series-input-token: #666666;
+  --series-output-token: #ffffff;
 }
 
 /* Theme tokens cascade into the document root so every descendant inherits

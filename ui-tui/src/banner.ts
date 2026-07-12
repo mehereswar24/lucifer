@@ -44,12 +44,12 @@ export function parseRichMarkup(markup: string): Line[] {
 }
 
 const LOGO_ART = [
-  '██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗',
-  '██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝',
-  '███████║█████╗  ██████╔╝██╔████╔██║█████╗  ███████╗█████╗███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║   ',
-  '██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██╔══╝  ╚════██║╚════╝██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║   ',
-  '██║  ██║███████╗██║  ██║██║ ╚═╝ ██║███████╗███████║      ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║   ',
-  '╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝╚══════╝      ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝   '
+  '██╗     ██╗   ██╗ ██████╗██╗███████╗███████╗██████╗ ',
+  '██║     ██║   ██║██╔════╝██║██╔════╝██╔════╝██╔══██╗',
+  '██║     ██║   ██║██║     ██║█████╗  █████╗  ██████╔╝',
+  '██║     ██║   ██║██║     ██║██╔══╝  ██╔══╝  ██╔══██╗',
+  '███████╗╚██████╔╝╚██████╗██║██║     ███████╗██║  ██║',
+  '╚══════╝ ╚═════╝  ╚═════╝╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝'
 ]
 
 const CADUCEUS_ART = [
@@ -83,7 +83,7 @@ export const LOGO_WIDTH = Math.max(...LOGO_ART.map(line => line.length))
 export const CADUCEUS_WIDTH = Math.max(...CADUCEUS_ART.map(line => line.length))
 
 export const logo = (c: ThemeColors, customLogo?: string): Line[] =>
-  customLogo ? parseRichMarkup(customLogo) : colorize(LOGO_ART, LOGO_GRADIENT, c)
+  colorize(LOGO_ART, LOGO_GRADIENT, c)
 
 export const caduceus = (c: ThemeColors, customHero?: string): Line[] =>
   customHero ? parseRichMarkup(customHero) : colorize(CADUCEUS_ART, CADUC_GRADIENT, c)

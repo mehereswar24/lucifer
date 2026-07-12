@@ -1865,6 +1865,7 @@ def _make_tui_argv(tui_dir: Path, tui_dev: bool) -> tuple[list[str], Path]:
         should_build = did_install or termux_need_rebuild
 
     if should_build:
+        print("\r\nLoading TUI... (Building bundle)\r\n", flush=True)
         npm = _node_bin("npm")
         result = subprocess.run(
             [npm, "run", "build"],

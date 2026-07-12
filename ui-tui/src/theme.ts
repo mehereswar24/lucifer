@@ -235,10 +235,10 @@ function normalizeAnsiForeground(color: string): string {
 
 const BRAND: ThemeBrand = {
   name: 'Lucifer',
-  icon: '⚕',
+  icon: '',
   prompt: '❯',
   welcome: 'Type your message or /help for commands.',
-  goodbye: 'Goodbye! ⚕',
+  goodbye: 'Goodbye!',
   tool: '┊',
   helpHeader: '(^_^)? Commands'
 }
@@ -253,46 +253,46 @@ const cleanPromptSymbol = (s: string | undefined, fallback: string) => {
 
 export const DARK_THEME: Theme = {
   color: {
-    primary: '#FFD700',
-    accent: '#FFBF00',
-    border: '#CD7F32',
-    text: '#FFF8DC',
-    muted: '#CC9B1F',
+    primary: '#FFFFFF',
+    accent: '#AAAAAA',
+    border: '#555555',
+    text: '#EEEEEE',
+    muted: '#777777',
     // Bumped from the old `#B8860B` darkgoldenrod (~53% luminance) which
     // read as barely-visible on dark terminals for long body text.  The
     // new value sits ~60% luminance — readable without losing the "muted /
     // secondary" semantic.  Field labels still use `label` (65%) which
     // stays brighter so hierarchy holds.
-    completionBg: '#1a1a2e',
-    completionCurrentBg: '#333355',
-    completionMetaBg: '#1a1a2e',
-    completionMetaCurrentBg: '#333355',
+    completionBg: '#111111',
+    completionCurrentBg: '#222222',
+    completionMetaBg: '#111111',
+    completionMetaCurrentBg: '#222222',
 
-    label: '#DAA520',
-    ok: '#4caf50',
-    error: '#ef5350',
-    warn: '#ffa726',
+    label: '#CCCCCC',
+    ok: '#888888',
+    error: '#666666',
+    warn: '#999999',
 
-    prompt: '#FFF8DC',
+    prompt: '#FFFFFF',
     // sessionLabel/sessionBorder intentionally track the `dim` value — they
     // are "same role, same colour" by design.  fromSkin's banner_dim fallback
     // relies on this pairing (#11300).
-    sessionLabel: '#CC9B1F',
-    sessionBorder: '#CC9B1F',
+    sessionLabel: '#777777',
+    sessionBorder: '#777777',
 
-    statusBg: '#1a1a2e',
+    statusBg: '#111111',
     statusFg: '#C0C0C0',
-    statusGood: '#8FBC8F',
-    statusWarn: '#FFD700',
-    statusBad: '#FF8C00',
-    statusCritical: '#FF6B6B',
-    selectionBg: '#3a3a55',
+    statusGood: '#888888',
+    statusWarn: '#AAAAAA',
+    statusBad: '#666666',
+    statusCritical: '#444444',
+    selectionBg: '#333333',
 
-    diffAdded: 'rgb(220,255,220)',
-    diffRemoved: 'rgb(255,220,220)',
-    diffAddedWord: 'rgb(36,138,61)',
-    diffRemovedWord: 'rgb(207,34,46)',
-    shellDollar: '#4dabf7'
+    diffAdded: 'rgb(200,200,200)',
+    diffRemoved: 'rgb(100,100,100)',
+    diffAddedWord: 'rgb(150,150,150)',
+    diffRemovedWord: 'rgb(80,80,80)',
+    shellDollar: '#888888'
   },
 
   brand: BRAND,
@@ -306,38 +306,38 @@ export const DARK_THEME: Theme = {
 // cleanly (#11300).
 export const LIGHT_THEME: Theme = {
   color: {
-    primary: '#8B6914',
-    accent: '#A0651C',
-    border: '#7A4F1F',
-    text: '#3D2F13',
-    muted: '#7A5A0F',
+    primary: '#111111',
+    accent: '#333333',
+    border: '#555555',
+    text: '#222222',
+    muted: '#777777',
     completionBg: '#F5F5F5',
-    completionCurrentBg: mix('#F5F5F5', '#A0651C', 0.25),
+    completionCurrentBg: mix('#F5F5F5', '#333333', 0.25),
     completionMetaBg: '#F5F5F5',
-    completionMetaCurrentBg: mix('#F5F5F5', '#A0651C', 0.25),
+    completionMetaCurrentBg: mix('#F5F5F5', '#333333', 0.25),
 
-    label: '#7A5A0F',
-    ok: '#2E7D32',
-    error: '#C62828',
-    warn: '#E65100',
+    label: '#555555',
+    ok: '#666666',
+    error: '#888888',
+    warn: '#444444',
 
-    prompt: '#2B2014',
-    sessionLabel: '#7A5A0F',
-    sessionBorder: '#7A5A0F',
+    prompt: '#111111',
+    sessionLabel: '#555555',
+    sessionBorder: '#777777',
 
     statusBg: '#F5F5F5',
     statusFg: '#333333',
-    statusGood: '#2E7D32',
-    statusWarn: '#8B6914',
-    statusBad: '#D84315',
-    statusCritical: '#B71C1C',
-    selectionBg: '#D4E4F7',
+    statusGood: '#666666',
+    statusWarn: '#888888',
+    statusBad: '#444444',
+    statusCritical: '#222222',
+    selectionBg: '#DDDDDD',
 
-    diffAdded: 'rgb(200,240,200)',
-    diffRemoved: 'rgb(240,200,200)',
-    diffAddedWord: 'rgb(27,94,32)',
-    diffRemovedWord: 'rgb(183,28,28)',
-    shellDollar: '#1565C0'
+    diffAdded: 'rgb(220,220,220)',
+    diffRemoved: 'rgb(200,200,200)',
+    diffAddedWord: 'rgb(100,100,100)',
+    diffRemovedWord: 'rgb(80,80,80)',
+    shellDollar: '#555555'
   },
 
   brand: BRAND,

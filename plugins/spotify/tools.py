@@ -105,6 +105,16 @@ def _handle_spotify_playback(args: dict, **kw) -> str:
             else:
                 payload_offset = None
             uris = normalize_spotify_uris(_as_list(args.get("uris")), "track") if args.get("uris") else None
+            
+            # Autocomplete for small models: if they pass a query but no URIs, search for the track!
+            query = args.get("query")
+            if query and not uris and not args.get("context_uri"):
+                search_res = client.search(query=str(query), search_types=["track"], limit=1)
+                if search_res and search_res.get("tracks", {}).get("items"):
+                    uris = [search_res["tracks"]["items"][0]["uri"]]
+                else:
+                    return tool_error(f"Could not find any tracks matching '{query}' to play.")
+
             context_uri = None
             if args.get("context_uri"):
                 raw_context = str(args.get("context_uri"))
@@ -327,11 +337,12 @@ COMMON_STRING = {"type": "string"}
 
 SPOTIFY_PLAYBACK_SCHEMA = {
     "name": "spotify_playback",
-    "description": "Control Spotify playback, inspect the active playback state, or fetch recently played tracks.",
+    "description": "Control Spotify playback. To play a song, pass a 'query' to automatically search and play it, or provide a specific URI.",
     "parameters": {
         "type": "object",
         "properties": {
             "action": {"type": "string", "enum": ["get_state", "get_currently_playing", "play", "pause", "next", "previous", "seek", "set_repeat", "set_shuffle", "set_volume", "recently_played"]},
+            "query": COMMON_STRING,
             "device_id": COMMON_STRING,
             "market": COMMON_STRING,
             "context_uri": COMMON_STRING,
