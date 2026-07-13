@@ -6,9 +6,9 @@ author: kshitijk4poor
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  lucifer:
+  neptune:
     tags: [TouchDesigner, MCP, twozero, creative-coding, real-time-visuals, generative-art, audio-reactive, VJ, installation, GLSL]
-    related_skills: [native-mcp, ascii-video, manim-video, lucifer-video]
+    related_skills: [native-mcp, ascii-video, manim-video, neptune-video]
 
 ---
 
@@ -25,7 +25,7 @@ metadata:
 ## Architecture
 
 ```
-Lucifer Agent -> MCP (Streamable HTTP) -> twozero.tox (port 40404) -> TD Python
+Neptune Agent -> MCP (Streamable HTTP) -> twozero.tox (port 40404) -> TD Python
 ```
 
 36 native tools. Free plugin (no payment/license — confirmed April 2026).
@@ -37,13 +37,13 @@ Hub health check: `GET http://localhost:40404/mcp` returns JSON with instance PI
 Run the setup script to handle everything:
 
 ```bash
-bash "${LUCIFER_HOME:-$HOME/.lucifer}/skills/creative/touchdesigner-mcp/scripts/setup.sh"
+bash "${NEPTUNE_HOME:-$HOME/.neptune}/skills/creative/touchdesigner-mcp/scripts/setup.sh"
 ```
 
 The script will:
 1. Check if TD is running
 2. Download twozero.tox if not already cached
-3. Add `twozero_td` MCP server to Lucifer config (if missing)
+3. Add `twozero_td` MCP server to Neptune config (if missing)
 4. Test the MCP connection on port 40404
 5. Report what manual steps remain (drag .tox into TD, enable MCP toggle)
 
@@ -51,7 +51,7 @@ The script will:
 
 1. **Drag `~/Downloads/twozero.tox` into the TD network editor** → click Install
 2. **Enable MCP:** click twozero icon → Settings → mcp → "auto start MCP" → Yes
-3. **Restart Lucifer session** to pick up the new MCP server
+3. **Restart Neptune session** to pick up the new MCP server
 
 After setup, verify:
 ```bash

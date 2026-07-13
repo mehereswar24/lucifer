@@ -35,13 +35,13 @@ test('desktop background child processes opt into hidden Windows consoles', () =
   requireHiddenChildOptions(source, /spawn\(\s*command,\s*args/)
   requireHiddenChildOptions(source, "spawn('curl'")
   requireHiddenChildOptions(source, /spawn\(\s*backend\.command,\s*backend\.args/)
-  requireHiddenChildOptions(source, /luciferProcess = spawn\(\s*backend\.command,\s*backend\.args/)
-  requireHiddenChildOptions(source, /spawn\(\s*py,\s*\['-m', 'lucifer_cli\.main', 'uninstall', '--gui-summary'\]/)
+  requireHiddenChildOptions(source, /neptuneProcess = spawn\(\s*backend\.command,\s*backend\.args/)
+  requireHiddenChildOptions(source, /spawn\(\s*py,\s*\['-m', 'neptune_cli\.main', 'uninstall', '--gui-summary'\]/)
 
-  assert.match(source, /function unwrapWindowsVenvLuciferCommand\(command, backendArgs\)/)
+  assert.match(source, /function unwrapWindowsVenvNeptuneCommand\(command, backendArgs\)/)
   assert.match(source, /function getVenvSitePackagesEntries\(venvRoot\)/)
   assert.match(source, /path\.join\(venvRoot, 'Lib', 'site-packages'\)/)
-  assert.match(source, /args: \['-m', 'lucifer_cli\.main', \.\.\.backendArgs\]/)
+  assert.match(source, /args: \['-m', 'neptune_cli\.main', \.\.\.backendArgs\]/)
 })
 
 test('desktop backend launches console python so child consoles are inherited, not pythonw', () => {
@@ -65,13 +65,13 @@ test('desktop backend launches console python so child consoles are inherited, n
   )
 
   // Console python restores stdout, so the port is announced on the normal
-  // LUCIFER_DASHBOARD_READY stdout line — no ready-file side channel is set.
+  // NEPTUNE_DASHBOARD_READY stdout line — no ready-file side channel is set.
   assert.doesNotMatch(source, /readyFile: true/, 'no backend should opt into the pythonw ready-file path')
 
   // Both desktop backend launches must still go through hiddenWindowsChildOptions
   // so the single backend console is created windowless.
   requireHiddenChildOptions(source, /spawn\(\s*backend\.command,\s*backend\.args/)
-  requireHiddenChildOptions(source, /luciferProcess = spawn\(\s*backend\.command,\s*backend\.args/)
+  requireHiddenChildOptions(source, /neptuneProcess = spawn\(\s*backend\.command,\s*backend\.args/)
 })
 
 test('desktop backend teardown tree-kills Windows backend descendants', () => {
@@ -84,17 +84,17 @@ test('desktop backend teardown tree-kills Windows backend descendants', () => {
   assert.match(helperSnippet, /forceKillProcessTree\(child\.pid\)/)
   assert.match(helperSnippet, /child\.kill\('SIGTERM'\)/)
 
-  const resetIndex = source.indexOf('function resetLuciferConnection()')
-  assert.notEqual(resetIndex, -1, 'missing resetLuciferConnection')
+  const resetIndex = source.indexOf('function resetNeptuneConnection()')
+  assert.notEqual(resetIndex, -1, 'missing resetNeptuneConnection')
   const resetSnippet = source.slice(resetIndex, resetIndex + 300)
-  assert.match(resetSnippet, /stopBackendChild\(luciferProcess\)/)
-  assert.doesNotMatch(resetSnippet, /luciferProcess\.kill\('SIGTERM'\)/)
+  assert.match(resetSnippet, /stopBackendChild\(neptuneProcess\)/)
+  assert.doesNotMatch(resetSnippet, /neptuneProcess\.kill\('SIGTERM'\)/)
 
   const quitIndex = source.indexOf("app.on('before-quit'")
   assert.notEqual(quitIndex, -1, 'missing before-quit handler')
   const quitSnippet = source.slice(quitIndex, quitIndex + 900)
-  assert.match(quitSnippet, /stopBackendChild\(luciferProcess\)/)
-  assert.doesNotMatch(quitSnippet, /luciferProcess\.kill\('SIGTERM'\)/)
+  assert.match(quitSnippet, /stopBackendChild\(neptuneProcess\)/)
+  assert.doesNotMatch(quitSnippet, /neptuneProcess\.kill\('SIGTERM'\)/)
 })
 
 test('intentional or interactive desktop child processes stay documented', () => {

@@ -19,12 +19,12 @@ def server():
     with patch.dict(
         "sys.modules",
         {
-            "lucifer_constants": MagicMock(
-                get_lucifer_home=MagicMock(return_value="/tmp/lucifer_test_moa_emit")
+            "neptune_constants": MagicMock(
+                get_neptune_home=MagicMock(return_value="/tmp/neptune_test_moa_emit")
             ),
-            "lucifer_cli.env_loader": MagicMock(),
-            "lucifer_cli.banner": MagicMock(),
-            "lucifer_state": MagicMock(),
+            "neptune_cli.env_loader": MagicMock(),
+            "neptune_cli.banner": MagicMock(),
+            "neptune_state": MagicMock(),
         },
     ):
         import importlib

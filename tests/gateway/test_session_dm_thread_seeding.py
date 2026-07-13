@@ -25,12 +25,12 @@ def store(tmp_path, monkeypatch):
     """SessionStore with SQLite — load_transcript reads from DB only.
 
     Pin DEFAULT_DB_PATH to tmp_path so SessionDB() can't write to the real
-    ~/.lucifer/state.db. (DEFAULT_DB_PATH is a module-level constant computed
-    at lucifer_state import time, before pytest's LUCIFER_HOME monkeypatch
-    fires — the autouse fixture's LUCIFER_HOME override doesn't help here.)
+    ~/.neptune/state.db. (DEFAULT_DB_PATH is a module-level constant computed
+    at neptune_state import time, before pytest's NEPTUNE_HOME monkeypatch
+    fires — the autouse fixture's NEPTUNE_HOME override doesn't help here.)
     """
-    import lucifer_state
-    monkeypatch.setattr(lucifer_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+    import neptune_state
+    monkeypatch.setattr(neptune_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
     config = GatewayConfig()
     s = SessionStore(sessions_dir=tmp_path, config=config)
     return s

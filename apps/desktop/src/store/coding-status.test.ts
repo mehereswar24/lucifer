@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { LuciferRepoStatus } from '@/global'
+import type { NeptuneRepoStatus } from '@/global'
 
 import { $repoStatus, refreshRepoStatus } from './coding-status'
 import { $currentCwd } from './session'
 
-const sampleStatus: LuciferRepoStatus = {
+const sampleStatus: NeptuneRepoStatus = {
   branch: 'feature/login',
   defaultBranch: 'main',
   detached: false,
@@ -21,19 +21,19 @@ const sampleStatus: LuciferRepoStatus = {
   files: []
 }
 
-function stubProbe(impl: (cwd: string) => Promise<LuciferRepoStatus | null>) {
-  ;(window as unknown as { luciferDesktop?: unknown }).luciferDesktop = { git: { repoStatus: impl } }
+function stubProbe(impl: (cwd: string) => Promise<NeptuneRepoStatus | null>) {
+  ;(window as unknown as { neptuneDesktop?: unknown }).neptuneDesktop = { git: { repoStatus: impl } }
 }
 
 describe('refreshRepoStatus', () => {
   beforeEach(() => {
     $repoStatus.set(null)
     $currentCwd.set('')
-    delete (window as unknown as { luciferDesktop?: unknown }).luciferDesktop
+    delete (window as unknown as { neptuneDesktop?: unknown }).neptuneDesktop
   })
 
   afterEach(() => {
-    delete (window as unknown as { luciferDesktop?: unknown }).luciferDesktop
+    delete (window as unknown as { neptuneDesktop?: unknown }).neptuneDesktop
   })
 
   it('populates $repoStatus from the probe for an explicit cwd', async () => {

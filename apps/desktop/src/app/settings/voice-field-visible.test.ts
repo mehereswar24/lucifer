@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import type { LuciferConfigRecord } from '@/types/lucifer'
+import type { NeptuneConfigRecord } from '@/types/neptune'
 
 import { voiceFieldVisible } from './config-settings'
 
-const cfg = (over: Record<string, unknown> = {}): LuciferConfigRecord =>
+const cfg = (over: Record<string, unknown> = {}): NeptuneConfigRecord =>
   ({
     tts: { provider: 'edge', edge: {}, openai: {} },
     stt: { enabled: true, provider: 'local', local: {}, groq: {} },
     ...over
-  }) as unknown as LuciferConfigRecord
+  }) as unknown as NeptuneConfigRecord
 
 describe('voiceFieldVisible', () => {
   it('always shows top-level + non-provider keys', () => {

@@ -10,24 +10,24 @@ Server-side LLM fact extraction with semantic search and hybrid multi-signal ret
 ## Setup
 
 ```bash
-lucifer memory setup    # select "mem0"
+neptune memory setup    # select "mem0"
 ```
 
 Or manually:
 ```bash
-lucifer config set memory.provider mem0
-echo "MEM0_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider mem0
+echo "MEM0_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 ## Config
 
-Behavioral settings live in `$LUCIFER_HOME/mem0.json` (set them via `lucifer memory setup`). Only the secret `MEM0_API_KEY` belongs in `~/.lucifer/.env`.
+Behavioral settings live in `$NEPTUNE_HOME/mem0.json` (set them via `neptune memory setup`). Only the secret `MEM0_API_KEY` belongs in `~/.neptune/.env`.
 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `mode` | `platform` | `platform` (Mem0 Cloud) or `oss` (self-hosted) |
-| `user_id` | `lucifer-user` | User identifier on Mem0 |
-| `agent_id` | `lucifer` | Agent identifier |
+| `user_id` | `neptune-user` | User identifier on Mem0 |
+| `agent_id` | `neptune` | Agent identifier |
 | `rerank` | `true` | Rerank search results for relevance (platform mode only) |
 
 ## OSS (Self-Hosted) Mode
@@ -37,7 +37,7 @@ Run Mem0 locally with your own LLM, embedder, and vector store.
 ### Interactive Setup
 
 ```bash
-lucifer memory setup
+neptune memory setup
 # Select "mem0" → "Open Source (self-hosted)"
 # Follow prompts for LLM, embedder, and vector store
 ```
@@ -45,7 +45,7 @@ lucifer memory setup
 ### Agent-Driven Setup (Flags)
 
 ```bash
-lucifer memory setup mem0 --mode oss \
+neptune memory setup mem0 --mode oss \
   --oss-llm openai --oss-llm-key sk-... \
   --oss-vector qdrant
 ```
@@ -75,17 +75,17 @@ lucifer memory setup mem0 --mode oss \
 ### Platform to OSS
 
 ```bash
-lucifer memory setup mem0 --mode oss --oss-llm-key sk-...
+neptune memory setup mem0 --mode oss --oss-llm-key sk-...
 ```
 
-Or edit `$LUCIFER_HOME/mem0.json` directly:
+Or edit `$NEPTUNE_HOME/mem0.json` directly:
 ```json
 {
   "mode": "oss",
   "oss": {
     "llm": {"provider": "openai", "config": {"model": "gpt-5-mini"}},
     "embedder": {"provider": "openai", "config": {"model": "text-embedding-3-small"}},
-    "vector_store": {"provider": "qdrant", "config": {"path": "~/.lucifer/mem0_qdrant"}}
+    "vector_store": {"provider": "qdrant", "config": {"path": "~/.neptune/mem0_qdrant"}}
   }
 }
 ```
@@ -93,13 +93,13 @@ Or edit `$LUCIFER_HOME/mem0.json` directly:
 ### OSS to Platform
 
 ```bash
-lucifer memory setup mem0 --mode platform --api-key sk-...
+neptune memory setup mem0 --mode platform --api-key sk-...
 ```
 
 ### Dry Run (preview without writing)
 
 ```bash
-lucifer memory setup mem0 --mode oss --oss-llm-key sk-... --dry-run
+neptune memory setup mem0 --mode oss --oss-llm-key sk-... --dry-run
 ```
 
 ## Tools
@@ -125,7 +125,7 @@ Circuit breaker tripped after 5 consecutive failures. Resets after 2 minutes.
 
 ```bash
 # If using local Qdrant, check the storage path is writable:
-ls -la ~/.lucifer/mem0_qdrant
+ls -la ~/.neptune/mem0_qdrant
 
 # If using Qdrant server, check it's reachable:
 curl http://localhost:6333/healthz
@@ -149,4 +149,4 @@ curl http://localhost:11434/api/tags
 
 - `mem0_add` stores verbatim (no extraction). Use `sync_turn` for LLM extraction.
 - Search uses semantic matching — try broader queries.
-- Check `user_id` matches between sessions (`$LUCIFER_HOME/mem0.json`).
+- Check `user_id` matches between sessions (`$NEPTUNE_HOME/mem0.json`).

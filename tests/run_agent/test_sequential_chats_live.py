@@ -1,6 +1,6 @@
 """Live regression guardrail for the keepalive/transport bug class (#10933).
 
-AlexKucera reported on Discord (2026-04-16) that after ``lucifer update`` pulled
+AlexKucera reported on Discord (2026-04-16) that after ``neptune update`` pulled
 #10933, the FIRST chat in a session worked and EVERY subsequent chat failed
 with ``APIConnectionError('Connection error.')`` whose cause was
 ``RuntimeError: Cannot send a request, as the client has been closed``.
@@ -11,9 +11,9 @@ reproduction against a real provider so we have a true end-to-end smoke test
 for any future keepalive / transport plumbing.
 
 Opt-in — not part of default CI:
-    LUCIFER_LIVE_TESTS=1 pytest tests/run_agent/test_sequential_chats_live.py -v
+    NEPTUNE_LIVE_TESTS=1 pytest tests/run_agent/test_sequential_chats_live.py -v
 
-Requires ``OPENROUTER_API_KEY`` to be set (or sourced via ~/.lucifer/.env).
+Requires ``OPENROUTER_API_KEY`` to be set (or sourced via ~/.neptune/.env).
 """
 from __future__ import annotations
 
@@ -23,10 +23,10 @@ from pathlib import Path
 import pytest
 
 
-# Load ~/.lucifer/.env so live runs pick up OPENROUTER_API_KEY without
+# Load ~/.neptune/.env so live runs pick up OPENROUTER_API_KEY without
 # needing the runner to shell-source it first. Silent if the file is absent.
 def _load_user_env() -> None:
-    env_file = Path.home() / ".lucifer" / ".env"
+    env_file = Path.home() / ".neptune" / ".env"
     if not env_file.exists():
         return
     for raw in env_file.read_text().splitlines():
@@ -43,11 +43,11 @@ def _load_user_env() -> None:
 _load_user_env()
 
 
-LIVE = os.environ.get("LUCIFER_LIVE_TESTS") == "1"
+LIVE = os.environ.get("NEPTUNE_LIVE_TESTS") == "1"
 OR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 
 pytestmark = [
-    pytest.mark.skipif(not LIVE, reason="live-only — set LUCIFER_LIVE_TESTS=1"),
+    pytest.mark.skipif(not LIVE, reason="live-only — set NEPTUNE_LIVE_TESTS=1"),
     pytest.mark.skipif(not OR_KEY, reason="OPENROUTER_API_KEY not configured"),
 ]
 

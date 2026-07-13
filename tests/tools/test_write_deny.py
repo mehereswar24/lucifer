@@ -30,37 +30,37 @@ class TestWriteDenyExactPaths:
         assert _is_write_denied(path) is True
 
 
-    def test_lucifer_env(self):
-        # ``.env`` under the active LUCIFER_HOME (profile-aware, not just
-        # ``~/.lucifer``) must be write-denied. The hermetic test conftest
-        # points LUCIFER_HOME at a tempdir — resolve via get_lucifer_home()
+    def test_neptune_env(self):
+        # ``.env`` under the active NEPTUNE_HOME (profile-aware, not just
+        # ``~/.neptune``) must be write-denied. The hermetic test conftest
+        # points NEPTUNE_HOME at a tempdir — resolve via get_neptune_home()
         # to match the denylist.
-        from lucifer_constants import get_lucifer_home
-        path = str(get_lucifer_home() / ".env")
+        from neptune_constants import get_neptune_home
+        path = str(get_neptune_home() / ".env")
         assert _is_write_denied(path) is True
 
-    def test_lucifer_root_env_when_running_under_profile(self, tmp_path, monkeypatch):
+    def test_neptune_root_env_when_running_under_profile(self, tmp_path, monkeypatch):
         """Top-level ``<root>/.env`` stays write-denied even when running under
         a profile (#15981).
 
         Before the fix, ``build_write_denied_paths`` only added
         ``<active_profile>/.env`` to the deny list, so the global
-        ``~/.lucifer/.env`` (whose credentials are inherited by every profile)
+        ``~/.neptune/.env`` (whose credentials are inherited by every profile)
         could be silently overwritten by ``write_file`` while a profile was
         active.
         """
-        root = tmp_path / "lucifer_root"
+        root = tmp_path / "neptune_root"
         profile_home = root / "profiles" / "coder"
         profile_home.mkdir(parents=True)
         global_env = root / ".env"
         global_env.write_text("OPENAI_API_KEY=sk-real\n")
 
-        monkeypatch.setenv("LUCIFER_HOME", str(profile_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(profile_home))
 
-        # Sanity check: LUCIFER_HOME does point to the profile dir, not the root.
-        from lucifer_constants import get_lucifer_home, get_default_lucifer_root
-        assert get_lucifer_home() == profile_home
-        assert get_default_lucifer_root() == root
+        # Sanity check: NEPTUNE_HOME does point to the profile dir, not the root.
+        from neptune_constants import get_neptune_home, get_default_neptune_root
+        assert get_neptune_home() == profile_home
+        assert get_default_neptune_root() == root
 
         assert _is_write_denied(str(global_env)) is True
 
@@ -120,9 +120,9 @@ class TestWriteAllowed:
     def test_project_file(self):
         assert _is_write_denied("/home/user/project/main.py") is False
 
-    def test_lucifer_control_files_requested_writable(self):
-        from lucifer_constants import get_lucifer_home
+    def test_neptune_control_files_requested_writable(self):
+        from neptune_constants import get_neptune_home
 
-        home = get_lucifer_home()
+        home = get_neptune_home()
         for name in ["auth.json", "config.yaml", "webhook_subscriptions.json"]:
             assert _is_write_denied(str(home / name)) is False, f"{name} should be writable"

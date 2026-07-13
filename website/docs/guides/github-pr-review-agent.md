@@ -15,7 +15,7 @@ description: "Build an automated AI code reviewer that monitors your repos, revi
 ```
 ┌───────────────────────────────────────────────────────────────────┐
 │                                                                   │
-│   Cron Timer  ──▶  Lucifer Agent  ──▶  GitHub API  ──▶  Review     │
+│   Cron Timer  ──▶  Neptune Agent  ──▶  GitHub API  ──▶  Review     │
 │   (every 2h)       + gh CLI           (PR diffs)       delivery   │
 │                    + skill                             (Telegram, │
 │                    + memory                            Discord,   │
@@ -27,19 +27,19 @@ description: "Build an automated AI code reviewer that monitors your repos, revi
 This guide uses **cron jobs** to poll for PRs on a schedule — no server or public endpoint needed. Works behind NAT and firewalls.
 
 :::tip Want real-time reviews instead?
-If you have a public endpoint available, check out [Automated GitHub PR Comments with Webhooks](./webhook-github-pr-review.md) — GitHub pushes events to Lucifer instantly when PRs are opened or updated.
+If you have a public endpoint available, check out [Automated GitHub PR Comments with Webhooks](./webhook-github-pr-review.md) — GitHub pushes events to Neptune instantly when PRs are opened or updated.
 :::
 
 ---
 
 ## Prerequisites
 
-- **Lucifer Agent installed** — see the [Installation guide](/getting-started/installation)
+- **Neptune Agent installed** — see the [Installation guide](/getting-started/installation)
 - **Gateway running** for cron jobs:
   ```bash
-  lucifer gateway install   # Install as a service
+  neptune gateway install   # Install as a service
   # or
-  lucifer gateway           # Run in foreground
+  neptune gateway           # Run in foreground
   ```
 - **GitHub CLI (`gh`) installed and authenticated**:
   ```bash
@@ -53,23 +53,23 @@ If you have a public endpoint available, check out [Automated GitHub PR Comments
 - **Messaging configured** (optional) — [Telegram](/user-guide/messaging/telegram) or [Discord](/user-guide/messaging/discord)
 
 :::tip No messaging? No problem
-Use `deliver: "local"` to save reviews to `~/.lucifer/cron/output/`. Great for testing before wiring up notifications.
+Use `deliver: "local"` to save reviews to `~/.neptune/cron/output/`. Great for testing before wiring up notifications.
 :::
 
 ---
 
 ## Step 1: Verify the Setup
 
-Make sure Lucifer can access GitHub. Start a chat:
+Make sure Neptune can access GitHub. Start a chat:
 
 ```bash
-lucifer
+neptune
 ```
 
 Test with a simple command:
 
 ```
-Run: gh pr list --repo NousResearch/lucifer-agent --state open --limit 3
+Run: gh pr list --repo NousResearch/neptune-agent --state open --limit 3
 ```
 
 You should see a list of open PRs. If this works, you're ready.
@@ -78,16 +78,16 @@ You should see a list of open PRs. If this works, you're ready.
 
 ## Step 2: Try a Manual Review
 
-Still in the chat, ask Lucifer to review a real PR:
+Still in the chat, ask Neptune to review a real PR:
 
 ```
 Review this pull request. Read the diff, check for bugs, security issues,
 and code quality. Be specific about line numbers and quote problematic code.
 
-Run: gh pr diff 3888 --repo NousResearch/lucifer-agent
+Run: gh pr diff 3888 --repo NousResearch/neptune-agent
 ```
 
-Lucifer will:
+Neptune will:
 1. Execute `gh pr diff` to fetch the code changes
 2. Read through the entire diff
 3. Produce a structured review with specific findings
@@ -98,13 +98,13 @@ If you're happy with the quality, time to automate it.
 
 ## Step 3: Create a Review Skill
 
-A skill gives Lucifer consistent review guidelines that persist across sessions and cron runs. Without one, review quality varies.
+A skill gives Neptune consistent review guidelines that persist across sessions and cron runs. Without one, review quality varies.
 
 ```bash
-mkdir -p ~/.lucifer/skills/code-review
+mkdir -p ~/.neptune/skills/code-review
 ```
 
-Create `~/.lucifer/skills/code-review/SKILL.md`:
+Create `~/.neptune/skills/code-review/SKILL.md`:
 
 ```markdown
 ---
@@ -137,13 +137,13 @@ For each finding:
 - End with: APPROVE / REQUEST_CHANGES / COMMENT
 ```
 
-Verify it loaded — start `lucifer` and you should see `code-review` in the skills list at startup.
+Verify it loaded — start `neptune` and you should see `code-review` in the skills list at startup.
 
 ---
 
 ## Step 4: Teach It Your Conventions
 
-This is what makes the reviewer actually useful. Start a session and teach Lucifer your team's standards:
+This is what makes the reviewer actually useful. Start a session and teach Neptune your team's standards:
 
 ```
 Remember: In our backend repo, we use Python with FastAPI.
@@ -167,7 +167,7 @@ These memories persist forever — the reviewer will enforce your conventions wi
 Now wire it all together. Create a cron job that runs every 2 hours:
 
 ```bash
-lucifer cron create "0 */2 * * *" \
+neptune cron create "0 */2 * * *" \
   "Check for new open PRs and review them.
 
 Repos to monitor:
@@ -196,7 +196,7 @@ If no new PRs found, say: No new PRs to review." \
 Verify it's scheduled:
 
 ```bash
-lucifer cron list
+neptune cron list
 ```
 
 ### Other useful schedules
@@ -215,7 +215,7 @@ lucifer cron list
 Don't want to wait for the schedule? Trigger it manually:
 
 ```bash
-lucifer cron run pr-review
+neptune cron run pr-review
 ```
 
 Or from within a chat session:
@@ -250,7 +250,7 @@ Make sure `gh` has a token with `repo` scope. Reviews are posted as whoever `gh`
 Create a Monday morning overview of all your repos:
 
 ```bash
-lucifer cron create "0 9 * * 1" \
+neptune cron create "0 9 * * 1" \
   "Generate a weekly PR dashboard:
 - myorg/backend-api
 - myorg/frontend-app
@@ -280,13 +280,13 @@ The gateway runs in a minimal environment. Ensure `gh` is in the system PATH and
 
 ### Reviews are too generic
 1. Add the `code-review` skill (Step 3)
-2. Teach Lucifer your conventions via memory (Step 4)
+2. Teach Neptune your conventions via memory (Step 4)
 3. The more context it has about your stack, the better the reviews
 
 ### Cron job doesn't run
 ```bash
-lucifer gateway status    # Is the gateway running?
-lucifer cron list         # Is the job enabled?
+neptune gateway status    # Is the gateway running?
+neptune cron list         # Is the job enabled?
 ```
 
 ### Rate limits
@@ -298,6 +298,6 @@ GitHub allows 5,000 API requests/hour for authenticated users. Each PR review us
 
 - **[Webhook-Based PR Reviews](./webhook-github-pr-review.md)** — get instant reviews when PRs are opened (requires a public endpoint)
 - **[Daily Briefing Bot](/guides/daily-briefing-bot)** — combine PR reviews with your morning news digest
-- **[Build a Plugin](/guides/build-a-lucifer-plugin)** — wrap the review logic into a shareable plugin
+- **[Build a Plugin](/guides/build-a-neptune-plugin)** — wrap the review logic into a shareable plugin
 - **[Profiles](/user-guide/profiles)** — run a dedicated reviewer profile with its own memory and config
 - **[Fallback Providers](/user-guide/features/fallback-providers)** — ensure reviews run even when one provider is down

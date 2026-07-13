@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SessionInfo } from '@/types/lucifer'
+import type { SessionInfo } from '@/types/neptune'
 
 import { flattenSessionsWithBranches } from './session-branch-tree'
 

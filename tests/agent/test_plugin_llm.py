@@ -723,9 +723,9 @@ class TestConfigDrivenPolicy:
     def test_policy_loaded_from_yaml(self, tmp_path, monkeypatch):
         from agent.plugin_llm import _resolve_trust_policy
 
-        lucifer_home = tmp_path / ".lucifer"
-        lucifer_home.mkdir()
-        (lucifer_home / "config.yaml").write_text(
+        neptune_home = tmp_path / ".neptune"
+        neptune_home.mkdir()
+        (neptune_home / "config.yaml").write_text(
             """
 plugins:
   entries:
@@ -741,8 +741,8 @@ plugins:
 """,
             encoding="utf-8",
         )
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-        from lucifer_cli import config as _config_mod
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+        from neptune_cli import config as _config_mod
         _config_mod._config_cache = None  # type: ignore[attr-defined]
 
         policy = _resolve_trust_policy("my-plugin")
@@ -757,11 +757,11 @@ plugins:
     def test_missing_plugin_entry_yields_default_deny(self, tmp_path, monkeypatch):
         from agent.plugin_llm import _resolve_trust_policy
 
-        lucifer_home = tmp_path / ".lucifer"
-        lucifer_home.mkdir()
-        (lucifer_home / "config.yaml").write_text("plugins: {}\n", encoding="utf-8")
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-        from lucifer_cli import config as _config_mod
+        neptune_home = tmp_path / ".neptune"
+        neptune_home.mkdir()
+        (neptune_home / "config.yaml").write_text("plugins: {}\n", encoding="utf-8")
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+        from neptune_cli import config as _config_mod
         _config_mod._config_cache = None  # type: ignore[attr-defined]
 
         policy = _resolve_trust_policy("never-configured")
@@ -778,7 +778,7 @@ plugins:
 
 class TestPluginContextIntegration:
     def test_ctx_llm_is_lazy_singleton(self):
-        from lucifer_cli.plugins import PluginContext, PluginManifest, PluginManager
+        from neptune_cli.plugins import PluginContext, PluginManifest, PluginManager
 
         manifest = PluginManifest(name="test-plugin", source="test", key="test-plugin")
         manager = PluginManager()
@@ -790,7 +790,7 @@ class TestPluginContextIntegration:
         assert first._plugin_id == "test-plugin"  # type: ignore[attr-defined]
 
     def test_ctx_llm_uses_manifest_key_for_policy(self):
-        from lucifer_cli.plugins import PluginContext, PluginManifest, PluginManager
+        from neptune_cli.plugins import PluginContext, PluginManifest, PluginManager
 
         manifest = PluginManifest(
             name="bare-name", source="test", key="image_gen/openai"
@@ -908,7 +908,7 @@ class TestHookMode:
     the real ``invoke_hook`` machinery, and check the call landed."""
 
     def test_complete_works_from_post_tool_call_hook(self):
-        from lucifer_cli.plugins import PluginContext, PluginManifest, PluginManager
+        from neptune_cli.plugins import PluginContext, PluginManifest, PluginManager
 
         manifest = PluginManifest(name="hook-plugin", source="test", key="hook-plugin")
         manager = PluginManager()
@@ -964,7 +964,7 @@ class TestHookMode:
     def test_complete_works_from_post_tool_call_hook_when_async_caller_set(self):
         """Hooks fired synchronously should still work with sync
         ctx.llm.complete even if other callsites use async."""
-        from lucifer_cli.plugins import PluginContext, PluginManifest, PluginManager
+        from neptune_cli.plugins import PluginContext, PluginManifest, PluginManager
 
         manifest = PluginManifest(name="hook-async", source="test", key="hook-async")
         manager = PluginManager()

@@ -1,5 +1,5 @@
 import { asText } from '@/lib/text'
-import type { LuciferConfigRecord, ToolsetInfo } from '@/types/lucifer'
+import type { NeptuneConfigRecord, ToolsetInfo } from '@/types/neptune'
 
 import { BUILTIN_PERSONALITIES, ENUM_OPTIONS, PROVIDER_GROUPS } from './constants'
 
@@ -79,7 +79,7 @@ function safeSet(target: Record<string, unknown>, key: string, value: unknown): 
   })
 }
 
-export function getNested(obj: LuciferConfigRecord, path: string): unknown {
+export function getNested(obj: NeptuneConfigRecord, path: string): unknown {
   let cur: unknown = obj
 
   for (const part of configPathParts(path)) {
@@ -97,7 +97,7 @@ export function getNested(obj: LuciferConfigRecord, path: string): unknown {
   return cur
 }
 
-export function setNested(obj: LuciferConfigRecord, path: string, value: unknown): LuciferConfigRecord {
+export function setNested(obj: NeptuneConfigRecord, path: string, value: unknown): NeptuneConfigRecord {
   const clone = structuredClone(obj)
   const parts = configPathParts(path)
   let cur: Record<string, unknown> = clone
@@ -123,7 +123,7 @@ export function setNested(obj: LuciferConfigRecord, path: string, value: unknown
   return clone
 }
 
-function personalityOptions(config: LuciferConfigRecord): string[] {
+function personalityOptions(config: NeptuneConfigRecord): string[] {
   const custom = getNested(config, 'agent.personalities')
 
   const customNames =
@@ -135,7 +135,7 @@ function personalityOptions(config: LuciferConfigRecord): string[] {
 export function enumOptionsFor(
   key: string,
   value: unknown,
-  config: LuciferConfigRecord,
+  config: NeptuneConfigRecord,
   dynamicOptions?: string[]
 ): string[] | undefined {
   const opts = dynamicOptions ?? (key === 'display.personality' ? personalityOptions(config) : ENUM_OPTIONS[key])

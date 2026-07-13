@@ -5,9 +5,9 @@
 //
 // A GUI app launched from Explorer inherits the environment block captured at
 // login, so a variable set via `setx` AFTER login is invisible in process.env
-// even though a fresh shell — and the Lucifer CLI — sees it immediately. The
-// desktop's LUCIFER_HOME resolution relies on process.env, so that stale-snapshot
-// gap silently sends the backend to the default %LOCALAPPDATA%\lucifer. Reading
+// even though a fresh shell — and the Neptune CLI — sees it immediately. The
+// desktop's NEPTUNE_HOME resolution relies on process.env, so that stale-snapshot
+// gap silently sends the backend to the default %LOCALAPPDATA%\neptune. Reading
 // the live registry value closes the gap. See #45471.
 
 const { execFileSync } = require('node:child_process')
@@ -15,7 +15,7 @@ const { execFileSync } = require('node:child_process')
 // Parse the output of `reg query HKCU\Environment /v <name>`, which looks like:
 //
 //   HKEY_CURRENT_USER\Environment
-//       LUCIFER_HOME    REG_SZ    F:\Lucifer\data
+//       NEPTUNE_HOME    REG_SZ    F:\Neptune\data
 //
 // Returns the raw value string (spaces inside the value preserved), or null when
 // the requested value line isn't present.

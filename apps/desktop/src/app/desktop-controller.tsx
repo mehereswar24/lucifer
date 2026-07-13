@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { useSkinCommand } from '@/themes/use-skin-command'
 
 import { formatRefValue } from '../components/assistant-ui/directive-text'
-import { getSessionMessages, type SessionMessage, triggerCronJob } from '../lucifer'
+import { getSessionMessages, type SessionMessage, triggerCronJob } from '../neptune'
 import { type ChatMessage, chatMessageText, preserveLocalAssistantErrors, toChatMessages } from '../lib/chat-messages'
 import { storedSessionIdForNotification } from '../lib/session-ids'
 import { isMessagingSource } from '../lib/session-source'
@@ -108,7 +108,7 @@ import { SessionPickerOverlay } from './session-picker-overlay'
 import { SessionSwitcher } from './session-switcher'
 import { useContextSuggestions } from './session/hooks/use-context-suggestions'
 import { useCwdActions } from './session/hooks/use-cwd-actions'
-import { useLuciferConfig } from './session/hooks/use-lucifer-config'
+import { useNeptuneConfig } from './session/hooks/use-neptune-config'
 import { useMessageStream } from './session/hooks/use-message-stream'
 import { useModelControls } from './session/hooks/use-model-controls'
 import { usePreviewRouting } from './session/hooks/use-preview-routing'
@@ -257,12 +257,12 @@ export function DesktopController() {
   const { connectionRef, gatewayRef, requestGateway } = useGatewayRequest()
 
   useEffect(() => {
-    window.luciferDesktop?.setPreviewShortcutActive?.(Boolean(chatOpen && (filePreviewTarget || previewTarget)))
+    window.neptuneDesktop?.setPreviewShortcutActive?.(Boolean(chatOpen && (filePreviewTarget || previewTarget)))
   }, [chatOpen, filePreviewTarget, previewTarget])
 
   useEffect(() => {
     startUpdatePoller()
-    const unsubscribe = window.luciferDesktop?.onOpenUpdatesRequested?.(() => openUpdatesWindow())
+    const unsubscribe = window.neptuneDesktop?.onOpenUpdatesRequested?.(() => openUpdatesWindow())
 
     return () => {
       unsubscribe?.()
@@ -306,7 +306,7 @@ export function DesktopController() {
   // resumes a non-existent stored session ("session not found") and strands the
   // user. Translate runtime -> stored before navigating.
   useEffect(() => {
-    const unsubscribe = window.luciferDesktop?.onFocusSession?.(sessionId => {
+    const unsubscribe = window.neptuneDesktop?.onFocusSession?.(sessionId => {
       if (sessionId) {
         navigate(sessionRoute(storedSessionIdForNotification(sessionId, runtimeIdByStoredSessionIdRef.current)))
       }
@@ -317,20 +317,20 @@ export function DesktopController() {
 
   // Notification action button (Approve/Reject) — resolve in place, no navigation.
   useEffect(() => {
-    const unsubscribe = window.luciferDesktop?.onNotificationAction?.(({ actionId, sessionId }) => {
+    const unsubscribe = window.neptuneDesktop?.onNotificationAction?.(({ actionId, sessionId }) => {
       void respondToApprovalAction(sessionId ?? null, actionId)
     })
 
     return () => unsubscribe?.()
   }, [])
 
-  // lucifer:// deep links (e.g. a docs "Send to App" button for an automation blueprint).
+  // neptune:// deep links (e.g. a docs "Send to App" button for an automation blueprint).
   // Build the equivalent /blueprint slash command from the payload and drop
   // it into the composer — the user reviews/edits, then sends; the agent (or
   // the shared command handler) creates the job. Signal readiness so a link
   // that arrived during boot is flushed exactly once.
   useEffect(() => {
-    const unsubscribe = window.luciferDesktop?.onDeepLink?.(payload => {
+    const unsubscribe = window.neptuneDesktop?.onDeepLink?.(payload => {
       if (!payload || payload.kind !== 'blueprint' || !payload.name) {
         return
       }
@@ -349,7 +349,7 @@ export function DesktopController() {
     })
 
     // Tell the main process the renderer is ready to receive deep links.
-    void window.luciferDesktop?.signalDeepLinkReady?.()
+    void window.neptuneDesktop?.signalDeepLinkReady?.()
 
     return () => unsubscribe?.()
   }, [])
@@ -381,7 +381,7 @@ export function DesktopController() {
       }
     }
 
-    const unsubscribe = window.luciferDesktop?.onClosePreviewRequested?.(closeActiveRightRailTab)
+    const unsubscribe = window.neptuneDesktop?.onClosePreviewRequested?.(closeActiveRightRailTab)
 
     window.addEventListener('keydown', onKeyDown, { capture: true })
 
@@ -455,7 +455,7 @@ export function DesktopController() {
     requestGateway
   })
 
-  const { refreshLuciferConfig, sttEnabled, voiceMaxRecordingSeconds } = useLuciferConfig({
+  const { refreshNeptuneConfig, sttEnabled, voiceMaxRecordingSeconds } = useNeptuneConfig({
     activeSessionIdRef,
     refreshProjectBranch
   })
@@ -585,7 +585,7 @@ export function DesktopController() {
     activeSessionIdRef,
     hydrateFromStoredSession,
     queryClient,
-    refreshLuciferConfig,
+    refreshNeptuneConfig,
     refreshSessions,
     sessionStateByRuntimeIdRef,
     updateSessionState
@@ -884,7 +884,7 @@ export function DesktopController() {
     onGatewayReady: g => {
       gatewayRef.current = g
     },
-    refreshLuciferConfig,
+    refreshNeptuneConfig,
     refreshSessions
   })
 
@@ -974,9 +974,9 @@ export function DesktopController() {
   useEffect(() => {
     if (gatewayState === 'open' && !activeSessionId && freshDraftReady) {
       void refreshCurrentModel()
-      void refreshLuciferConfig()
+      void refreshNeptuneConfig()
     }
-  }, [activeSessionId, freshDraftReady, gatewayState, refreshCurrentModel, refreshLuciferConfig])
+  }, [activeSessionId, freshDraftReady, gatewayState, refreshCurrentModel, refreshNeptuneConfig])
 
   useRouteResume({
     activeSessionId,
@@ -1051,7 +1051,7 @@ export function DesktopController() {
         <DesktopOnboardingOverlay
           enabled={gatewayState === 'open'}
           onCompleted={() => {
-            void refreshLuciferConfig()
+            void refreshNeptuneConfig()
             void refreshCurrentModel()
             void queryClient.invalidateQueries({ queryKey: ['model-options'] })
           }}
@@ -1076,7 +1076,7 @@ export function DesktopController() {
             gateway={gatewayRef.current}
             onClose={closeOverlayToPreviousRoute}
             onConfigSaved={() => {
-              void refreshLuciferConfig()
+              void refreshNeptuneConfig()
               void refreshCurrentModel()
               void queryClient.invalidateQueries({ queryKey: ['model-options'] })
             }}

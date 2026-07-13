@@ -33,18 +33,18 @@ WORKER_TIMEOUT_S = 60
 WT = str(Path(__file__).resolve().parents[2])
 
 
-def worker_loop(worker_id: int, lucifer_home: str, result_file: str) -> None:
+def worker_loop(worker_id: int, neptune_home: str, result_file: str) -> None:
     """One worker's inner loop. Runs in a fresh Python process.
 
     Tries to claim a ready task, marks it done with a per-worker summary,
     repeats until the ready pool is empty. Records every claim + complete
     into its own JSON result file for later aggregation.
     """
-    os.environ["LUCIFER_HOME"] = lucifer_home
-    os.environ["HOME"] = lucifer_home
+    os.environ["NEPTUNE_HOME"] = neptune_home
+    os.environ["HOME"] = neptune_home
     sys.path.insert(0, WT)
 
-    from lucifer_cli import kanban_db as kb
+    from neptune_cli import kanban_db as kb
 
     events = []
     empty_polls = 0
@@ -117,14 +117,14 @@ def worker_loop(worker_id: int, lucifer_home: str, result_file: str) -> None:
 
 
 def main():
-    home = tempfile.mkdtemp(prefix="lucifer_concurrency_")
-    print(f"LUCIFER_HOME = {home}")
+    home = tempfile.mkdtemp(prefix="neptune_concurrency_")
+    print(f"NEPTUNE_HOME = {home}")
 
     # Seed.
-    os.environ["LUCIFER_HOME"] = home
+    os.environ["NEPTUNE_HOME"] = home
     os.environ["HOME"] = home
     sys.path.insert(0, WT)
-    from lucifer_cli import kanban_db as kb
+    from neptune_cli import kanban_db as kb
 
     kb.init_db()
     conn = kb.connect()

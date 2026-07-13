@@ -4,15 +4,15 @@ import { Buffer } from 'node:buffer'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { LuciferReadDirEntry, LuciferReadDirResult } from '@/global'
+import type { NeptuneReadDirEntry, NeptuneReadDirResult } from '@/global'
 
 import { clearProjectDirCache, readProjectDir } from './ipc'
 
-const readDir = vi.fn<(path: string) => Promise<LuciferReadDirResult>>()
+const readDir = vi.fn<(path: string) => Promise<NeptuneReadDirResult>>()
 const readFileDataUrl = vi.fn<(path: string) => Promise<string>>()
 const gitRoot = vi.fn<(path: string) => Promise<string | null>>()
 
-function ok(entries: LuciferReadDirEntry[]): LuciferReadDirResult {
+function ok(entries: NeptuneReadDirEntry[]): NeptuneReadDirResult {
   return { entries }
 }
 
@@ -23,13 +23,13 @@ function dataUrl(text: string) {
 function installBridge() {
   ;(
     window as unknown as {
-      luciferDesktop: {
+      neptuneDesktop: {
         gitRoot: typeof gitRoot
         readDir: typeof readDir
         readFileDataUrl: typeof readFileDataUrl
       }
     }
-  ).luciferDesktop = { gitRoot, readDir, readFileDataUrl }
+  ).neptuneDesktop = { gitRoot, readDir, readFileDataUrl }
 }
 
 describe('readProjectDir', () => {
@@ -43,11 +43,11 @@ describe('readProjectDir', () => {
 
   afterEach(() => {
     clearProjectDirCache()
-    delete (window as unknown as { luciferDesktop?: unknown }).luciferDesktop
+    delete (window as unknown as { neptuneDesktop?: unknown }).neptuneDesktop
   })
 
   it('returns no-bridge when the desktop bridge is unavailable', async () => {
-    delete (window as unknown as { luciferDesktop?: unknown }).luciferDesktop
+    delete (window as unknown as { neptuneDesktop?: unknown }).neptuneDesktop
 
     await expect(readProjectDir('/repo')).resolves.toEqual({ entries: [], error: 'no-bridge' })
   })

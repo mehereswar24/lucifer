@@ -43,7 +43,7 @@ describe('model-status-label', () => {
 
   describe('currentPickerSelection', () => {
     const store = { model: 'opus', provider: 'anthropic' }
-    const options = { model: 'lucifer-4', provider: 'nous' }
+    const options = { model: 'neptune-4', provider: 'neptune' }
 
     it('prefers the sticky composer pick over the profile default pre-session', () => {
       expect(currentPickerSelection(false, store, options)).toEqual(store)

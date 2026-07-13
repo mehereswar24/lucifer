@@ -1,0 +1,4 @@
+[console_scripts]
+neptune = neptune_cli.main:main
+neptune-acp = acp_adapter.entry:main
+neptune-agent = run_agent:main

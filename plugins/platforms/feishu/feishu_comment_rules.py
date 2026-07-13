@@ -3,8 +3,8 @@ Feishu document comment access-control rules.
 
 3-tier rule resolution: exact doc > wildcard "*" > top-level > code defaults.
 Each field (enabled/policy/allow_from) falls back independently.
-Config: ~/.lucifer/feishu_comment_rules.json (mtime-cached, hot-reload).
-Pairing store: ~/.lucifer/feishu_comment_pairing.json.
+Config: ~/.neptune/feishu_comment_rules.json (mtime-cached, hot-reload).
+Pairing store: ~/.neptune/feishu_comment_pairing.json.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from lucifer_constants import get_lucifer_home
+from neptune_constants import get_neptune_home
 
 logger = logging.getLogger(__name__)
 
@@ -24,13 +24,13 @@ logger = logging.getLogger(__name__)
 # Paths
 # ---------------------------------------------------------------------------
 #
-# Uses the canonical ``get_lucifer_home()`` helper (LUCIFER_HOME-aware and
+# Uses the canonical ``get_neptune_home()`` helper (NEPTUNE_HOME-aware and
 # profile-safe). Resolved at import time; this module is lazy-imported by
 # the Feishu comment event handler, which runs long after profile overrides
 # have been applied, so freezing paths here is safe.
 
-RULES_FILE = get_lucifer_home() / "feishu_comment_rules.json"
-PAIRING_FILE = get_lucifer_home() / "feishu_comment_pairing.json"
+RULES_FILE = get_neptune_home() / "feishu_comment_rules.json"
+PAIRING_FILE = get_neptune_home() / "feishu_comment_pairing.json"
 
 # ---------------------------------------------------------------------------
 # Data models
@@ -351,8 +351,8 @@ def _main() -> int:
     import sys
 
     try:
-        from lucifer_cli.env_loader import load_lucifer_dotenv
-        load_lucifer_dotenv()
+        from neptune_cli.env_loader import load_neptune_dotenv
+        load_neptune_dotenv()
     except Exception:
         pass
 

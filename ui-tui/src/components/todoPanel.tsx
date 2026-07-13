@@ -1,4 +1,4 @@
-import { Box, Text } from '@lucifer/ink'
+import { Box, Text } from '@neptune/ink'
 import { memo, useState } from 'react'
 
 import { countPendingTodos } from '../lib/liveProgress.js'

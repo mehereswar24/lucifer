@@ -97,19 +97,19 @@ def tool_progress_hint_cli() -> str:
 
 
 def openclaw_residue_hint_cli() -> str:
-    """Banner shown the first time Lucifer starts and finds ``~/.openclaw/``.
+    """Banner shown the first time Neptune starts and finds ``~/.openclaw/``.
 
-    Points users at ``lucifer claw migrate`` (non-destructive port of config,
-    memory, and skills) first. ``lucifer claw cleanup`` is mentioned as the
+    Points users at ``neptune claw migrate`` (non-destructive port of config,
+    memory, and skills) first. ``neptune claw cleanup`` is mentioned as the
     follow-up step for users who have already migrated and want to archive
     the old directory — with a warning that archiving breaks OpenClaw.
     """
     return (
         "A legacy OpenClaw directory was detected at ~/.openclaw/.\n"
-        "To port your config, memory, and skills over to Lucifer, run "
-        "`lucifer claw migrate`.\n"
+        "To port your config, memory, and skills over to Neptune, run "
+        "`neptune claw migrate`.\n"
         "If you've already migrated and want to archive the old directory, "
-        "run `lucifer claw cleanup` (renames it to ~/.openclaw.pre-migration — "
+        "run `neptune claw cleanup` (renames it to ~/.openclaw.pre-migration — "
         "OpenClaw will stop working after this).\n"
         "This tip only shows once."
     )

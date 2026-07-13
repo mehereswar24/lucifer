@@ -1,10 +1,10 @@
 name: langfuse
 version: "1.0.0"
-description: "Optional Langfuse observability for Lucifer — traces conversations, LLM calls, and tool usage. Opt-in via `lucifer plugins enable observability/langfuse` or `lucifer tools → Langfuse Observability`."
+description: "Optional Langfuse observability for Neptune — traces conversations, LLM calls, and tool usage. Opt-in via `neptune plugins enable observability/langfuse` or `neptune tools → Langfuse Observability`."
 author: NousResearch
 requires_env:
-  - LUCIFER_LANGFUSE_PUBLIC_KEY
-  - LUCIFER_LANGFUSE_SECRET_KEY
+  - NEPTUNE_LANGFUSE_PUBLIC_KEY
+  - NEPTUNE_LANGFUSE_SECRET_KEY
 hooks:
   - pre_api_request
   - post_api_request

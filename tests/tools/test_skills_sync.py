@@ -183,14 +183,14 @@ class TestComputeRelativeDest:
 
 class TestRmtreeWritableScopeGuard:
     """``_rmtree_writable`` must refuse to remove anything outside
-    ``LUCIFER_HOME/skills/``.
+    ``NEPTUNE_HOME/skills/``.
 
     The previous implementation called ``shutil.rmtree(path)`` on whatever
     argument the caller passed. If any of the five call sites in
     ``tools/skills_sync.py`` ever computes a path outside the skills
     root — through a bad join, a missing default, a malicious
     bundled-manifest entry, or a stale path in scope after an
-    exception — the result is a silent ``shutil.rmtree(~/.lucifer/)``
+    exception — the result is a silent ``shutil.rmtree(~/.neptune/)``
     that destroys the user's ``.env``, ``MEMORY.md``, ``kanban.db``,
     custom skills, scripts, and the rest of the install in one go
     (#48200).
@@ -210,16 +210,16 @@ class TestRmtreeWritableScopeGuard:
             with pytest.raises(ValueError, match="refusing to rmtree"):
                 _rmtree_writable(Path("/"))
 
-    def test_refuses_lucifer_home_itself(self, tmp_path):
-        """``~/.lucifer/`` itself is what the #48200 wipe destroyed."""
+    def test_refuses_neptune_home_itself(self, tmp_path):
+        """``~/.neptune/`` itself is what the #48200 wipe destroyed."""
         from tools.skills_sync import _rmtree_writable
 
-        lucifer = tmp_path / "home"
-        lucifer.mkdir()
-        (lucifer / "skills").mkdir()
-        with patch("tools.skills_sync.SKILLS_DIR", lucifer / "skills"):
+        neptune = tmp_path / "home"
+        neptune.mkdir()
+        (neptune / "skills").mkdir()
+        with patch("tools.skills_sync.SKILLS_DIR", neptune / "skills"):
             with pytest.raises(ValueError, match="refusing to rmtree"):
-                _rmtree_writable(lucifer)
+                _rmtree_writable(neptune)
 
     def test_refuses_sibling_directory(self, tmp_path):
         """A directory that is a sibling of SKILLS_DIR (e.g. a wrong
@@ -227,11 +227,11 @@ class TestRmtreeWritableScopeGuard:
         """
         from tools.skills_sync import _rmtree_writable
 
-        lucifer = tmp_path / "home"
-        lucifer.mkdir()
-        skills = lucifer / "skills"
+        neptune = tmp_path / "home"
+        neptune.mkdir()
+        skills = neptune / "skills"
         skills.mkdir()
-        not_skills = lucifer / "kanban.db"  # any non-skills path
+        not_skills = neptune / "kanban.db"  # any non-skills path
         not_skills.mkdir()
         with patch("tools.skills_sync.SKILLS_DIR", skills):
             with pytest.raises(ValueError, match="refusing to rmtree"):
@@ -717,7 +717,7 @@ class TestSyncSkills:
 
         captured = capsys.readouterr().out
         assert "new-skill" in captured
-        assert "lucifer skills reset new-skill" in captured
+        assert "neptune skills reset new-skill" in captured
 
     def test_backfills_official_optional_provenance_for_existing_identical_skill(self, tmp_path):
         bundled = self._setup_bundled(tmp_path)
@@ -933,21 +933,21 @@ class TestSyncSkills:
 
 class TestGetBundledDir:
     def test_env_var_override(self, tmp_path, monkeypatch):
-        """LUCIFER_BUNDLED_SKILLS env var overrides the default path resolution."""
+        """NEPTUNE_BUNDLED_SKILLS env var overrides the default path resolution."""
         custom_dir = tmp_path / "custom_skills"
         custom_dir.mkdir()
-        monkeypatch.setenv("LUCIFER_BUNDLED_SKILLS", str(custom_dir))
+        monkeypatch.setenv("NEPTUNE_BUNDLED_SKILLS", str(custom_dir))
         assert _get_bundled_dir() == custom_dir
 
     def test_default_without_env_var(self, monkeypatch):
         """Without the env var, falls back to relative path from __file__."""
-        monkeypatch.delenv("LUCIFER_BUNDLED_SKILLS", raising=False)
+        monkeypatch.delenv("NEPTUNE_BUNDLED_SKILLS", raising=False)
         result = _get_bundled_dir()
         assert result.name == "skills"
 
     def test_env_var_empty_string_ignored(self, monkeypatch):
-        """Empty LUCIFER_BUNDLED_SKILLS should fall back to default."""
-        monkeypatch.setenv("LUCIFER_BUNDLED_SKILLS", "")
+        """Empty NEPTUNE_BUNDLED_SKILLS should fall back to default."""
+        monkeypatch.setenv("NEPTUNE_BUNDLED_SKILLS", "")
         result = _get_bundled_dir()
         assert result.name == "skills"
 
@@ -1168,9 +1168,9 @@ class TestResetBundledSkill:
 class TestNoBundledSkillsOptOut:
     """The .no-bundled-skills marker makes sync_skills() a no-op.
 
-    This is what `lucifer profile create --no-skills` (named profiles) and the
-    installer's `--no-skills` flag (default ~/.lucifer) rely on so bundled
-    skills are never seeded at install time NOR re-injected by `lucifer update`.
+    This is what `neptune profile create --no-skills` (named profiles) and the
+    installer's `--no-skills` flag (default ~/.neptune) rely on so bundled
+    skills are never seeded at install time NOR re-injected by `neptune update`.
     """
 
     def _setup_bundled(self, tmp_path):
@@ -1184,14 +1184,14 @@ class TestNoBundledSkillsOptOut:
         bundled = self._setup_bundled(tmp_path)
         skills_dir = tmp_path / "user_skills"
         manifest_file = skills_dir / ".bundled_manifest"
-        lucifer_home = tmp_path / "home"
-        lucifer_home.mkdir()
-        (lucifer_home / ".no-bundled-skills").write_text("opted out\n")
+        neptune_home = tmp_path / "home"
+        neptune_home.mkdir()
+        (neptune_home / ".no-bundled-skills").write_text("opted out\n")
 
         with patch("tools.skills_sync._get_bundled_dir", return_value=bundled), \
              patch("tools.skills_sync.SKILLS_DIR", skills_dir), \
              patch("tools.skills_sync.MANIFEST_FILE", manifest_file), \
-             patch("tools.skills_sync.LUCIFER_HOME", lucifer_home):
+             patch("tools.skills_sync.NEPTUNE_HOME", neptune_home):
             result = sync_skills(quiet=True)
 
         # Opt-out signalled, nothing copied, nothing written to disk.
@@ -1204,15 +1204,15 @@ class TestNoBundledSkillsOptOut:
         bundled = self._setup_bundled(tmp_path)
         skills_dir = tmp_path / "user_skills"
         manifest_file = skills_dir / ".bundled_manifest"
-        lucifer_home = tmp_path / "home"
-        lucifer_home.mkdir()
+        neptune_home = tmp_path / "home"
+        neptune_home.mkdir()
         # No marker written.
 
         with patch("tools.skills_sync._get_bundled_dir", return_value=bundled), \
              patch("tools.skills_sync._get_optional_dir", return_value=bundled.parent / "optional-skills"), \
              patch("tools.skills_sync.SKILLS_DIR", skills_dir), \
              patch("tools.skills_sync.MANIFEST_FILE", manifest_file), \
-             patch("tools.skills_sync.LUCIFER_HOME", lucifer_home):
+             patch("tools.skills_sync.NEPTUNE_HOME", neptune_home):
             result = sync_skills(quiet=True)
 
         assert result.get("skipped_opt_out") is not True
@@ -1221,7 +1221,7 @@ class TestNoBundledSkillsOptOut:
 
 
 class TestOptOutToggleAndRemove:
-    """`lucifer skills opt-out/opt-in` core: marker toggle + safe removal."""
+    """`neptune skills opt-out/opt-in` core: marker toggle + safe removal."""
 
     def _setup_bundled(self, tmp_path):
         bundled = tmp_path / "bundled"
@@ -1237,7 +1237,7 @@ class TestOptOutToggleAndRemove:
         )
         home = tmp_path / "home"
         home.mkdir()
-        with patch("tools.skills_sync.LUCIFER_HOME", home):
+        with patch("tools.skills_sync.NEPTUNE_HOME", home):
             assert is_bundled_skills_opt_out() is False
             r = set_bundled_skills_opt_out(True)
             assert r["ok"] and r["changed"]
@@ -1263,7 +1263,7 @@ class TestOptOutToggleAndRemove:
              patch("tools.skills_sync._get_optional_dir", return_value=bundled.parent / "optional-skills"), \
              patch("tools.skills_sync.SKILLS_DIR", skills_dir), \
              patch("tools.skills_sync.MANIFEST_FILE", manifest_file), \
-             patch("tools.skills_sync.LUCIFER_HOME", home):
+             patch("tools.skills_sync.NEPTUNE_HOME", home):
             sync_skills(quiet=True)
             # User edits 'beta'
             (skills_dir / "beta" / "SKILL.md").write_text("---\nname: beta\n---\nEDITED\n")

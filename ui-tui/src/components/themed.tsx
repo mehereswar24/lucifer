@@ -1,4 +1,4 @@
-import { Text } from '@lucifer/ink'
+import { Text } from '@neptune/ink'
 import { useStore } from '@nanostores/react'
 import type { ReactNode } from 'react'
 

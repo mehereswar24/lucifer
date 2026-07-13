@@ -1,5 +1,5 @@
-import type { SessionInfo } from '@/lucifer'
-import { getSessionMessages } from '@/lucifer'
+import type { SessionInfo } from '@/neptune'
+import { getSessionMessages } from '@/neptune'
 import { translateNow } from '@/i18n'
 import { notify, notifyError } from '@/store/notifications'
 

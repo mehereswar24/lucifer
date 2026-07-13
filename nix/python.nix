@@ -96,6 +96,6 @@ let
         pythonPackageOverrides
       ]);
 in
-pythonSet.mkVirtualEnv "lucifer-agent-env" {
-  lucifer-agent = dependency-groups;
+pythonSet.mkVirtualEnv "neptune-agent-env" {
+  neptune-agent = dependency-groups;
 }

@@ -6,19 +6,19 @@ description: "External memory provider plugins — Honcho, OpenViking, Mem0, Hin
 
 # Memory Providers
 
-Lucifer Agent ships with 8 external memory provider plugins that give the agent persistent, cross-session knowledge beyond the built-in MEMORY.md and USER.md. Only **one** external provider can be active at a time — the built-in memory is always active alongside it.
+Neptune Agent ships with 8 external memory provider plugins that give the agent persistent, cross-session knowledge beyond the built-in MEMORY.md and USER.md. Only **one** external provider can be active at a time — the built-in memory is always active alongside it.
 
 ## Quick Start
 
 ```bash
-lucifer memory setup      # interactive picker + configuration
-lucifer memory status     # check what's active
-lucifer memory off        # disable external provider
+neptune memory setup      # interactive picker + configuration
+neptune memory status     # check what's active
+neptune memory off        # disable external provider
 ```
 
-You can also select the active memory provider via `lucifer plugins` → Provider Plugins → Memory Provider.
+You can also select the active memory provider via `neptune plugins` → Provider Plugins → Memory Provider.
 
-Or set manually in `~/.lucifer/config.yaml`:
+Or set manually in `~/.neptune/config.yaml`:
 
 ```yaml
 memory:
@@ -27,7 +27,7 @@ memory:
 
 ## How It Works
 
-When a memory provider is active, Lucifer automatically:
+When a memory provider is active, Neptune automatically:
 
 1. **Injects provider context** into the system prompt (what the provider knows)
 2. **Prefetches relevant memories** before each turn (background, non-blocking)
@@ -65,12 +65,12 @@ The auto-injected dialectic also scales its reasoning level by query length (lon
 
 **Setup Wizard:**
 ```bash
-lucifer memory setup        # select "honcho" — runs the Honcho-specific post-setup
+neptune memory setup        # select "honcho" — runs the Honcho-specific post-setup
 ```
 
-The legacy `lucifer honcho setup` command still works (it now redirects to `lucifer memory setup`), but is only registered after Honcho is selected as the active memory provider.
+The legacy `neptune honcho setup` command still works (it now redirects to `neptune memory setup`), but is only registered after Honcho is selected as the active memory provider.
 
-**Config:** `$LUCIFER_HOME/honcho.json` (profile-local) or `~/.honcho/config.json` (global). Resolution order: `$LUCIFER_HOME/honcho.json` > `~/.lucifer/honcho.json` > `~/.honcho/config.json`. See the [config reference](https://github.com/NousResearch/lucifer-agent/blob/main/plugins/memory/honcho/README.md) and the [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/lucifer).
+**Config:** `$NEPTUNE_HOME/honcho.json` (profile-local) or `~/.honcho/config.json` (global). Resolution order: `$NEPTUNE_HOME/honcho.json` > `~/.neptune/honcho.json` > `~/.honcho/config.json`. See the [config reference](https://github.com/NousResearch/neptune-agent/blob/main/plugins/memory/honcho/README.md) and the [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/neptune).
 
 <details>
 <summary>Full config reference</summary>
@@ -110,11 +110,11 @@ The legacy `lucifer honcho setup` command still works (it now redirects to `luci
 {
   "apiKey": "your-key-from-app.honcho.dev",
   "hosts": {
-    "lucifer": {
+    "neptune": {
       "enabled": true,
-      "aiPeer": "lucifer",
+      "aiPeer": "neptune",
       "peerName": "your-name",
-      "workspace": "lucifer"
+      "workspace": "neptune"
     }
   }
 }
@@ -129,11 +129,11 @@ The legacy `lucifer honcho setup` command still works (it now redirects to `luci
 {
   "baseUrl": "http://localhost:8000",
   "hosts": {
-    "lucifer": {
+    "neptune": {
       "enabled": true,
-      "aiPeer": "lucifer",
+      "aiPeer": "neptune",
       "peerName": "your-name",
-      "workspace": "lucifer"
+      "workspace": "neptune"
     }
   }
 }
@@ -141,45 +141,45 @@ The legacy `lucifer honcho setup` command still works (it now redirects to `luci
 
 </details>
 
-:::tip Migrating from `lucifer honcho`
-If you previously used `lucifer honcho setup`, your config and all server-side data are intact. Just re-enable through the setup wizard again or manually set `memory.provider: honcho` to reactivate via the new system.
+:::tip Migrating from `neptune honcho`
+If you previously used `neptune honcho setup`, your config and all server-side data are intact. Just re-enable through the setup wizard again or manually set `memory.provider: honcho` to reactivate via the new system.
 :::
 
 **Multi-peer setup:**
 
-Honcho models conversations as peers exchanging messages — one user peer plus one AI peer per Lucifer profile, all sharing a workspace. The workspace is the shared environment: the user peer is global across profiles, each AI peer is its own identity. Every AI peer builds an independent representation / card from its own observations, so a `coder` profile stays code-oriented while a `writer` profile stays editorial against the same user.
+Honcho models conversations as peers exchanging messages — one user peer plus one AI peer per Neptune profile, all sharing a workspace. The workspace is the shared environment: the user peer is global across profiles, each AI peer is its own identity. Every AI peer builds an independent representation / card from its own observations, so a `coder` profile stays code-oriented while a `writer` profile stays editorial against the same user.
 
 The mapping:
 
 | Concept | What it is |
 |---------|-----------|
-| **Workspace** | Shared environment. All Lucifer profiles under one workspace see the same user identity. |
+| **Workspace** | Shared environment. All Neptune profiles under one workspace see the same user identity. |
 | **User peer** (`peerName`) | The human. Shared across profiles in the workspace. |
-| **AI peer** (`aiPeer`) | One per Lucifer profile. Host key `lucifer` → default; `lucifer.<profile>` for others. |
+| **AI peer** (`aiPeer`) | One per Neptune profile. Host key `neptune` → default; `neptune.<profile>` for others. |
 | **Observation** | Per-peer toggles controlling what Honcho models from whose messages. `directional` (default, all four on) or `unified` (single-observer pool). |
 
 ### New profile, fresh Honcho peer
 
 ```bash
-lucifer profile create coder --clone
+neptune profile create coder --clone
 ```
 
-`--clone` creates a `lucifer.coder` host block in `honcho.json` with `aiPeer: "coder"`, shared `workspace`, inherited `peerName`, `recallMode`, `writeFrequency`, `observation`, etc. The AI peer is eagerly created in Honcho so it exists before the first message.
+`--clone` creates a `neptune.coder` host block in `honcho.json` with `aiPeer: "coder"`, shared `workspace`, inherited `peerName`, `recallMode`, `writeFrequency`, `observation`, etc. The AI peer is eagerly created in Honcho so it exists before the first message.
 
 ### Existing profiles, backfill Honcho peers
 
 ```bash
-lucifer honcho sync
+neptune honcho sync
 ```
 
-Scans every Lucifer profile, creates host blocks for any profile without one, inherits settings from the default `lucifer` block, and creates the new AI peers eagerly. Idempotent — skips profiles that already have a host block.
+Scans every Neptune profile, creates host blocks for any profile without one, inherits settings from the default `neptune` block, and creates the new AI peers eagerly. Idempotent — skips profiles that already have a host block.
 
 ### Per-profile observation
 
 Each host block can override the observation config independently. Example: a code-focused profile where the AI peer observes the user but doesn't self-model:
 
 ```json
-"lucifer.coder": {
+"neptune.coder": {
   "aiPeer": "coder",
   "observation": {
     "user": { "observeMe": true, "observeOthers": true },
@@ -214,7 +214,7 @@ The peer model above covers CLI, TUI, and desktop sessions, where every conversa
 | `userPeerAliases` | Maps specific runtime IDs to peers (`{"7654321": "alice"}`). The home for routing distinct identities — including agents that each carry their own peer |
 | `runtimePeerPrefix` | Namespaces any unmapped runtime ID (`telegram_7654321`) so platforms with same-shaped IDs don't collide |
 
-Off-gateway these keys do nothing. `lucifer memory setup` only prompts for them when it detects a connected gateway platform. See the [Honcho page](./honcho.md#gateway-identity-mapping) for the resolver ladder and the setup flow.
+Off-gateway these keys do nothing. `neptune memory setup` only prompts for them when it detects a connected gateway platform. See the [Honcho page](./honcho.md#gateway-identity-mapping) for the resolver ladder and the setup flow.
 
 <details>
 <summary>Full honcho.json example (multi-profile)</summary>
@@ -222,13 +222,13 @@ Off-gateway these keys do nothing. `lucifer memory setup` only prompts for them 
 ```json
 {
   "apiKey": "your-key",
-  "workspace": "lucifer",
+  "workspace": "neptune",
   "peerName": "eri",
   "hosts": {
-    "lucifer": {
+    "neptune": {
       "enabled": true,
-      "aiPeer": "lucifer",
-      "workspace": "lucifer",
+      "aiPeer": "neptune",
+      "workspace": "neptune",
       "peerName": "eri",
       "recallMode": "hybrid",
       "writeFrequency": "async",
@@ -246,10 +246,10 @@ Off-gateway these keys do nothing. `lucifer memory setup` only prompts for them 
       "messageMaxChars": 25000,
       "saveMessages": true
     },
-    "lucifer.coder": {
+    "neptune.coder": {
       "enabled": true,
       "aiPeer": "coder",
-      "workspace": "lucifer",
+      "workspace": "neptune",
       "peerName": "eri",
       "recallMode": "tools",
       "observation": {
@@ -257,10 +257,10 @@ Off-gateway these keys do nothing. `lucifer memory setup` only prompts for them 
         "ai": { "observeMe": true, "observeOthers": true }
       }
     },
-    "lucifer.writer": {
+    "neptune.writer": {
       "enabled": true,
       "aiPeer": "writer",
-      "workspace": "lucifer",
+      "workspace": "neptune",
       "peerName": "eri"
     }
   },
@@ -272,7 +272,7 @@ Off-gateway these keys do nothing. `lucifer memory setup` only prompts for them 
 
 </details>
 
-See the [config reference](https://github.com/NousResearch/lucifer-agent/blob/main/plugins/memory/honcho/README.md) and [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/lucifer).
+See the [config reference](https://github.com/NousResearch/neptune-agent/blob/main/plugins/memory/honcho/README.md) and [Honcho integration guide](https://docs.honcho.dev/v3/guides/integrations/neptune).
 
 
 ---
@@ -296,13 +296,13 @@ Context database by Volcengine (ByteDance) with filesystem-style knowledge hiera
 pip install openviking
 openviking-server
 
-# Then configure Lucifer
-lucifer memory setup    # select "openviking"
+# Then configure Neptune
+neptune memory setup    # select "openviking"
 # Or manually:
-lucifer config set memory.provider openviking
-echo "OPENVIKING_ENDPOINT=http://localhost:1933" >> ~/.lucifer/.env
+neptune config set memory.provider openviking
+echo "OPENVIKING_ENDPOINT=http://localhost:1933" >> ~/.neptune/.env
 # Authenticated servers should use a user/admin API key:
-echo "OPENVIKING_API_KEY=..." >> ~/.lucifer/.env
+echo "OPENVIKING_API_KEY=..." >> ~/.neptune/.env
 ```
 
 **Key features:**
@@ -311,7 +311,7 @@ echo "OPENVIKING_API_KEY=..." >> ~/.lucifer/.env
 - `viking://` URI scheme for hierarchical knowledge browsing
 
 `OPENVIKING_ACCOUNT` and `OPENVIKING_USER` are used for local/trusted mode.
-`OPENVIKING_AGENT` is Lucifer' peer ID in OpenViking for peer-scoped memories.
+`OPENVIKING_AGENT` is Neptune' peer ID in OpenViking for peer-scoped memories.
 
 ---
 
@@ -330,31 +330,31 @@ Server-side LLM fact extraction with semantic search, reranking, and automatic d
 
 **Setup (Platform):**
 ```bash
-lucifer memory setup    # select "mem0" → "Platform"
+neptune memory setup    # select "mem0" → "Platform"
 # Or manually:
-lucifer config set memory.provider mem0
-echo "MEM0_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider mem0
+echo "MEM0_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 **Setup (OSS):**
 ```bash
-lucifer memory setup    # select "mem0" → "Open Source (self-hosted)"
+neptune memory setup    # select "mem0" → "Open Source (self-hosted)"
 # Or via flags:
-lucifer memory setup mem0 --mode oss --oss-llm openai --oss-llm-key sk-... --oss-vector qdrant
+neptune memory setup mem0 --mode oss --oss-llm openai --oss-llm-key sk-... --oss-vector qdrant
 ```
 
 Preview without writing files:
 ```bash
-lucifer memory setup mem0 --mode oss --oss-llm-key sk-... --dry-run
+neptune memory setup mem0 --mode oss --oss-llm-key sk-... --dry-run
 ```
 
-**Config:** `$LUCIFER_HOME/mem0.json` (behavioral settings). Only the secret `MEM0_API_KEY` belongs in `~/.lucifer/.env`.
+**Config:** `$NEPTUNE_HOME/mem0.json` (behavioral settings). Only the secret `MEM0_API_KEY` belongs in `~/.neptune/.env`.
 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `mode` | `platform` | `platform` (Mem0 Cloud) or `oss` (self-hosted) |
-| `user_id` | `lucifer-user` | User identifier |
-| `agent_id` | `lucifer` | Agent identifier |
+| `user_id` | `neptune-user` | User identifier |
+| `agent_id` | `neptune` | Agent identifier |
 | `rerank` | `true` | Rerank search results for relevance (platform mode only) |
 
 **OSS supported providers:**
@@ -365,7 +365,7 @@ lucifer memory setup mem0 --mode oss --oss-llm-key sk-... --dry-run
 | Embedder | openai, ollama |
 | Vector Store | qdrant (local/server), pgvector |
 
-**Switching modes:** Re-run `lucifer memory setup mem0 --mode <platform|oss>` or edit `mem0.json` directly.
+**Switching modes:** Re-run `neptune memory setup mem0 --mode <platform|oss>` or edit `mem0.json` directly.
 
 ---
 
@@ -384,35 +384,35 @@ Long-term memory with knowledge graph, entity resolution, and multi-strategy ret
 
 **Setup:**
 ```bash
-lucifer memory setup    # select "hindsight"
+neptune memory setup    # select "hindsight"
 # Or manually:
-lucifer config set memory.provider hindsight
-echo "HINDSIGHT_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider hindsight
+echo "HINDSIGHT_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 The setup wizard installs dependencies automatically and only installs what's needed for the selected mode (`hindsight-client` for cloud, `hindsight-all` for local). Requires `hindsight-client >= 0.4.22` (auto-upgraded on session start if outdated).
 
-**Local mode UI:** `hindsight-embed -p lucifer ui start`
+**Local mode UI:** `hindsight-embed -p neptune ui start`
 
-**Config:** `$LUCIFER_HOME/hindsight/config.json`
+**Config:** `$NEPTUNE_HOME/hindsight/config.json`
 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `mode` | `cloud` | `cloud` or `local` |
-| `bank_id` | `lucifer` | Memory bank identifier |
+| `bank_id` | `neptune` | Memory bank identifier |
 | `recall_budget` | `mid` | Recall thoroughness: `low` / `mid` / `high` |
 | `memory_mode` | `hybrid` | `hybrid` (context + tools), `context` (auto-inject only), `tools` (tools only) |
 | `auto_retain` | `true` | Automatically retain conversation turns |
 | `auto_recall` | `true` | Automatically recall memories before each turn |
 | `retain_async` | `true` | Process retain asynchronously on the server |
-| `retain_context` | `conversation between Lucifer Agent and the User` | Context label for retained memories |
+| `retain_context` | `conversation between Neptune Agent and the User` | Context label for retained memories |
 | `retain_tags` | — | Default tags applied to retained memories; merged with per-call tool tags |
 | `retain_source` | — | Optional `metadata.source` attached to retained memories |
 | `retain_user_prefix` | `User` | Label used before user turns in auto-retained transcripts |
 | `retain_assistant_prefix` | `Assistant` | Label used before assistant turns in auto-retained transcripts |
 | `recall_tags` | — | Tags to filter on recall |
 
-See [plugin README](https://github.com/NousResearch/lucifer-agent/blob/main/plugins/memory/hindsight/README.md) for the full configuration reference.
+See [plugin README](https://github.com/NousResearch/neptune-agent/blob/main/plugins/memory/hindsight/README.md) for the full configuration reference.
 
 ---
 
@@ -431,16 +431,16 @@ Local SQLite fact store with FTS5 full-text search, trust scoring, and HRR (Holo
 
 **Setup:**
 ```bash
-lucifer memory setup    # select "holographic"
+neptune memory setup    # select "holographic"
 # Or manually:
-lucifer config set memory.provider holographic
+neptune config set memory.provider holographic
 ```
 
-**Config:** `config.yaml` under `plugins.lucifer-memory-store`
+**Config:** `config.yaml` under `plugins.neptune-memory-store`
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `db_path` | `$LUCIFER_HOME/memory_store.db` | SQLite database path |
+| `db_path` | `$NEPTUNE_HOME/memory_store.db` | SQLite database path |
 | `auto_extract` | `false` | Auto-extract facts at session end |
 | `default_trust` | `0.5` | Default trust score (0.0–1.0) |
 
@@ -467,10 +467,10 @@ Cloud memory API with hybrid search (Vector + BM25 + Reranking), 7 memory types,
 
 **Setup:**
 ```bash
-lucifer memory setup    # select "retaindb"
+neptune memory setup    # select "retaindb"
 # Or manually:
-lucifer config set memory.provider retaindb
-echo "RETAINDB_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider retaindb
+echo "RETAINDB_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 ---
@@ -493,15 +493,15 @@ Persistent memory via the `brv` CLI — hierarchical knowledge tree with tiered 
 # Install the CLI first
 curl -fsSL https://byterover.dev/install.sh | sh
 
-# Then configure Lucifer
-lucifer memory setup    # select "byterover"
+# Then configure Neptune
+neptune memory setup    # select "byterover"
 # Or manually:
-lucifer config set memory.provider byterover
+neptune config set memory.provider byterover
 ```
 
 **Key features:**
 - Automatic pre-compression extraction (saves insights before context compression discards them)
-- Knowledge tree stored at `$LUCIFER_HOME/byterover/` (profile-scoped)
+- Knowledge tree stored at `$NEPTUNE_HOME/byterover/` (profile-scoped)
 - SOC2 Type II certified cloud sync (optional)
 
 ---
@@ -513,7 +513,7 @@ Semantic long-term memory with profile recall, semantic search, explicit memory 
 | | |
 |---|---|
 | **Best for** | Semantic recall with user profiling and session-level graph building |
-| **Requires** | `pip install supermemory` + [API key](http://app.supermemory.ai/integrations?connect=lucifer) |
+| **Requires** | `pip install supermemory` + [API key](http://app.supermemory.ai/integrations?connect=neptune) |
 | **Data storage** | Supermemory Cloud |
 | **Cost** | Supermemory pricing |
 
@@ -521,17 +521,17 @@ Semantic long-term memory with profile recall, semantic search, explicit memory 
 
 **Setup:**
 ```bash
-lucifer memory setup    # select "supermemory"
+neptune memory setup    # select "supermemory"
 # Or manually:
-lucifer config set memory.provider supermemory
-echo 'SUPERMEMORY_API_KEY=***' >> ~/.lucifer/.env
+neptune config set memory.provider supermemory
+echo 'SUPERMEMORY_API_KEY=***' >> ~/.neptune/.env
 ```
 
-**Config:** `$LUCIFER_HOME/supermemory.json`
+**Config:** `$NEPTUNE_HOME/supermemory.json`
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `container_tag` | `lucifer` | Container tag used for search and writes. Supports `{identity}` template for profile-scoped tags. |
+| `container_tag` | `neptune` | Container tag used for search and writes. Supports `{identity}` template for profile-scoped tags. |
 | `auto_recall` | `true` | Inject relevant memory context before turns |
 | `auto_capture` | `true` | Store cleaned user-assistant turns after each response |
 | `max_recall_results` | `10` | Max recalled items to format into context |
@@ -547,7 +547,7 @@ echo 'SUPERMEMORY_API_KEY=***' >> ~/.lucifer/.env
 - Full-session ingest — the entire conversation is sent once at session boundaries
 - Session-end conversation ingest (to `/v4/conversations`) for richer profile + graph building in Supermemory
 - Profile facts injected on first turn and at configurable intervals
-- **Profile-scoped containers** — use `{identity}` in `container_tag` (e.g. `lucifer-{identity}` → `lucifer-coder`) to isolate memories per Lucifer profile
+- **Profile-scoped containers** — use `{identity}` in `container_tag` (e.g. `neptune-{identity}` → `neptune-coder`) to isolate memories per Neptune profile
 - **Multi-container mode** — enable `enable_custom_container_tags` with a `custom_containers` list to let the agent read/write across named containers. Automatic operations stay on the primary container.
 
 <details>
@@ -555,7 +555,7 @@ echo 'SUPERMEMORY_API_KEY=***' >> ~/.lucifer/.env
 
 ```json
 {
-  "container_tag": "lucifer",
+  "container_tag": "neptune",
   "enable_custom_container_tags": true,
   "custom_containers": ["project-alpha", "shared-knowledge"],
   "custom_container_instructions": "Use project-alpha for coding context."
@@ -573,7 +573,7 @@ Structured long-term memory using Memori Cloud, with background completed-turn c
 | | |
 |---|---|
 | **Best for** | Agent-controlled recall with structured project and session attribution |
-| **Requires** | `pip install lucifer-memori` + `lucifer-memori install` + [Memori API key](https://app.memorilabs.ai/signup) |
+| **Requires** | `pip install neptune-memori` + `neptune-memori install` + [Memori API key](https://app.memorilabs.ai/signup) |
 | **Data storage** | Memori Cloud |
 | **Cost** | Memori pricing |
 
@@ -581,10 +581,10 @@ Structured long-term memory using Memori Cloud, with background completed-turn c
 
 **Setup:**
 ```bash
-pip install lucifer-memori
-lucifer-memori install
-lucifer config set memory.provider memori
-lucifer memory setup
+pip install neptune-memori
+neptune-memori install
+neptune config set memory.provider memori
+neptune memory setup
 ```
 
 ---
@@ -601,14 +601,14 @@ lucifer memory setup
 | **RetainDB** | Cloud | $20/mo | 5 | `requests` | Delta compression |
 | **ByteRover** | Local/Cloud | Free/Paid | 3 | `brv` CLI | Pre-compression extraction |
 | **Supermemory** | Cloud | Paid | 4 | `supermemory` | Context fencing + session graph ingest + multi-container |
-| **Memori** | Cloud | Free/Paid | 5 | `lucifer-memori` | Tool-aware memory + structured recall |
+| **Memori** | Cloud | Free/Paid | 5 | `neptune-memori` | Tool-aware memory + structured recall |
 
 ## Profile Isolation
 
 Each provider's data is isolated per [profile](/user-guide/profiles):
 
-- **Local storage providers** (Holographic, ByteRover) use `$LUCIFER_HOME/` paths which differ per profile
-- **Config file providers** (Honcho, Mem0, Hindsight, Supermemory) store config in `$LUCIFER_HOME/` so each profile has its own credentials
+- **Local storage providers** (Holographic, ByteRover) use `$NEPTUNE_HOME/` paths which differ per profile
+- **Config file providers** (Honcho, Mem0, Hindsight, Supermemory) store config in `$NEPTUNE_HOME/` so each profile has its own credentials
 - **Cloud providers** (RetainDB) auto-derive profile-scoped project names
 - **Env var providers** (OpenViking) are configured via each profile's `.env` file
 

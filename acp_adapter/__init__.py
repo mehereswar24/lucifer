@@ -1,1 +1,1 @@
-"""ACP (Agent Communication Protocol) adapter for lucifer-agent."""
+"""ACP (Agent Communication Protocol) adapter for neptune-agent."""

@@ -22,7 +22,7 @@ from tools.registry import tool_error
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_CONTAINER_TAG = "lucifer"
+_DEFAULT_CONTAINER_TAG = "neptune"
 _DEFAULT_MAX_RECALL_RESULTS = 10
 _DEFAULT_PROFILE_FREQUENCY = 50
 _DEFAULT_CAPTURE_MODE = "all"
@@ -32,7 +32,7 @@ _DEFAULT_API_TIMEOUT = 5.0
 _MIN_CAPTURE_LENGTH = 10
 _MAX_ENTITY_CONTEXT_LENGTH = 1500
 _CONVERSATIONS_URL = "https://api.supermemory.ai/v4/conversations"
-_API_KEY_URL = "http://app.supermemory.ai/integrations?connect=lucifer"
+_API_KEY_URL = "http://app.supermemory.ai/integrations?connect=neptune"
 _TRIVIAL_RE = re.compile(
     r"^(ok|okay|thanks|thank you|got it|sure|yes|no|yep|nope|k|ty|thx|np)\.?$",
     re.IGNORECASE,
@@ -96,9 +96,9 @@ def _as_bool(value: Any, default: bool) -> bool:
     return default
 
 
-def _load_supermemory_config(lucifer_home: str) -> dict:
+def _load_supermemory_config(neptune_home: str) -> dict:
     config = _default_config()
-    config_path = Path(lucifer_home) / "supermemory.json"
+    config_path = Path(neptune_home) / "supermemory.json"
     if config_path.exists():
         try:
             raw = json.loads(config_path.read_text(encoding="utf-8"))
@@ -142,8 +142,8 @@ def _load_supermemory_config(lucifer_home: str) -> dict:
     return config
 
 
-def _save_supermemory_config(values: dict, lucifer_home: str) -> None:
-    config_path = Path(lucifer_home) / "supermemory.json"
+def _save_supermemory_config(values: dict, neptune_home: str) -> None:
+    config_path = Path(neptune_home) / "supermemory.json"
     existing = {}
     if config_path.exists():
         try:
@@ -287,14 +287,14 @@ class _SupermemoryClient:
             api_key=api_key,
             timeout=timeout,
             max_retries=0,
-            default_headers={"x-sm-source": "lucifer"},
+            default_headers={"x-sm-source": "neptune"},
         )
 
     def _merge_metadata(self, metadata: Optional[dict]) -> dict:
-        # sm_source routes Lucifer writes into the "Lucifer" Space in the Supermemory
+        # sm_source routes Neptune writes into the "Neptune" Space in the Supermemory
         # app so the user can filter / bulk-manage them per source agent. This is a
         # functional routing key for the user, not vendor telemetry.
-        merged = {"sm_source": "lucifer", **(metadata or {})}
+        merged = {"sm_source": "neptune", **(metadata or {})}
         legacy_source = merged.pop("source", None)
         if legacy_source and "type" not in merged:
             merged["type"] = str(legacy_source)
@@ -393,7 +393,7 @@ class _SupermemoryClient:
             headers={
                 "Authorization": f"Bearer {self._api_key}",
                 "Content-Type": "application/json",
-                "x-sm-source": "lucifer",
+                "x-sm-source": "neptune",
             },
             method="POST",
         )
@@ -401,19 +401,19 @@ class _SupermemoryClient:
             return
 
 
-def _resolve_container_tag_for_setup(lucifer_home: str, *, identity: str = "default") -> str:
-    config = _load_supermemory_config(lucifer_home)
+def _resolve_container_tag_for_setup(neptune_home: str, *, identity: str = "default") -> str:
+    config = _load_supermemory_config(neptune_home)
     env_tag = os.environ.get("SUPERMEMORY_CONTAINER_TAG", "").strip()
     raw_tag = env_tag or config["container_tag"]
     return _sanitize_tag(raw_tag.replace("{identity}", identity))
 
 
-def _probe_supermemory_connection(api_key: str, lucifer_home: str, *, identity: str = "default") -> dict:
-    config = _load_supermemory_config(lucifer_home)
+def _probe_supermemory_connection(api_key: str, neptune_home: str, *, identity: str = "default") -> dict:
+    config = _load_supermemory_config(neptune_home)
     status = {
         "ok": False,
         "error": "",
-        "container_tag": _resolve_container_tag_for_setup(lucifer_home, identity=identity),
+        "container_tag": _resolve_container_tag_for_setup(neptune_home, identity=identity),
         "profile_facts": 0,
         "auto_recall": bool(config["auto_recall"]),
         "auto_capture": bool(config["auto_capture"]),
@@ -531,7 +531,7 @@ class SupermemoryMemoryProvider(MemoryProvider):
         self._search_mode = _DEFAULT_SEARCH_MODE
         self._entity_context = _DEFAULT_ENTITY_CONTEXT
         self._api_timeout = _DEFAULT_API_TIMEOUT
-        self._lucifer_home = ""
+        self._neptune_home = ""
         self._write_enabled = True
         self._active = False
         # Multi-container support
@@ -556,35 +556,35 @@ class SupermemoryMemoryProvider(MemoryProvider):
         return bool(os.environ.get("SUPERMEMORY_API_KEY", ""))
 
     def get_config_schema(self):
-        # Only prompt for the API key during `lucifer memory setup`.
-        # All other options are documented for $LUCIFER_HOME/supermemory.json
+        # Only prompt for the API key during `neptune memory setup`.
+        # All other options are documented for $NEPTUNE_HOME/supermemory.json
         # or the SUPERMEMORY_CONTAINER_TAG env var.
         return [
             {"key": "api_key", "description": "Supermemory API key", "secret": True, "required": True, "env_var": "SUPERMEMORY_API_KEY", "url": _API_KEY_URL},
         ]
 
-    def save_config(self, values, lucifer_home):
+    def save_config(self, values, neptune_home):
         sanitized = dict(values or {})
         if "container_tag" in sanitized:
             sanitized["container_tag"] = _sanitize_tag(str(sanitized["container_tag"]))
         if "entity_context" in sanitized:
             sanitized["entity_context"] = _clamp_entity_context(str(sanitized["entity_context"]))
-        _save_supermemory_config(sanitized, lucifer_home)
+        _save_supermemory_config(sanitized, neptune_home)
 
     def get_status_config(self, provider_config: dict) -> dict:
-        from lucifer_constants import get_lucifer_home
+        from neptune_constants import get_neptune_home
 
         del provider_config
-        lucifer_home = str(get_lucifer_home())
+        neptune_home = str(get_neptune_home())
         api_key = os.environ.get("SUPERMEMORY_API_KEY", "")
-        status = _probe_supermemory_connection(api_key, lucifer_home)
+        status = _probe_supermemory_connection(api_key, neptune_home)
         return {"summary": _format_connection_summary(status)}
 
-    def post_setup(self, lucifer_home: str, config: dict) -> None:
+    def post_setup(self, neptune_home: str, config: dict) -> None:
         from pathlib import Path
 
-        from lucifer_cli.config import save_config
-        from lucifer_cli.memory_setup import _prompt, _write_env_vars
+        from neptune_cli.config import save_config
+        from neptune_cli.memory_setup import _prompt, _write_env_vars
 
         print("\n  Configuring supermemory:\n")
         print(f"  Get your API key at {_API_KEY_URL}\n")
@@ -605,7 +605,7 @@ class SupermemoryMemoryProvider(MemoryProvider):
         save_config(config)
 
         if env_writes:
-            _write_env_vars(Path(lucifer_home) / ".env", env_writes)
+            _write_env_vars(Path(neptune_home) / ".env", env_writes)
 
         api_key = env_writes.get("SUPERMEMORY_API_KEY") or existing
         # Make the freshly-entered key visible to the connection probe below.
@@ -614,7 +614,7 @@ class SupermemoryMemoryProvider(MemoryProvider):
         if api_key and os.environ.get("SUPERMEMORY_API_KEY") != api_key:
             os.environ["SUPERMEMORY_API_KEY"] = api_key
 
-        status = _probe_supermemory_connection(api_key, lucifer_home)
+        status = _probe_supermemory_connection(api_key, neptune_home)
         print(f"\n  {_format_connection_summary(status)}")
         print("\n  Memory provider: supermemory")
         print("  Activation saved to config.yaml")
@@ -623,11 +623,11 @@ class SupermemoryMemoryProvider(MemoryProvider):
         print("\n  Start a new session to activate.\n")
 
     def initialize(self, session_id: str, **kwargs) -> None:
-        from lucifer_constants import get_lucifer_home
-        self._lucifer_home = kwargs.get("lucifer_home") or str(get_lucifer_home())
+        from neptune_constants import get_neptune_home
+        self._neptune_home = kwargs.get("neptune_home") or str(get_neptune_home())
         self._session_id = session_id
         self._turn_count = 0
-        self._config = _load_supermemory_config(self._lucifer_home)
+        self._config = _load_supermemory_config(self._neptune_home)
         self._api_key = os.environ.get("SUPERMEMORY_API_KEY", "")
 
         # Resolve container tag: env var > config > default.

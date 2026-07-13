@@ -8,7 +8,7 @@ import { HUD_HEADING, HUD_ITEM, HUD_POSITION, HUD_SURFACE, HUD_TEXT } from '@/ap
 import { setTerminalTakeover } from '@/app/right-sidebar/store'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { KbdCombo } from '@/components/ui/kbd'
-import { getLuciferConfigRecord, listAllProfileSessions } from '@/lucifer'
+import { getNeptuneConfigRecord, listAllProfileSessions } from '@/neptune'
 import { useI18n } from '@/i18n'
 import { sessionTitle } from '@/lib/chat-runtime'
 import {
@@ -204,7 +204,7 @@ const rankGroups = (groups: PaletteGroup[], search: string): PaletteGroup[] => {
 // theme lists under both Light and Dark). The id suffix disambiguates.
 const paletteValue = (item: PaletteItem): string => `${item.label}\u0001${item.id}`
 
-// Lucifer session ids: <YYYYMMDD>_<HHMMSS>_<6 hex>. Used to offer a direct
+// Neptune session ids: <YYYYMMDD>_<HHMMSS>_<6 hex>. Used to offer a direct
 // "Go to session ‹id›" jump for ids that aren't in the recent-200 list.
 const SESSION_ID_RE = /^\d{8}_\d{6}_[a-f0-9]{6}$/
 
@@ -303,7 +303,7 @@ export function CommandPalette() {
   // the palette is open. react-query handles caching/dedup/staleness.
   const configQuery = useQuery({
     queryKey: ['command-palette', 'config'],
-    queryFn: getLuciferConfigRecord,
+    queryFn: getNeptuneConfigRecord,
     enabled: open
   })
 
@@ -498,9 +498,9 @@ export function CommandPalette() {
           },
           {
             icon: Download,
-            id: 'cc-update-lucifer',
-            keywords: ['update', 'upgrade', 'lucifer', 'version', 'system', 'restart'],
-            label: cc.updateLucifer,
+            id: 'cc-update-neptune',
+            keywords: ['update', 'upgrade', 'neptune', 'version', 'system', 'restart'],
+            label: cc.updateNeptune,
             run: () => void applyBackendUpdate()
           }
         ]
@@ -623,7 +623,7 @@ export function CommandPalette() {
       ]
     })
 
-    // Apply a theme directly from the root search (e.g. "nous" → Nous). Live
+    // Apply a theme directly from the root search (e.g. "neptune" → Neptune). Live
     // preview via keepOpen, mirroring the nested theme picker. If the theme
     // can't render the current light/dark mode, flip to the one it supports.
     result.push({

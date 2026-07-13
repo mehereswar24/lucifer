@@ -142,7 +142,7 @@ def test_user_worktree_under_dotworktrees_is_its_own_lane_not_kanban():
     )
     sessions = [
         _session("/repo", branch="main"),
-        _session("/repo/.worktrees/test-gui-stuff", branch="lucifer/test-gui-stuff"),
+        _session("/repo/.worktrees/test-gui-stuff", branch="neptune/test-gui-stuff"),
     ]
 
     tree = pt.build_tree([], sessions, [], resolve, hydrate=True)
@@ -308,18 +308,18 @@ def test_nested_project_folders_pick_the_deepest_match():
 
 
 def test_junk_root_never_becomes_an_auto_project():
-    # A session whose git root is LUCIFER_HOME (config/state) must not spawn a
+    # A session whose git root is NEPTUNE_HOME (config/state) must not spawn a
     # phantom project; it falls through to flat Recents (unscoped). A real repo
     # alongside it still groups normally.
     resolve = _resolver(
         {
-            "/home/me/.lucifer": ("/home/me/.lucifer", "/home/me/.lucifer"),
+            "/home/me/.neptune": ("/home/me/.neptune", "/home/me/.neptune"),
             "/www/app": ("/www/app", "/www/app"),
         }
     )
-    junk = _session("/home/me/.lucifer", branch="main")
+    junk = _session("/home/me/.neptune", branch="main")
     real = _session("/www/app", branch="main")
-    is_junk = lambda root: root == "/home/me/.lucifer"
+    is_junk = lambda root: root == "/home/me/.neptune"
 
     tree = pt.build_tree([], [junk, real], [], resolve, hydrate=True, is_junk_root=is_junk)
 
@@ -330,9 +330,9 @@ def test_junk_root_never_becomes_an_auto_project():
 
 
 def test_junk_root_is_dropped_from_the_discovered_tier():
-    discovered = [{"root": "/home/me/.lucifer", "label": ".lucifer", "sessions": 0, "last_active": 9}]
+    discovered = [{"root": "/home/me/.neptune", "label": ".neptune", "sessions": 0, "last_active": 9}]
 
-    tree = pt.build_tree([], [], discovered, resolve=None, is_junk_root=lambda r: r == "/home/me/.lucifer")
+    tree = pt.build_tree([], [], discovered, resolve=None, is_junk_root=lambda r: r == "/home/me/.neptune")
 
     assert tree["projects"] == []
 

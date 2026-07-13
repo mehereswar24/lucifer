@@ -70,11 +70,11 @@ test('profileRemoteOverride ignores local or url-less profile entries', () => {
 test('profileRemoteOverride returns the per-profile remote with defaulted auth mode', () => {
   const config = {
     profiles: {
-      coder: { mode: 'remote', url: '  https://coder.example.com/lucifer  ', token: { value: 'sek' } }
+      coder: { mode: 'remote', url: '  https://coder.example.com/neptune  ', token: { value: 'sek' } }
     }
   }
   assert.deepEqual(profileRemoteOverride(config, 'coder'), {
-    url: 'https://coder.example.com/lucifer',
+    url: 'https://coder.example.com/neptune',
     authMode: 'token',
     token: { value: 'sek' }
   })
@@ -161,12 +161,12 @@ test('pathWithGlobalRemoteProfile skips empty profile/path safely', () => {
 
 test('normalizeRemoteBaseUrl strips trailing slashes, hash, and query', () => {
   assert.equal(normalizeRemoteBaseUrl('https://gw.example.com/'), 'https://gw.example.com')
-  assert.equal(normalizeRemoteBaseUrl('https://gw.example.com/lucifer/'), 'https://gw.example.com/lucifer')
-  assert.equal(normalizeRemoteBaseUrl('https://gw.example.com/lucifer?x=1#frag'), 'https://gw.example.com/lucifer')
+  assert.equal(normalizeRemoteBaseUrl('https://gw.example.com/neptune/'), 'https://gw.example.com/neptune')
+  assert.equal(normalizeRemoteBaseUrl('https://gw.example.com/neptune?x=1#frag'), 'https://gw.example.com/neptune')
 })
 
 test('normalizeRemoteBaseUrl preserves a path prefix', () => {
-  assert.equal(normalizeRemoteBaseUrl('https://host/lucifer'), 'https://host/lucifer')
+  assert.equal(normalizeRemoteBaseUrl('https://host/neptune'), 'https://host/neptune')
 })
 
 test('normalizeRemoteBaseUrl rejects empty input', () => {
@@ -194,7 +194,7 @@ test('buildGatewayWsUrl uses ws for http', () => {
 })
 
 test('buildGatewayWsUrl honors a path prefix', () => {
-  assert.equal(buildGatewayWsUrl('https://host/lucifer', 't'), 'wss://host/lucifer/api/ws?token=t')
+  assert.equal(buildGatewayWsUrl('https://host/neptune', 't'), 'wss://host/neptune/api/ws?token=t')
 })
 
 test('buildGatewayWsUrl url-encodes the token', () => {
@@ -204,8 +204,8 @@ test('buildGatewayWsUrl url-encodes the token', () => {
 // --- buildGatewayWsUrlWithTicket (oauth) ---
 
 test('buildGatewayWsUrlWithTicket uses ?ticket= not ?token=', () => {
-  const url = buildGatewayWsUrlWithTicket('https://gw.example.com/lucifer', 'tkt-9')
-  assert.equal(url, 'wss://gw.example.com/lucifer/api/ws?ticket=tkt-9')
+  const url = buildGatewayWsUrlWithTicket('https://gw.example.com/neptune', 'tkt-9')
+  assert.equal(url, 'wss://gw.example.com/neptune/api/ws?ticket=tkt-9')
   assert.ok(!url.includes('token='))
 })
 
@@ -251,23 +251,23 @@ test('resolveAuthMode: ignores unknown values, defaults to token', () => {
 // --- cookiesHaveSession ---
 
 test('cookiesHaveSession detects the bare access-token cookie', () => {
-  assert.equal(cookiesHaveSession([{ name: 'lucifer_session_at', value: 'x' }]), true)
+  assert.equal(cookiesHaveSession([{ name: 'neptune_session_at', value: 'x' }]), true)
 })
 
 test('cookiesHaveSession detects the __Host- and __Secure- prefixed variants', () => {
-  assert.equal(cookiesHaveSession([{ name: '__Host-lucifer_session_at', value: 'x' }]), true)
-  assert.equal(cookiesHaveSession([{ name: '__Secure-lucifer_session_at', value: 'x' }]), true)
+  assert.equal(cookiesHaveSession([{ name: '__Host-neptune_session_at', value: 'x' }]), true)
+  assert.equal(cookiesHaveSession([{ name: '__Secure-neptune_session_at', value: 'x' }]), true)
 })
 
 test('cookiesHaveSession is false for an empty value', () => {
-  assert.equal(cookiesHaveSession([{ name: 'lucifer_session_at', value: '' }]), false)
+  assert.equal(cookiesHaveSession([{ name: 'neptune_session_at', value: '' }]), false)
 })
 
 test('cookiesHaveSession ignores unrelated cookies (AT-only by design)', () => {
   // cookiesHaveSession is deliberately access-token-only — a lone RT cookie
   // is NOT an access token, so this returns false. Connectivity callers must
   // use cookiesHaveLiveSession instead (see below).
-  assert.equal(cookiesHaveSession([{ name: 'lucifer_session_rt', value: 'x' }]), false)
+  assert.equal(cookiesHaveSession([{ name: 'neptune_session_rt', value: 'x' }]), false)
   assert.equal(cookiesHaveSession([{ name: 'other', value: 'x' }]), false)
 })
 
@@ -278,47 +278,47 @@ test('cookiesHaveSession handles non-arrays', () => {
 })
 
 test('AT_COOKIE_VARIANTS covers all three deploy shapes', () => {
-  assert.deepEqual(AT_COOKIE_VARIANTS, ['__Host-lucifer_session_at', '__Secure-lucifer_session_at', 'lucifer_session_at'])
+  assert.deepEqual(AT_COOKIE_VARIANTS, ['__Host-neptune_session_at', '__Secure-neptune_session_at', 'neptune_session_at'])
 })
 
 test('RT_COOKIE_VARIANTS covers all three deploy shapes', () => {
-  assert.deepEqual(RT_COOKIE_VARIANTS, ['__Host-lucifer_session_rt', '__Secure-lucifer_session_rt', 'lucifer_session_rt'])
+  assert.deepEqual(RT_COOKIE_VARIANTS, ['__Host-neptune_session_rt', '__Secure-neptune_session_rt', 'neptune_session_rt'])
 })
 
 // --- cookiesHaveLiveSession (AT or RT — the connectivity check) ---
 
 test('cookiesHaveLiveSession is true for a live access-token cookie', () => {
-  assert.equal(cookiesHaveLiveSession([{ name: 'lucifer_session_at', value: 'x' }]), true)
-  assert.equal(cookiesHaveLiveSession([{ name: '__Host-lucifer_session_at', value: 'x' }]), true)
-  assert.equal(cookiesHaveLiveSession([{ name: '__Secure-lucifer_session_at', value: 'x' }]), true)
+  assert.equal(cookiesHaveLiveSession([{ name: 'neptune_session_at', value: 'x' }]), true)
+  assert.equal(cookiesHaveLiveSession([{ name: '__Host-neptune_session_at', value: 'x' }]), true)
+  assert.equal(cookiesHaveLiveSession([{ name: '__Secure-neptune_session_at', value: 'x' }]), true)
 })
 
 test('cookiesHaveLiveSession is true for an RT cookie even with NO access-token cookie', () => {
   // This is the bug-fix case: the AT cookie has lapsed (dropped from the jar)
   // but the 24h RT cookie is still alive. The session is still connectable —
   // the gateway rotates a fresh AT from the RT on the next request.
-  assert.equal(cookiesHaveLiveSession([{ name: 'lucifer_session_rt', value: 'x' }]), true)
-  assert.equal(cookiesHaveLiveSession([{ name: '__Host-lucifer_session_rt', value: 'x' }]), true)
-  assert.equal(cookiesHaveLiveSession([{ name: '__Secure-lucifer_session_rt', value: 'x' }]), true)
+  assert.equal(cookiesHaveLiveSession([{ name: 'neptune_session_rt', value: 'x' }]), true)
+  assert.equal(cookiesHaveLiveSession([{ name: '__Host-neptune_session_rt', value: 'x' }]), true)
+  assert.equal(cookiesHaveLiveSession([{ name: '__Secure-neptune_session_rt', value: 'x' }]), true)
 })
 
 test('cookiesHaveLiveSession is true when both AT and RT are present', () => {
   assert.equal(
     cookiesHaveLiveSession([
-      { name: 'lucifer_session_at', value: 'a' },
-      { name: 'lucifer_session_rt', value: 'r' }
+      { name: 'neptune_session_at', value: 'a' },
+      { name: 'neptune_session_rt', value: 'r' }
     ]),
     true
   )
 })
 
 test('cookiesHaveLiveSession is false for empty values', () => {
-  assert.equal(cookiesHaveLiveSession([{ name: 'lucifer_session_at', value: '' }]), false)
-  assert.equal(cookiesHaveLiveSession([{ name: 'lucifer_session_rt', value: '' }]), false)
+  assert.equal(cookiesHaveLiveSession([{ name: 'neptune_session_at', value: '' }]), false)
+  assert.equal(cookiesHaveLiveSession([{ name: 'neptune_session_rt', value: '' }]), false)
   assert.equal(
     cookiesHaveLiveSession([
-      { name: 'lucifer_session_at', value: '' },
-      { name: 'lucifer_session_rt', value: '' }
+      { name: 'neptune_session_at', value: '' },
+      { name: 'neptune_session_rt', value: '' }
     ]),
     false
   )

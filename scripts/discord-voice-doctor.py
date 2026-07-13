@@ -19,8 +19,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-LUCIFER_HOME = Path(os.getenv("LUCIFER_HOME", Path.home() / ".lucifer"))
-ENV_FILE = LUCIFER_HOME / ".env"
+NEPTUNE_HOME = Path(os.getenv("NEPTUNE_HOME", Path.home() / ".neptune"))
+ENV_FILE = NEPTUNE_HOME / ".env"
 
 OK = "\033[92m\u2713\033[0m"
 FAIL = "\033[91m\u2717\033[0m"
@@ -176,10 +176,10 @@ def check_env_vars():
 
     # Load .env
     try:
-        from lucifer_cli.env_loader import load_lucifer_dotenv
+        from neptune_cli.env_loader import load_neptune_dotenv
 
-        load_lucifer_dotenv(
-            lucifer_home=ENV_FILE.parent,
+        load_neptune_dotenv(
+            neptune_home=ENV_FILE.parent,
             project_env=PROJECT_ROOT / ".env",
         )
     except ImportError:
@@ -235,10 +235,10 @@ def check_env_vars():
 
 
 def check_config(groq_key, eleven_key):
-    """Check lucifer config.yaml."""
+    """Check neptune config.yaml."""
     section("Configuration")
 
-    config_path = LUCIFER_HOME / "config.yaml"
+    config_path = NEPTUNE_HOME / "config.yaml"
     if config_path.exists():
         try:
             import yaml
@@ -264,7 +264,7 @@ def check_config(groq_key, eleven_key):
         warn("config.yaml", "not found — using defaults")
 
     # Voice mode state
-    voice_mode_path = LUCIFER_HOME / "gateway_voice_mode.json"
+    voice_mode_path = NEPTUNE_HOME / "gateway_voice_mode.json"
     if voice_mode_path.exists():
         try:
             import json

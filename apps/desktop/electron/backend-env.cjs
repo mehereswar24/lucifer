@@ -50,23 +50,23 @@ function appendUniquePathEntries(entries, { delimiter = path.delimiter } = {}) {
 }
 
 function buildDesktopBackendPath({
-  luciferHome,
+  neptuneHome,
   venvRoot,
   currentPath = '',
   platform = process.platform,
   pathModule = pathModuleForPlatform(platform)
 } = {}) {
   const delimiter = delimiterForPlatform(platform)
-  const luciferNodeBin = luciferHome ? pathModule.join(luciferHome, 'node', 'bin') : null
+  const neptuneNodeBin = neptuneHome ? pathModule.join(neptuneHome, 'node', 'bin') : null
   const venvBin = venvRoot ? pathModule.join(venvRoot, platform === 'win32' ? 'Scripts' : 'bin') : null
   const saneEntries = platform === 'win32' ? [] : POSIX_SANE_PATH_ENTRIES
 
-  return appendUniquePathEntries([luciferNodeBin, venvBin, currentPath, saneEntries], { delimiter })
+  return appendUniquePathEntries([neptuneNodeBin, venvBin, currentPath, saneEntries], { delimiter })
 }
 
-function normalizeLuciferHomeRoot(luciferHome, { pathModule = pathModuleForPlatform(process.platform) } = {}) {
-  if (!luciferHome) return luciferHome
-  const resolved = pathModule.resolve(String(luciferHome))
+function normalizeNeptuneHomeRoot(neptuneHome, { pathModule = pathModuleForPlatform(process.platform) } = {}) {
+  if (!neptuneHome) return neptuneHome
+  const resolved = pathModule.resolve(String(neptuneHome))
   const parent = pathModule.dirname(resolved)
   if (pathModule.basename(parent).toLowerCase() === 'profiles') {
     return pathModule.dirname(parent)
@@ -75,7 +75,7 @@ function normalizeLuciferHomeRoot(luciferHome, { pathModule = pathModuleForPlatf
 }
 
 function buildDesktopBackendEnv({
-  luciferHome,
+  neptuneHome,
   pythonPathEntries = [],
   venvRoot,
   currentEnv = process.env,
@@ -89,7 +89,7 @@ function buildDesktopBackendEnv({
   return {
     PYTHONPATH: appendUniquePathEntries([...pythonPathEntries, currentPythonPath], { delimiter }),
     [key]: buildDesktopBackendPath({
-      luciferHome,
+      neptuneHome,
       venvRoot,
       currentPath: currentPathValue(currentEnv, platform),
       platform,
@@ -104,6 +104,6 @@ module.exports = {
   buildDesktopBackendEnv,
   buildDesktopBackendPath,
   delimiterForPlatform,
-  normalizeLuciferHomeRoot,
+  normalizeNeptuneHomeRoot,
   pathEnvKey
 }

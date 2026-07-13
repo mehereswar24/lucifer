@@ -18,7 +18,7 @@ export function imageFilename(src?: string): string {
 function isMissingIpcHandler(error: unknown): boolean {
   const message = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
 
-  return message.includes("No handler registered for 'lucifer:saveImageFromUrl'")
+  return message.includes("No handler registered for 'neptune:saveImageFromUrl'")
 }
 
 async function startBrowserDownload(src: string) {
@@ -54,8 +54,8 @@ export function useImageDownload(src?: string) {
     setSaving(true)
 
     try {
-      if (window.luciferDesktop?.saveImageFromUrl) {
-        if (await window.luciferDesktop.saveImageFromUrl(src)) {
+      if (window.neptuneDesktop?.saveImageFromUrl) {
+        if (await window.neptuneDesktop.saveImageFromUrl(src)) {
           notify({ kind: 'success', title: copy.imageSaved, message: imageFilename(src) })
         }
 

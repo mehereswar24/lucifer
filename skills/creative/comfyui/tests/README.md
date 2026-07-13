@@ -43,7 +43,7 @@ When you change a script:
 
 ## Why the explicit `-c` / `-o`?
 
-The parent lucifer-agent repo's `pyproject.toml` enables `pytest-xdist` by
+The parent neptune-agent repo's `pyproject.toml` enables `pytest-xdist` by
 default (`-n auto`). This suite is small enough that parallelism isn't
 worth the complexity, and pytest-xdist isn't always installed in the user's
 environment. The `-c tests/pytest.ini -o addopts="-p no:xdist"` flags make

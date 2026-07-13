@@ -57,15 +57,15 @@ import {
   Zap,
   Image as ImageIcon,
 } from "lucide-react";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { SelectionSwitcher } from "@nous-research/ui/ui/components/selection-switcher";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Typography } from "@nous-research/ui/ui/components/typography/index";
-import { ConfirmDialog } from "@nous-research/ui/ui/components/confirm-dialog";
+import { Button } from "@neptune-research/ui/ui/components/button";
+import { SelectionSwitcher } from "@neptune-research/ui/ui/components/selection-switcher";
+import { Spinner } from "@neptune-research/ui/ui/components/spinner";
+import { Typography } from "@neptune-research/ui/ui/components/typography/index";
+import { ConfirmDialog } from "@neptune-research/ui/ui/components/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { SidebarFooter } from "@/components/SidebarFooter";
 import { SidebarStatusStrip, gatewayLine } from "@/components/SidebarStatusStrip";
-import { useBelowBreakpoint } from "@nous-research/ui/hooks/use-below-breakpoint";
+import { useBelowBreakpoint } from "@neptune-research/ui/hooks/use-below-breakpoint";
 import { useSidebarStatus } from "@/hooks/useSidebarStatus";
 import { AuthWidget } from "@/components/AuthWidget";
 import { PageHeaderProvider } from "@/contexts/PageHeaderProvider";
@@ -356,7 +356,7 @@ function buildRoutes(
   return routes;
 }
 
-const SIDEBAR_COLLAPSED_KEY = "lucifer-sidebar-collapsed";
+const SIDEBAR_COLLAPSED_KEY = "neptune-sidebar-collapsed";
 
 export default function App() {
   const { t } = useI18n();
@@ -590,7 +590,7 @@ export default function App() {
                 <PluginSlot name="header-left" />
 
                 <Typography className="font-bold text-[1.125rem] leading-[0.95] tracking-[0.0525rem] text-midground uppercase">
-                  Lucifer
+                  Neptune
                 </Typography>
               </div>
 
@@ -701,7 +701,7 @@ export default function App() {
 
               {sidebarNav.pluginItems.length > 0 && (
                 <div
-                  aria-labelledby="lucifer-sidebar-plugin-nav-heading"
+                  aria-labelledby="neptune-sidebar-plugin-nav-heading"
                   className="flex flex-col border-t border-current/10 pb-2 mt-2"
                   role="group"
                 >
@@ -712,7 +712,7 @@ export default function App() {
                       isDesktopCollapsed ? "justify-center" : "justify-between"
                     )}
                     title={t.app.pluginNavSection}
-                    id="lucifer-sidebar-plugin-nav-heading"
+                    id="neptune-sidebar-plugin-nav-heading"
                   >
                     {isDesktopCollapsed ? (
                       <Puzzle className="h-4 w-4 shrink-0" />
@@ -938,7 +938,7 @@ function SidebarSystemActions({
   const navigate = useNavigate();
   const { activeAction, isBusy, isRunning, pendingAction, runAction } =
     useSystemActions();
-  const canUpdateLucifer = status?.can_update_lucifer === true;
+  const canUpdateNeptune = status?.can_update_neptune === true;
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
   const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
   const [updateConfirmInfo, setUpdateConfirmInfo] =
@@ -953,7 +953,7 @@ function SidebarSystemActions({
     let cancelled = false;
     setUpdateConfirmChecking(true);
     api
-      .checkLuciferUpdate(false)
+      .checkNeptuneUpdate(false)
       .then((info) => {
         if (!cancelled) setUpdateConfirmInfo(info);
       })
@@ -972,14 +972,14 @@ function SidebarSystemActions({
     if (updateConfirmInfo?.behind && updateConfirmInfo.behind > 0) {
       const cmd = updateConfirmInfo.update_command;
       const n = updateConfirmInfo.behind;
-      return `This will run 'lucifer update' (${cmd}) and pull ${n} new commit${n === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`;
+      return `This will run 'neptune update' (${cmd}) and pull ${n} new commit${n === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`;
     }
-    const cmd = updateConfirmInfo?.update_command ?? "lucifer update";
+    const cmd = updateConfirmInfo?.update_command ?? "neptune update";
     return (
-      t.status.updateLuciferConfirmMessage ??
-      `This will run 'lucifer update' (${cmd}) and restart the gateway when it finishes.`
+      t.status.updateNeptuneConfirmMessage ??
+      `This will run 'neptune update' (${cmd}) and restart the gateway when it finishes.`
     );
-  }, [t.status.updateLuciferConfirmMessage, updateConfirmInfo]);
+  }, [t.status.updateNeptuneConfirmMessage, updateConfirmInfo]);
 
   const items: SystemActionItem[] = [
     {
@@ -990,12 +990,12 @@ function SidebarSystemActions({
       spin: true,
     },
   ];
-  if (canUpdateLucifer) {
+  if (canUpdateNeptune) {
     items.push({
       action: "update",
       icon: Download,
-      label: t.status.updateLucifer,
-      runningLabel: t.status.updatingLucifer,
+      label: t.status.updateNeptune,
+      runningLabel: t.status.updatingNeptune,
       spin: false,
     });
   }
@@ -1075,7 +1075,7 @@ function SidebarSystemActions({
       confirmLabel={t.status.restartGateway}
       description={
         t.status.restartGatewayConfirmMessage ??
-        "This restarts the Lucifer gateway process. Connected channels and active sessions will reconnect afterward."
+        "This restarts the Neptune gateway process. Connected channels and active sessions will reconnect afterward."
       }
       loading={pendingAction === "restart"}
       onCancel={() => setRestartConfirmOpen(false)}
@@ -1088,7 +1088,7 @@ function SidebarSystemActions({
 
     <ConfirmDialog
       cancelLabel={t.common.cancel}
-      confirmLabel={t.status.updateLuciferConfirmNow ?? "Update now"}
+      confirmLabel={t.status.updateNeptuneConfirmNow ?? "Update now"}
       description={
         updateConfirmChecking ? t.common.loading : updateConfirmDescription
       }
@@ -1096,7 +1096,7 @@ function SidebarSystemActions({
       onCancel={() => setUpdateConfirmOpen(false)}
       onConfirm={confirmUpdate}
       open={updateConfirmOpen}
-      title={t.status.updateLuciferConfirmTitle ?? `${t.status.updateLucifer}?`}
+      title={t.status.updateNeptuneConfirmTitle ?? `${t.status.updateNeptune}?`}
     />
     </>
   );

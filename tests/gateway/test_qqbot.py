@@ -1672,13 +1672,13 @@ class TestDefaultInteractionDispatch:
 
     @pytest.mark.asyncio
     async def test_update_prompt_click_writes_response_file(self, tmp_path, monkeypatch):
-        """update_prompt:y click writes 'y' to ~/.lucifer/.update_response."""
+        """update_prompt:y click writes 'y' to ~/.neptune/.update_response."""
         adapter = self._make_adapter()
-        lucifer_home = tmp_path / "lucifer_home"
-        lucifer_home.mkdir()
+        neptune_home = tmp_path / "neptune_home"
+        neptune_home.mkdir()
         monkeypatch.setattr(
-            "lucifer_constants.get_lucifer_home",
-            lambda: lucifer_home,
+            "neptune_constants.get_neptune_home",
+            lambda: neptune_home,
         )
 
         from gateway.platforms.qqbot.keyboards import parse_interaction_event
@@ -1688,18 +1688,18 @@ class TestDefaultInteractionDispatch:
         })
         await adapter._default_interaction_dispatch(event)
 
-        response = lucifer_home / ".update_response"
+        response = neptune_home / ".update_response"
         assert response.exists()
         assert response.read_text() == "y"
 
     @pytest.mark.asyncio
     async def test_update_prompt_click_no_writes_n(self, tmp_path, monkeypatch):
         adapter = self._make_adapter()
-        lucifer_home = tmp_path / "lucifer_home"
-        lucifer_home.mkdir()
+        neptune_home = tmp_path / "neptune_home"
+        neptune_home.mkdir()
         monkeypatch.setattr(
-            "lucifer_constants.get_lucifer_home",
-            lambda: lucifer_home,
+            "neptune_constants.get_neptune_home",
+            lambda: neptune_home,
         )
         from gateway.platforms.qqbot.keyboards import parse_interaction_event
         event = parse_interaction_event({
@@ -1707,7 +1707,7 @@ class TestDefaultInteractionDispatch:
             "data": {"resolved": {"button_data": "update_prompt:n"}},
         })
         await adapter._default_interaction_dispatch(event)
-        response = lucifer_home / ".update_response"
+        response = neptune_home / ".update_response"
         assert response.read_text() == "n"
 
     @pytest.mark.asyncio

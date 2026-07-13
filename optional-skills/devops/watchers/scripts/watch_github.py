@@ -3,13 +3,13 @@
 
 Usage (via cron with --no-agent):
 
-    lucifer cron create lucifer-issues \\
+    neptune cron create neptune-issues \\
       --schedule "*/5 * * * *" --no-agent \\
-      --script "$LUCIFER_HOME/skills/devops/watchers/scripts/watch_github.py" \\
-      --script-args "--name lucifer-issues --repo NousResearch/lucifer-agent --scope issues"
+      --script "$NEPTUNE_HOME/skills/devops/watchers/scripts/watch_github.py" \\
+      --script-args "--name neptune-issues --repo NousResearch/neptune-agent --scope issues"
 
-Set GITHUB_TOKEN (or GH_TOKEN) in the Lucifer .env file
-(``${LUCIFER_HOME:-~/.lucifer}/.env``) to avoid the 60 req/hr
+Set GITHUB_TOKEN (or GH_TOKEN) in the Neptune .env file
+(``${NEPTUNE_HOME:-~/.neptune}/.env``) to avoid the 60 req/hr
 anonymous rate limit.
 
 Scopes: issues | pulls | releases | commits.  Or pass --search QUERY to
@@ -113,7 +113,7 @@ def main() -> int:
 
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": "Lucifer-Watcher/1.0",
+        "User-Agent": "Neptune-Watcher/1.0",
     }
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:

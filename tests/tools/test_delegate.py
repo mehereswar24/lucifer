@@ -1202,7 +1202,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         self.assertEqual(creds["provider"], "custom")
 
 
-    @patch("lucifer_cli.runtime_provider.resolve_runtime_provider")
+    @patch("neptune_cli.runtime_provider.resolve_runtime_provider")
     def test_provider_resolution_failure_raises_valueerror(self, mock_resolve):
         """When provider resolution fails, ValueError is raised with helpful message."""
         mock_resolve.side_effect = RuntimeError("OPENROUTER_API_KEY not set")
@@ -1213,7 +1213,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         self.assertIn("openrouter", str(ctx.exception).lower())
         self.assertIn("Cannot resolve", str(ctx.exception))
 
-    @patch("lucifer_cli.runtime_provider.resolve_runtime_provider")
+    @patch("neptune_cli.runtime_provider.resolve_runtime_provider")
     def test_provider_resolves_but_no_api_key_raises(self, mock_resolve):
         """When provider resolves but has no API key, ValueError is raised."""
         mock_resolve.return_value = {
@@ -1236,7 +1236,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         self.assertIsNone(creds["model"])
         self.assertIsNone(creds["provider"])
 
-    @patch("lucifer_cli.runtime_provider.resolve_runtime_provider")
+    @patch("neptune_cli.runtime_provider.resolve_runtime_provider")
     def test_named_custom_provider_preserves_provider_name(self, mock_resolve):
         """Named custom provider (e.g. crof.ai) resolves to 'custom' at runtime level
         but the subagent must retain the original provider identity so that
@@ -1263,11 +1263,11 @@ class TestDelegationCredentialResolution(unittest.TestCase):
             requested="crof.ai", target_model="deepseek-v4-pro-CEER"
         )
 
-    @patch("lucifer_cli.runtime_provider.resolve_runtime_provider")
+    @patch("neptune_cli.runtime_provider.resolve_runtime_provider")
     def test_standard_provider_not_overwritten_by_configured_name(self, mock_resolve):
         """Standard (non-custom) providers must still return runtime identity,
         not the configured name, to preserve existing behaviour for openrouter,
-        nous, etc.
+        neptune, etc.
         """
         mock_resolve.return_value = {
             "provider": "openrouter",
@@ -1282,7 +1282,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         # Standard provider returns its own name, not "custom"
         self.assertEqual(creds["provider"], "openrouter")
 
-    @patch("lucifer_cli.runtime_provider.resolve_runtime_provider")
+    @patch("neptune_cli.runtime_provider.resolve_runtime_provider")
     def test_custom_provider_with_empty_configured_provider_falls_back_to_runtime(self, mock_resolve):
         """When configured_provider is empty/None, the early return kicks in and
         we return provider=None regardless of what runtime resolved. The runtime
@@ -1301,7 +1301,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         # Empty provider → early return with None (child inherits parent)
         self.assertIsNone(creds["provider"])
 
-    @patch("lucifer_cli.runtime_provider.resolve_runtime_provider")
+    @patch("neptune_cli.runtime_provider.resolve_runtime_provider")
     def test_runtime_missing_provider_key_returns_none(self, mock_resolve):
         """When resolve_runtime_provider returns a dict without 'provider' key,
         the result must be None regardless of configured_provider.
@@ -1319,7 +1319,7 @@ class TestDelegationCredentialResolution(unittest.TestCase):
         creds = _resolve_delegation_credentials(cfg, parent)
         self.assertIsNone(creds["provider"])
 
-    @patch("lucifer_cli.runtime_provider.resolve_runtime_provider")
+    @patch("neptune_cli.runtime_provider.resolve_runtime_provider")
     def test_bedrock_provider_with_base_url_uses_runtime_resolver(self, mock_resolve):
         """Regression: provider=bedrock + base_url set must NOT fall through the
         direct-base_url branch (which would force provider='custom' +
@@ -1386,7 +1386,7 @@ class TestDelegationProviderIntegration(unittest.TestCase):
     @patch("tools.delegate_tool._load_config")
     @patch("tools.delegate_tool._resolve_delegation_credentials")
     def test_cross_provider_delegation(self, mock_creds, mock_cfg):
-        """Parent on Nous, subagent on OpenRouter — full credential switch."""
+        """Parent on Neptune, subagent on OpenRouter — full credential switch."""
         mock_cfg.return_value = {
             "max_iterations": 45,
             "model": "google/gemini-3-flash-preview",
@@ -1400,9 +1400,9 @@ class TestDelegationProviderIntegration(unittest.TestCase):
             "api_mode": "chat_completions",
         }
         parent = _make_mock_parent(depth=0)
-        parent.provider = "nous"
+        parent.provider = "neptune"
         parent.base_url = "https://inference-api.nousresearch.com/v1"
-        parent.api_key = "nous-key-abc"
+        parent.api_key = "neptune-key-abc"
 
         with patch("run_agent.AIAgent") as MockAgent:
             mock_child = MagicMock()
@@ -1414,7 +1414,7 @@ class TestDelegationProviderIntegration(unittest.TestCase):
             delegate_task(goal="Cross-provider test", parent_agent=parent)
 
             _, kwargs = MockAgent.call_args
-            # Child should use OpenRouter, NOT Nous
+            # Child should use OpenRouter, NOT Neptune
             self.assertEqual(kwargs["provider"], "openrouter")
             self.assertEqual(kwargs["base_url"], "https://openrouter.ai/api/v1")
             self.assertEqual(kwargs["api_key"], "sk-or-key")

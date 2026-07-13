@@ -19,16 +19,16 @@ from unittest.mock import MagicMock
 import pytest
 
 
-def _fresh_run_agent(lucifer_home):
+def _fresh_run_agent(neptune_home):
     for mod in list(sys.modules):
-        if mod == "run_agent" or mod.startswith("agent.") or mod.startswith("tools.") or mod.startswith("lucifer_"):
+        if mod == "run_agent" or mod.startswith("agent.") or mod.startswith("tools.") or mod.startswith("neptune_"):
             del sys.modules[mod]
     import run_agent  # noqa: F401
     return sys.modules["run_agent"]
 
 
 def test_verification_flags_registered_as_ephemeral(tmp_path, monkeypatch):
-    monkeypatch.setenv("LUCIFER_HOME", str(tmp_path / ".lucifer"))
+    monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path / ".neptune"))
     ra = _fresh_run_agent(tmp_path)
 
     assert "_verification_stop_synthetic" in ra._EPHEMERAL_SCAFFOLDING_FLAGS
@@ -65,7 +65,7 @@ def _make_agent(ra, session_id, tmp_path):
 
 
 def test_db_flush_drops_verification_scaffolding(tmp_path, monkeypatch):
-    monkeypatch.setenv("LUCIFER_HOME", str(tmp_path / ".lucifer"))
+    monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path / ".neptune"))
     ra = _fresh_run_agent(tmp_path)
     agent = _make_agent(ra, "sess_db", tmp_path)
 
@@ -89,7 +89,7 @@ def test_db_flush_drops_verification_scaffolding(tmp_path, monkeypatch):
 
 
 def test_json_log_drops_verification_scaffolding(tmp_path, monkeypatch):
-    monkeypatch.setenv("LUCIFER_HOME", str(tmp_path / ".lucifer"))
+    monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path / ".neptune"))
     ra = _fresh_run_agent(tmp_path)
     agent = _make_agent(ra, "sess_json", tmp_path)
 

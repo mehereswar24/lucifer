@@ -1,14 +1,14 @@
-Homebrew packaging notes for Lucifer Agent.
+Homebrew packaging notes for Neptune Agent.
 
-Use `packaging/homebrew/lucifer-agent.rb` as a tap or `homebrew-core` starting point.
+Use `packaging/homebrew/neptune-agent.rb` as a tap or `homebrew-core` starting point.
 
 Key choices:
 - Stable builds should target the semver-named sdist asset attached to each GitHub release, not the CalVer tag tarball.
 - `faster-whisper` now lives in the `voice` extra, which keeps wheel-only transitive dependencies out of the base Homebrew formula.
-- The wrapper exports `LUCIFER_BUNDLED_SKILLS`, `LUCIFER_OPTIONAL_SKILLS`, and `LUCIFER_MANAGED=homebrew` so packaged installs keep runtime assets and defer upgrades to Homebrew.
+- The wrapper exports `NEPTUNE_BUNDLED_SKILLS`, `NEPTUNE_OPTIONAL_SKILLS`, and `NEPTUNE_MANAGED=homebrew` so packaged installs keep runtime assets and defer upgrades to Homebrew.
 
 Typical update flow:
 1. Bump the formula `url`, `version`, and `sha256`.
-2. Refresh Python resources with `brew update-python-resources --print-only lucifer-agent`.
+2. Refresh Python resources with `brew update-python-resources --print-only neptune-agent`.
 3. Keep `ignore_packages: %w[certifi cryptography pydantic]`.
-4. Verify `brew audit --new --strict lucifer-agent` and `brew test lucifer-agent`.
+4. Verify `brew audit --new --strict neptune-agent` and `brew test neptune-agent`.

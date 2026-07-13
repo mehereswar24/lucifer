@@ -1,22 +1,22 @@
-import { isGatewayReauthRequired, resolveGatewayWsUrl } from '@lucifer/shared'
+import { isGatewayReauthRequired, resolveGatewayWsUrl } from '@neptune/shared'
 import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useRef } from 'react'
 
-import type { LuciferGateway } from '@/lucifer'
+import type { NeptuneGateway } from '@/neptune'
 import { $gateway, ensureActiveGatewayOpen, isActivePrimary } from '@/store/gateway'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $gatewayState, setConnection } from '@/store/session'
 
 export function useGatewayRequest() {
   const gatewayState = useStore($gatewayState)
-  const gatewayRef = useRef<LuciferGateway | null>(null)
+  const gatewayRef = useRef<NeptuneGateway | null>(null)
 
-  const connectionRef = useRef<Awaited<ReturnType<NonNullable<typeof window.luciferDesktop>['getConnection']>> | null>(
+  const connectionRef = useRef<Awaited<ReturnType<NonNullable<typeof window.neptuneDesktop>['getConnection']>> | null>(
     null
   )
 
   const gatewayStateRef = useRef(gatewayState)
-  const reconnectingRef = useRef<Promise<LuciferGateway | null> | null>(null)
+  const reconnectingRef = useRef<Promise<NeptuneGateway | null> | null>(null)
   // Holds the reauth error from the most recent failed reconnect so
   // requestGateway can surface the gateway's "session expired, sign in again"
   // message instead of the opaque "connection closed" that triggered the retry.
@@ -31,7 +31,7 @@ export function useGatewayRequest() {
   useEffect(
     () =>
       $gateway.subscribe(gateway => {
-        gatewayRef.current = gateway as LuciferGateway | null
+        gatewayRef.current = gateway as NeptuneGateway | null
       }),
     []
   )
@@ -52,7 +52,7 @@ export function useGatewayRequest() {
     }
 
     reconnectingRef.current = (async () => {
-      const desktop = window.luciferDesktop
+      const desktop = window.neptuneDesktop
 
       if (!desktop) {
         return null
@@ -98,7 +98,7 @@ export function useGatewayRequest() {
       const gateway = gatewayRef.current
 
       if (!gateway) {
-        throw new Error('Lucifer gateway unavailable')
+        throw new Error('Neptune gateway unavailable')
       }
 
       try {

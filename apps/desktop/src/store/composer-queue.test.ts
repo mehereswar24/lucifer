@@ -16,7 +16,7 @@ import {
 } from './composer-queue'
 
 const SESSION_KEY = 'session-abc'
-const QUEUE_STORAGE_KEY = 'lucifer.desktop.composerQueue.v1'
+const QUEUE_STORAGE_KEY = 'neptune.desktop.composerQueue.v1'
 
 function attachment(id: string, kind: ComposerAttachment['kind'] = 'file'): ComposerAttachment {
   return {

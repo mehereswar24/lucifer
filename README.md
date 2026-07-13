@@ -1,6 +1,6 @@
-# Lucifer
+# Neptune
 
-Lucifer is an advanced, terminal-first AI agent framework and multi-platform automation assistant. It connects powerful LLMs to your local environment, chat platforms, and workflows to act as a fully autonomous agent.
+Neptune is an advanced, terminal-first AI agent framework and multi-platform automation assistant. It connects powerful LLMs to your local environment, chat platforms, and workflows to act as a fully autonomous agent.
 
 ## Features
 
@@ -14,17 +14,17 @@ Lucifer is an advanced, terminal-first AI agent framework and multi-platform aut
 
 1. **Start the Agent:**
    ```bash
-   python -m lucifer_cli.main
+   python -m neptune_cli.main
    ```
 
 2. **Launch the Gateway Server (for external integrations):**
    ```bash
-   python -m lucifer_cli.main gateway
+   python -m neptune_cli.main gateway
    ```
 
 3. **Open the Web Dashboard:**
    ```bash
-   python -m lucifer_cli.main dashboard --port 5191
+   python -m neptune_cli.main dashboard --port 5191
    ```
    Navigate to `http://localhost:5191/` in your browser.
 
@@ -33,7 +33,7 @@ Lucifer is an advanced, terminal-first AI agent framework and multi-platform aut
 Run the setup wizard at any time to configure your LLM providers (Ollama, OpenAI, Anthropic, etc.):
 
 ```bash
-python -m lucifer_cli.main setup
+python -m neptune_cli.main setup
 ```
 
 ## Contributing

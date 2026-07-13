@@ -2,7 +2,7 @@
 
 Background: an UNPINNED cron job follows the global default provider. If that
 global state is changed (e.g. a temporary switch to a paid provider like
-nous/claude-fable-5), the job would silently inherit it on its next tick and
+neptune/claude-fable-5), the job would silently inherit it on its next tick and
 spend real money — the $7.73 incident.
 
 The fix has two halves:
@@ -13,7 +13,7 @@ The fix has two halves:
     delivers a loud actionable error.
 
 These tests exercise the full run_job path (real imports, mocked AIAgent +
-resolve_runtime_provider against a temp LUCIFER_HOME) and the create_job
+resolve_runtime_provider against a temp NEPTUNE_HOME) and the create_job
 snapshot capture. They are load-bearing: without the guard, cases (b) call the
 agent and "succeed" instead of failing closed.
 """
@@ -50,13 +50,13 @@ def _run_with_current_provider(job, current_provider, tmp_path):
     Returns (success, output, final_response, error, agent_constructed).
     """
     fake_db = MagicMock()
-    with patch("cron.scheduler._lucifer_home", tmp_path), \
+    with patch("cron.scheduler._neptune_home", tmp_path), \
          patch("cron.scheduler._resolve_origin", return_value=None), \
-         patch("lucifer_cli.env_loader.load_lucifer_dotenv"), \
-         patch("lucifer_cli.env_loader.reset_secret_source_cache"), \
-         patch("lucifer_state.SessionDB", return_value=fake_db), \
+         patch("neptune_cli.env_loader.load_neptune_dotenv"), \
+         patch("neptune_cli.env_loader.reset_secret_source_cache"), \
+         patch("neptune_state.SessionDB", return_value=fake_db), \
          patch(
-             "lucifer_cli.runtime_provider.resolve_runtime_provider",
+             "neptune_cli.runtime_provider.resolve_runtime_provider",
              return_value={
                  "api_key": "test-key",
                  "base_url": "https://example.invalid/v1",
@@ -95,7 +95,7 @@ class TestProviderDriftGuard:
         """
         job = _base_job(provider_snapshot="openrouter")
         success, output, final_response, error, agent_constructed = \
-            _run_with_current_provider(job, "nous", tmp_path)
+            _run_with_current_provider(job, "neptune", tmp_path)
 
         # Fail closed: no agent constructed, no inference call.
         assert agent_constructed is False
@@ -105,7 +105,7 @@ class TestProviderDriftGuard:
         # Loud + actionable: names both providers, mentions spend + pinning.
         blob = f"{error}\n{output}".lower()
         assert "openrouter" in blob
-        assert "nous" in blob
+        assert "neptune" in blob
         assert "spend" in blob
         assert "cronjob action=update" in blob
         assert "44585" in blob
@@ -120,7 +120,7 @@ class TestProviderDriftGuard:
         job = _base_job()
         job.pop("provider_snapshot", None)
         success, output, final_response, error, agent_constructed = \
-            _run_with_current_provider(job, "nous", tmp_path)
+            _run_with_current_provider(job, "neptune", tmp_path)
 
         assert success is True
         assert error is None
@@ -130,7 +130,7 @@ class TestProviderDriftGuard:
         """(c') Job with provider_snapshot explicitly None → runs (back-compat)."""
         job = _base_job(provider_snapshot=None)
         success, output, final_response, error, agent_constructed = \
-            _run_with_current_provider(job, "nous", tmp_path)
+            _run_with_current_provider(job, "neptune", tmp_path)
 
         assert success is True
         assert error is None
@@ -147,7 +147,7 @@ class TestProviderDriftGuard:
         # Current resolution differs from the (stale) snapshot, but the job is
         # pinned, so the guard must not engage.
         success, output, final_response, error, agent_constructed = \
-            _run_with_current_provider(job, "nous", tmp_path)
+            _run_with_current_provider(job, "neptune", tmp_path)
 
         assert success is True
         assert error is None
@@ -176,7 +176,7 @@ class TestCreateJobSnapshot:
         jobs = self._isolate_storage(monkeypatch)
 
         with patch(
-            "lucifer_cli.runtime_provider.resolve_runtime_provider",
+            "neptune_cli.runtime_provider.resolve_runtime_provider",
             return_value={"provider": "openrouter"},
         ):
             job = jobs.create_job(prompt="do a thing", schedule="every 1 hour")
@@ -188,13 +188,13 @@ class TestCreateJobSnapshot:
         jobs = self._isolate_storage(monkeypatch)
 
         resolver = MagicMock(return_value={"provider": "openrouter"})
-        with patch("lucifer_cli.runtime_provider.resolve_runtime_provider", resolver):
+        with patch("neptune_cli.runtime_provider.resolve_runtime_provider", resolver):
             job = jobs.create_job(
-                prompt="do a thing", schedule="every 1 hour", provider="nous"
+                prompt="do a thing", schedule="every 1 hour", provider="neptune"
             )
 
         # Explicit provider → pinned → no snapshot needed, and resolution skipped.
-        assert job["provider"] == "nous"
+        assert job["provider"] == "neptune"
         assert job["provider_snapshot"] is None
         resolver.assert_not_called()
 
@@ -203,7 +203,7 @@ class TestCreateJobSnapshot:
         jobs = self._isolate_storage(monkeypatch)
 
         with patch(
-            "lucifer_cli.runtime_provider.resolve_runtime_provider",
+            "neptune_cli.runtime_provider.resolve_runtime_provider",
             side_effect=RuntimeError("no creds"),
         ):
             job = jobs.create_job(prompt="do a thing", schedule="every 1 hour")
@@ -215,10 +215,10 @@ class TestCreateJobSnapshot:
         jobs = self._isolate_storage(monkeypatch)
         (tmp_path / "config.yaml").write_text("model:\n  default: llama-3.3-70b:free\n")
         monkeypatch.setattr(
-            "cron.jobs.get_lucifer_home", lambda: tmp_path, raising=True
+            "cron.jobs.get_neptune_home", lambda: tmp_path, raising=True
         )
         with patch(
-            "lucifer_cli.runtime_provider.resolve_runtime_provider",
+            "neptune_cli.runtime_provider.resolve_runtime_provider",
             return_value={"provider": "openrouter"},
         ):
             job = jobs.create_job(prompt="do a thing", schedule="every 1 hour")
@@ -230,10 +230,10 @@ class TestCreateJobSnapshot:
         jobs = self._isolate_storage(monkeypatch)
         (tmp_path / "config.yaml").write_text("model:\n  default: llama-3.3-70b:free\n")
         monkeypatch.setattr(
-            "cron.jobs.get_lucifer_home", lambda: tmp_path, raising=True
+            "cron.jobs.get_neptune_home", lambda: tmp_path, raising=True
         )
         with patch(
-            "lucifer_cli.runtime_provider.resolve_runtime_provider",
+            "neptune_cli.runtime_provider.resolve_runtime_provider",
             return_value={"provider": "openrouter"},
         ):
             job = jobs.create_job(
@@ -250,14 +250,14 @@ def _run_with_current_provider_and_model(job, current_provider, current_model, t
         f"model:\n  default: {current_model}\n"
     )
     fake_db = MagicMock()
-    with patch("cron.scheduler._lucifer_home", tmp_path), \
-         patch("cron.scheduler._get_lucifer_home", return_value=tmp_path), \
+    with patch("cron.scheduler._neptune_home", tmp_path), \
+         patch("cron.scheduler._get_neptune_home", return_value=tmp_path), \
          patch("cron.scheduler._resolve_origin", return_value=None), \
-         patch("lucifer_cli.env_loader.load_lucifer_dotenv"), \
-         patch("lucifer_cli.env_loader.reset_secret_source_cache"), \
-         patch("lucifer_state.SessionDB", return_value=fake_db), \
+         patch("neptune_cli.env_loader.load_neptune_dotenv"), \
+         patch("neptune_cli.env_loader.reset_secret_source_cache"), \
+         patch("neptune_state.SessionDB", return_value=fake_db), \
          patch(
-             "lucifer_cli.runtime_provider.resolve_runtime_provider",
+             "neptune_cli.runtime_provider.resolve_runtime_provider",
              return_value={
                  "api_key": "test-key",
                  "base_url": "https://example.invalid/v1",

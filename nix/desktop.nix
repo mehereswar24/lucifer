@@ -1,26 +1,26 @@
-# nix/desktop.nix — Lucifer Desktop (Electron) app build + wrapper
+# nix/desktop.nix — Neptune Desktop (Electron) app build + wrapper
 #
-# `luciferAgent` is the fully-built `.#default` package — it ships the
-# `lucifer` binary with the venv, runtime PATH, bundled skills/plugins, etc.
+# `neptuneAgent` is the fully-built `.#default` package — it ships the
+# `neptune` binary with the venv, runtime PATH, bundled skills/plugins, etc.
 # already wired up.  We point the desktop at it via the existing
-# `LUCIFER_DESKTOP_LUCIFER` override env var, so the desktop's resolver
-# uses our fully wrapped binary at step 4 ("existing Lucifer CLI").
+# `NEPTUNE_DESKTOP_NEPTUNE` override env var, so the desktop's resolver
+# uses our fully wrapped binary at step 4 ("existing Neptune CLI").
 # No reimplementation of the agent resolution in this wrapper.
 {
   pkgs,
   lib,
   stdenv,
   makeWrapper,
-  luciferNpmLib,
+  neptuneNpmLib,
   electron,
-  luciferAgent,
+  neptuneAgent,
   ...
 }:
 let
-  npm = luciferNpmLib.mkNpmPassthru {
+  npm = neptuneNpmLib.mkNpmPassthru {
     folder = "apps/desktop";
     attr = "desktop";
-    pname = "lucifer-desktop";
+    pname = "neptune-desktop";
   };
 
   packageJson = builtins.fromJSON (builtins.readFile (npm.src + "/apps/desktop/package.json"));
@@ -30,7 +30,7 @@ let
   renderer = pkgs.buildNpmPackage (
     npm
     // {
-      pname = "lucifer-desktop-renderer";
+      pname = "neptune-desktop-renderer";
       inherit version;
       doCheck = true;
 
@@ -113,7 +113,7 @@ in
 
 # Electron wrapper: nixpkgs' electron binary pointed at the renderer dir.
 stdenv.mkDerivation {
-  pname = "lucifer-desktop";
+  pname = "neptune-desktop";
   inherit version;
 
   dontUnpack = true;
@@ -124,31 +124,31 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    mkdir -p $out/share/lucifer-desktop $out/bin
-    cp -r ${renderer}/* $out/share/lucifer-desktop/
+    mkdir -p $out/share/neptune-desktop $out/bin
+    cp -r ${renderer}/* $out/share/neptune-desktop/
 
     # Standard nixpkgs pattern for electron-builder apps: patch process.resourcesPath
     # to point to the app's directory. In Nix, unpackaged electron defaults this
     # to the electron distribution's resources path, breaking extraResources lookups.
-    substituteInPlace $out/share/lucifer-desktop/electron/main.cjs \
-      --replace-fail "process.resourcesPath" "'$out/share/lucifer-desktop'"
+    substituteInPlace $out/share/neptune-desktop/electron/main.cjs \
+      --replace-fail "process.resourcesPath" "'$out/share/neptune-desktop'"
 
     # git-review-ops.cjs has the same process.resourcesPath fallback for its
     # staged simple-git dep (native-deps/vendor/node_modules/), so it needs the same
     # rewrite — otherwise the require() fallback resolves against the electron
     # dist's resources path and fails to load simple-git (issue #52735).
-    substituteInPlace $out/share/lucifer-desktop/electron/git-review-ops.cjs \
-      --replace-fail "process.resourcesPath" "'$out/share/lucifer-desktop'"
+    substituteInPlace $out/share/neptune-desktop/electron/git-review-ops.cjs \
+      --replace-fail "process.resourcesPath" "'$out/share/neptune-desktop'"
 
     # Wrap the nixpkgs electron binary to launch our app.  Set
-    # LUCIFER_DESKTOP_LUCIFER to the absolute path of the nix-built `lucifer`
-    # binary so the desktop's resolver step 4 ("existing Lucifer CLI on
+    # NEPTUNE_DESKTOP_NEPTUNE to the absolute path of the nix-built `neptune`
+    # binary so the desktop's resolver step 4 ("existing Neptune CLI on
     # PATH") uses our fully wrapped binary — venv with all deps,
     # bundled skills/plugins, runtime PATH (ripgrep/git/ffmpeg/etc).
     # No reimplementation of the agent resolver in the wrapper.
-    makeWrapper ${lib.getExe electron} $out/bin/lucifer-desktop \
-      --add-flags "$out/share/lucifer-desktop" \
-      --set LUCIFER_DESKTOP_LUCIFER "${lib.getExe luciferAgent}" \
+    makeWrapper ${lib.getExe electron} $out/bin/neptune-desktop \
+      --add-flags "$out/share/neptune-desktop" \
+      --set NEPTUNE_DESKTOP_NEPTUNE "${lib.getExe neptuneAgent}" \
       --set ELECTRON_IS_DEV 0
 
     runHook postInstall
@@ -159,10 +159,10 @@ stdenv.mkDerivation {
   };
 
   meta = with lib; {
-    description = "Native Electron desktop shell for Lucifer Agent";
-    homepage = "https://github.com/NousResearch/lucifer-agent";
+    description = "Native Electron desktop shell for Neptune Agent";
+    homepage = "https://github.com/NousResearch/neptune-agent";
     license = licenses.mit;
     platforms = platforms.unix;
-    mainProgram = "lucifer-desktop";
+    mainProgram = "neptune-desktop";
   };
 }

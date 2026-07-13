@@ -54,7 +54,7 @@ class WhatsAppBehaviorMixin:
     MAX_MESSAGE_LENGTH: int = 4096
     supports_code_blocks = True  # WhatsApp renders fenced code blocks (monospace)
 
-    DEFAULT_REPLY_PREFIX: str = "⚕ *Lucifer*\n────────────\n"
+    DEFAULT_REPLY_PREFIX: str = "⚕ *Neptune*\n────────────\n"
 
     @property
     def enforces_own_access_policy(self) -> bool:
@@ -435,10 +435,10 @@ class WhatsAppBehaviorMixin:
 # ---------------------------------------------------------------------------
 
 def resolve_whatsapp_bridge_dir() -> Path:
-    """Resolve the WhatsApp bridge directory, mirroring to LUCIFER_HOME if needed.
+    """Resolve the WhatsApp bridge directory, mirroring to NEPTUNE_HOME if needed.
 
-    When the install tree is read-only (e.g., Docker /opt/lucifer), this function
-    mirrors the bridge source to a writable LUCIFER_HOME location and returns that
+    When the install tree is read-only (e.g., Docker /opt/neptune), this function
+    mirrors the bridge source to a writable NEPTUNE_HOME location and returns that
     path. This ensures npm install works in Docker environments.
 
     Returns the resolved bridge directory path.
@@ -447,12 +447,12 @@ def resolve_whatsapp_bridge_dir() -> Path:
     from pathlib import Path as _Path
 
     # Default location in install tree (may be read-only)
-    from lucifer_constants import get_lucifer_home
+    from neptune_constants import get_neptune_home
     install_bridge = _Path(__file__).resolve().parents[2] / "scripts" / "whatsapp-bridge"
 
-    # Try LUCIFER_HOME location first
-    lucifer_home = get_lucifer_home()
-    lucifer_home_bridge = lucifer_home / "scripts" / "whatsapp-bridge"
+    # Try NEPTUNE_HOME location first
+    neptune_home = get_neptune_home()
+    neptune_home_bridge = neptune_home / "scripts" / "whatsapp-bridge"
 
     # Check if install dir is writable
     try:
@@ -466,18 +466,18 @@ def resolve_whatsapp_bridge_dir() -> Path:
     if install_writable:
         return install_bridge
 
-    # Install dir is read-only, mirror to LUCIFER_HOME if needed
-    if lucifer_home_bridge.exists():
-        return lucifer_home_bridge
+    # Install dir is read-only, mirror to NEPTUNE_HOME if needed
+    if neptune_home_bridge.exists():
+        return neptune_home_bridge
 
-    # Mirror the bridge source to LUCIFER_HOME
+    # Mirror the bridge source to NEPTUNE_HOME
     try:
-        lucifer_home_bridge.parent.mkdir(parents=True, exist_ok=True)
+        neptune_home_bridge.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(
             install_bridge,
-            lucifer_home_bridge,
+            neptune_home_bridge,
             dirs_exist_ok=False,
         )
-        return lucifer_home_bridge
+        return neptune_home_bridge
     except Exception:
         return install_bridge

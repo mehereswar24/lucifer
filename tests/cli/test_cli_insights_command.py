@@ -1,6 +1,6 @@
 from unittest.mock import MagicMock, patch
 
-from cli import LuciferCLI
+from cli import NeptuneCLI
 
 
 class _InsightsEngineStub:
@@ -18,10 +18,10 @@ class _InsightsEngineStub:
 
 
 def _run_show_insights(command: str):
-    cli_obj = LuciferCLI.__new__(LuciferCLI)
+    cli_obj = NeptuneCLI.__new__(NeptuneCLI)
     db = MagicMock()
     _InsightsEngineStub.calls = []
-    with patch("lucifer_state.SessionDB", return_value=db), \
+    with patch("neptune_state.SessionDB", return_value=db), \
          patch("agent.insights.InsightsEngine", _InsightsEngineStub):
         cli_obj._show_insights(command)
     return _InsightsEngineStub.calls, db

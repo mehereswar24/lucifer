@@ -19,8 +19,8 @@ export async function writeClipboardText(text: string) {
     return
   }
 
-  if (window.luciferDesktop?.writeClipboard) {
-    await window.luciferDesktop.writeClipboard(text)
+  if (window.neptuneDesktop?.writeClipboard) {
+    await window.neptuneDesktop.writeClipboard(text)
 
     return
   }

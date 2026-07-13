@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { MemoryProviderConfig } from '@/types/lucifer'
+import type { MemoryProviderConfig } from '@/types/neptune'
 
 const getMemoryProviderConfig = vi.fn()
 const saveMemoryProviderConfig = vi.fn()
 
-vi.mock('@/lucifer', () => ({
+vi.mock('@/neptune', () => ({
   getMemoryProviderConfig: (provider: string) => getMemoryProviderConfig(provider),
   saveMemoryProviderConfig: (provider: string, values: unknown) => saveMemoryProviderConfig(provider, values)
 }))
@@ -23,7 +23,7 @@ function hindsightSchema(overrides: Partial<MemoryProviderConfig['fields'][numbe
       label: 'Mode',
       kind: 'select',
       value: 'cloud',
-      description: 'How Lucifer connects to Hindsight.',
+      description: 'How Neptune connects to Hindsight.',
       placeholder: '',
       is_set: true,
       options: [
@@ -55,7 +55,7 @@ function hindsightSchema(overrides: Partial<MemoryProviderConfig['fields'][numbe
       key: 'bank_id',
       label: 'Bank ID',
       kind: 'text',
-      value: 'lucifer',
+      value: 'neptune',
       description: '',
       placeholder: '',
       is_set: true,
@@ -105,7 +105,7 @@ describe('ProviderConfigPanel', () => {
     await renderPanel()
 
     expect(await screen.findByDisplayValue('https://api.hindsight.vectorize.io')).toBeTruthy()
-    expect(screen.getByDisplayValue('lucifer')).toBeTruthy()
+    expect(screen.getByDisplayValue('neptune')).toBeTruthy()
     expect(screen.getByText('Cloud')).toBeTruthy()
     expect(screen.getAllByText('Hindsight Cloud API (lightweight, just needs an API key)').length).toBeGreaterThan(0)
     expect(screen.getByText('mid')).toBeTruthy()

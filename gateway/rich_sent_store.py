@@ -25,10 +25,10 @@ _MAX_TEXT_CHARS = 2000
 
 
 def _store_path() -> str:
-    # Resolve via get_lucifer_home() so the active profile override is honored.
-    from lucifer_constants import get_lucifer_home
+    # Resolve via get_neptune_home() so the active profile override is honored.
+    from neptune_constants import get_neptune_home
 
-    home = get_lucifer_home()
+    home = get_neptune_home()
     return os.path.join(str(home), "state", "rich_sent_index.json")
 
 

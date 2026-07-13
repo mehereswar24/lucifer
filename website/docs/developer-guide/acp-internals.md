@@ -6,7 +6,7 @@ description: "How the ACP adapter works: lifecycle, sessions, event bridge, appr
 
 # ACP Internals
 
-The ACP adapter wraps Lucifer' synchronous `AIAgent` in an async JSON-RPC stdio server.
+The ACP adapter wraps Neptune' synchronous `AIAgent` in an async JSON-RPC stdio server.
 
 Key implementation files:
 
@@ -22,22 +22,22 @@ Key implementation files:
 ## Boot flow
 
 ```text
-lucifer acp / lucifer-acp / python -m acp_adapter
+neptune acp / neptune-acp / python -m acp_adapter
   -> acp_adapter.entry.main()
   -> parse --version / --check / --setup before server startup
-  -> load ~/.lucifer/.env
+  -> load ~/.neptune/.env
   -> configure stderr logging
-  -> construct LuciferACPAgent
+  -> construct NeptuneACPAgent
   -> acp.run_agent(agent, use_unstable_protocol=True)
 ```
 
-The Zed ACP Registry path launches the same adapter through `uvx --from 'lucifer-agent[acp]==<version>' lucifer-acp`, pointed at the `lucifer-agent` PyPI release.
+The Zed ACP Registry path launches the same adapter through `uvx --from 'neptune-agent[acp]==<version>' neptune-acp`, pointed at the `neptune-agent` PyPI release.
 
 Stdout is reserved for ACP JSON-RPC transport. Human-readable logs go to stderr.
 
 ## Major components
 
-### `LuciferACPAgent`
+### `NeptuneACPAgent`
 
 `acp_adapter/server.py` implements the ACP agent protocol.
 
@@ -94,15 +94,15 @@ asyncio.run_coroutine_threadsafe(...)
 
 Mapping:
 
-- `allow_once` -> Lucifer `once`
-- `allow_always` -> Lucifer `always`
-- reject options -> Lucifer `deny`
+- `allow_once` -> Neptune `once`
+- `allow_always` -> Neptune `always`
+- reject options -> Neptune `deny`
 
 Timeouts and bridge failures deny by default.
 
 ### Tool rendering helpers
 
-`acp_adapter/tools.py` maps Lucifer tools to ACP tool kinds and builds editor-facing content.
+`acp_adapter/tools.py` maps Neptune tools to ACP tool kinds and builds editor-facing content.
 
 Examples:
 
@@ -116,7 +116,7 @@ Examples:
 ```text
 new_session(cwd)
   -> create SessionState
-  -> create AIAgent(platform="acp", enabled_toolsets=["lucifer-acp"])
+  -> create AIAgent(platform="acp", enabled_toolsets=["neptune-acp"])
   -> bind task_id/session_id to cwd override
 
 prompt(..., session_id)
@@ -144,12 +144,12 @@ prompt(..., session_id)
 
 ACP does not implement its own auth store.
 
-Instead it reuses Lucifer' runtime resolver:
+Instead it reuses Neptune' runtime resolver:
 
 - `acp_adapter/auth.py`
-- `lucifer_cli/runtime_provider.py`
+- `neptune_cli/runtime_provider.py`
 
-So ACP advertises and uses the currently configured Lucifer provider/credentials. It also always advertises a terminal setup auth method (`lucifer-setup`, args `--setup`) so first-run registry clients can open Lucifer' interactive model/provider configuration before starting a normal ACP session.
+So ACP advertises and uses the currently configured Neptune provider/credentials. It also always advertises a terminal setup auth method (`neptune-setup`, args `--setup`) so first-run registry clients can open Neptune' interactive model/provider configuration before starting a normal ACP session.
 
 ## Working directory binding
 
@@ -172,13 +172,13 @@ ACP temporarily installs an approval callback on the terminal tool during prompt
 
 ## Current limitations
 
-- ACP sessions are persisted to the shared `~/.lucifer/state.db` (SessionDB) and transparently restored across process restarts; they appear in `session_search`
+- ACP sessions are persisted to the shared `~/.neptune/state.db` (SessionDB) and transparently restored across process restarts; they appear in `session_search`
 - non-text prompt blocks are currently ignored for request text extraction
 - editor-specific UX varies by ACP client implementation
 
 ## Related files
 
 - `tests/acp/` — ACP test suite
-- `toolsets.py` — `lucifer-acp` toolset definition
-- `lucifer_cli/main.py` — `lucifer acp` CLI subcommand
-- `pyproject.toml` — `[acp]` optional dependency + `lucifer-acp` script
+- `toolsets.py` — `neptune-acp` toolset definition
+- `neptune_cli/main.py` — `neptune acp` CLI subcommand
+- `pyproject.toml` — `[acp]` optional dependency + `neptune-acp` script

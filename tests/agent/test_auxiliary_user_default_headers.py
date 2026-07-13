@@ -16,16 +16,16 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
-    """Redirect LUCIFER_HOME so load_config() reads our test config.yaml."""
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-    (lucifer_home / "config.yaml").write_text("model:\n  default: test-model\n")
+    """Redirect NEPTUNE_HOME so load_config() reads our test config.yaml."""
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+    (neptune_home / "config.yaml").write_text("model:\n  default: test-model\n")
 
 
 def _write_config(tmp_path, config_dict):
     import yaml
-    (tmp_path / ".lucifer" / "config.yaml").write_text(yaml.dump(config_dict))
+    (tmp_path / ".neptune" / "config.yaml").write_text(yaml.dump(config_dict))
 
 
 class TestApplyUserDefaultHeadersHelper:

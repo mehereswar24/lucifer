@@ -1,4 +1,4 @@
-"""ACP agent server — exposes Lucifer via the Agent Client Protocol."""
+"""ACP agent server — exposes Neptune via the Agent Client Protocol."""
 
 from __future__ import annotations
 
@@ -75,16 +75,16 @@ from acp_adapter.provenance import session_provenance_meta
 from acp_adapter.session import SessionManager, SessionState, _expand_acp_enabled_toolsets
 from acp_adapter.tools import build_tool_complete, build_tool_start
 from tools.approval import (
-    reset_lucifer_interactive_context,
-    set_lucifer_interactive_context,
+    reset_neptune_interactive_context,
+    set_neptune_interactive_context,
 )
 
 logger = logging.getLogger(__name__)
 
 try:
-    from lucifer_cli import __version__ as LUCIFER_VERSION
+    from neptune_cli import __version__ as NEPTUNE_VERSION
 except Exception:
-    LUCIFER_VERSION = "0.0.0"
+    NEPTUNE_VERSION = "0.0.0"
 
 # Thread pool for running AIAgent (synchronous) in parallel.
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="acp-agent")
@@ -156,7 +156,7 @@ def _path_from_file_uri(uri: str) -> Path | None:
 
     Zed may send POSIX file URIs from Linux/WSL workspaces or Windows-ish paths
     when launched through wsl.exe. Translate the common Windows drive form to
-    /mnt/<drive>/... so Lucifer running in WSL can read it.
+    /mnt/<drive>/... so Neptune running in WSL can read it.
     """
     raw = (uri or "").strip()
     if not raw:
@@ -237,7 +237,7 @@ def _resource_link_to_parts(block: ResourceContentBlock) -> list[dict[str, Any]]
                 uri=uri,
                 name=name,
                 title=title,
-                body="[Resource link only; Lucifer cannot read non-file ACP resource URIs directly.]",
+                body="[Resource link only; Neptune cannot read non-file ACP resource URIs directly.]",
             ),
         }]
 
@@ -405,7 +405,7 @@ def _content_blocks_to_openai_user_content(
         | EmbeddedResourceContentBlock
     ],
 ) -> str | list[dict[str, Any]]:
-    """Convert ACP prompt blocks into a Lucifer/OpenAI-compatible user content payload."""
+    """Convert ACP prompt blocks into a Neptune/OpenAI-compatible user content payload."""
     parts: list[dict[str, Any]] = []
     text_parts: list[str] = []
 
@@ -447,8 +447,8 @@ def _content_blocks_to_openai_user_content(
     return parts
 
 
-class LuciferACPAgent(acp.Agent):
-    """ACP Agent implementation wrapping Lucifer AIAgent."""
+class NeptuneACPAgent(acp.Agent):
+    """ACP Agent implementation wrapping Neptune AIAgent."""
 
     _SLASH_COMMANDS = {
         "help": "Show available commands",
@@ -459,7 +459,7 @@ class LuciferACPAgent(acp.Agent):
         "compact": "Compress conversation context",
         "steer": "Inject guidance into the currently running agent turn",
         "queue": "Queue a prompt to run after the current turn finishes",
-        "version": "Show Lucifer version",
+        "version": "Show Neptune version",
     }
 
     _ADVERTISED_COMMANDS = (
@@ -500,7 +500,7 @@ class LuciferACPAgent(acp.Agent):
         },
         {
             "name": "version",
-            "description": "Show Lucifer version",
+            "description": "Show Neptune version",
         },
     )
 
@@ -536,7 +536,7 @@ class LuciferACPAgent(acp.Agent):
 
         Zed renders ``config_options`` in the prominent selector slot where the
         model picker was visible. Claude/Codex expose policy-like controls as ACP
-        modes, which coexist with the model picker, so Lucifer maps edit approval
+        modes, which coexist with the model picker, so Neptune maps edit approval
         policy onto modes instead of advertising config options.
         """
 
@@ -586,7 +586,7 @@ class LuciferACPAgent(acp.Agent):
         provider = getattr(state.agent, "provider", None) or detect_provider() or "openrouter"
 
         try:
-            from lucifer_cli.models import curated_models_for_provider, normalize_provider, provider_label
+            from neptune_cli.models import curated_models_for_provider, normalize_provider, provider_label
 
             normalized_provider = normalize_provider(provider)
             provider_name = provider_label(normalized_provider)
@@ -649,7 +649,7 @@ class LuciferACPAgent(acp.Agent):
         new_model = raw_model.strip()
 
         try:
-            from lucifer_cli.models import detect_provider_for_model, parse_model_input
+            from neptune_cli.models import detect_provider_for_model, parse_model_input
 
             target_provider, new_model = parse_model_input(new_model, current_provider)
             if target_provider == current_provider:
@@ -667,7 +667,7 @@ class LuciferACPAgent(acp.Agent):
 
         Zed's circular context indicator is driven by ACP ``usage_update``
         session updates: ``size`` is the model context window and ``used`` is
-        the current request pressure.  Lucifer estimates ``used`` from the same
+        the current request pressure.  Neptune estimates ``used`` from the same
         buckets it sends to providers: system prompt, conversation history, and
         tool schemas.
         """
@@ -717,16 +717,16 @@ class LuciferACPAgent(acp.Agent):
     def _provenance_meta(
         self,
         acp_session_id: str,
-        current_lucifer_session_id: str,
-        previous_lucifer_session_id: Optional[str] = None,
+        current_neptune_session_id: str,
+        previous_neptune_session_id: Optional[str] = None,
     ) -> Optional[dict]:
-        """Best-effort ``_meta.lucifer.sessionProvenance`` for an ACP session."""
+        """Best-effort ``_meta.neptune.sessionProvenance`` for an ACP session."""
         try:
             return session_provenance_meta(
                 self.session_manager._get_db(),
                 acp_session_id,
-                current_lucifer_session_id,
-                previous_lucifer_session_id=previous_lucifer_session_id,
+                current_neptune_session_id,
+                previous_neptune_session_id=previous_neptune_session_id,
             )
         except Exception:
             logger.debug(
@@ -738,14 +738,14 @@ class LuciferACPAgent(acp.Agent):
         self,
         session_id: str,
         *,
-        current_lucifer_session_id: Optional[str] = None,
-        previous_lucifer_session_id: Optional[str] = None,
+        current_neptune_session_id: Optional[str] = None,
+        previous_neptune_session_id: Optional[str] = None,
     ) -> None:
-        """Send ACP native session metadata after Lucifer changes it.
+        """Send ACP native session metadata after Neptune changes it.
 
-        When the internal Lucifer head rotated (e.g. compression-driven session
-        split during a turn), pass ``previous_lucifer_session_id`` so the
-        attached ``_meta.lucifer.sessionProvenance`` flags the rotation reason.
+        When the internal Neptune head rotated (e.g. compression-driven session
+        split during a turn), pass ``previous_neptune_session_id`` so the
+        attached ``_meta.neptune.sessionProvenance`` flags the rotation reason.
         """
         if not self._conn:
             return
@@ -759,14 +759,14 @@ class LuciferACPAgent(acp.Agent):
 
         title = row.get("title")
         # The `sessions` table does not have an `updated_at` column (see
-        # lucifer_state.py schema — only started_at/ended_at). Use "now" as
+        # neptune_state.py schema — only started_at/ended_at). Use "now" as
         # the updated_at since we're emitting this notification precisely
         # because the title was just refreshed.
         updated_at = datetime.now(timezone.utc).isoformat()
         meta = self._provenance_meta(
             session_id,
-            current_lucifer_session_id or session_id,
-            previous_lucifer_session_id,
+            current_neptune_session_id or session_id,
+            previous_neptune_session_id,
         )
         update = SessionInfoUpdate(
             session_update="session_info_update",
@@ -831,7 +831,7 @@ class LuciferACPAgent(acp.Agent):
             from agent.memory_manager import inject_memory_provider_tools
 
             enabled_toolsets = _expand_acp_enabled_toolsets(
-                getattr(state.agent, "enabled_toolsets", None) or ["lucifer-acp"],
+                getattr(state.agent, "enabled_toolsets", None) or ["neptune-acp"],
                 mcp_server_names=[server.name for server in mcp_servers],
             )
             state.agent.enabled_toolsets = enabled_toolsets
@@ -883,7 +883,7 @@ class LuciferACPAgent(acp.Agent):
 
         return InitializeResponse(
             protocol_version=acp.PROTOCOL_VERSION,
-            agent_info=Implementation(name="lucifer-agent", version=LUCIFER_VERSION),
+            agent_info=Implementation(name="neptune-agent", version=NEPTUNE_VERSION),
             agent_capabilities=AgentCapabilities(
                 load_session=True,
                 prompt_capabilities=PromptCapabilities(image=True),
@@ -901,7 +901,7 @@ class LuciferACPAgent(acp.Agent):
         # provider we advertised in initialize(). Without this check,
         # authenticate() would acknowledge any method_id as long as the
         # server has provider credentials configured — harmless under
-        # Lucifer' threat model (ACP is stdio-only, local-trust), but poor
+        # Neptune' threat model (ACP is stdio-only, local-trust), but poor
         # API hygiene and confusing if ACP ever grows multi-method auth.
         if not isinstance(method_id, str):
             return None
@@ -909,7 +909,7 @@ class LuciferACPAgent(acp.Agent):
         provider = detect_provider()
 
         if normalized_method == TERMINAL_SETUP_AUTH_METHOD_ID:
-            # Terminal auth launches Lucifer setup/model selection out-of-band.
+            # Terminal auth launches Neptune setup/model selection out-of-band.
             # Only report success once that flow has produced usable runtime
             # credentials for the normal ACP session.
             return AuthenticateResponse() if provider else None
@@ -1030,7 +1030,7 @@ class LuciferACPAgent(acp.Agent):
 
         Replays the conversation as user/assistant chunks, thinking-mode
         thought chunks, plus reconstructed tool-call start/completion
-        notifications. Merely restoring server-side state makes Lucifer
+        notifications. Merely restoring server-side state makes Neptune
         remember context, but leaves the editor looking like a clean thread.
         """
         if not self._conn or not state.history:
@@ -1305,7 +1305,7 @@ class LuciferACPAgent(acp.Agent):
         session_id: str,
         **kwargs: Any,
     ) -> PromptResponse:
-        """Run Lucifer on the user's prompt and stream events back to the editor."""
+        """Run Neptune on the user's prompt and stream events back to the editor."""
         state = self.session_manager.get_session(session_id)
         if state is None:
             logger.error("prompt: session %s not found", session_id)
@@ -1439,7 +1439,7 @@ class LuciferACPAgent(acp.Agent):
 
         agent = state.agent
         agent.tool_progress_callback = tool_progress_cb
-        # ACP thought panes should not receive Lucifer' local kawaii waiting/status
+        # ACP thought panes should not receive Neptune' local kawaii waiting/status
         # updates. Route provider/model reasoning deltas instead; if the provider
         # emits no reasoning, Zed should not get a fake "thinking" accordion.
         agent.thinking_callback = None
@@ -1451,14 +1451,14 @@ class LuciferACPAgent(acp.Agent):
         # Set it INSIDE _run_agent so the TLS write happens in the executor
         # thread — setting it here would write to the event-loop thread's TLS,
         # not the executor's. Interactive routing uses a contextvar in
-        # tools.approval (set_lucifer_interactive_context) rather than
-        # os.environ["LUCIFER_INTERACTIVE"], so concurrent executor workers can't
+        # tools.approval (set_neptune_interactive_context) rather than
+        # os.environ["NEPTUNE_INTERACTIVE"], so concurrent executor workers can't
         # race on a process-global flag — one session's restore can't drop
         # another onto the non-interactive auto-approve path mid-run
         # (GHSA-96vc-wcxf-jjff). The contextvar write is isolated by the
         # contextvars.copy_context() wrapper around the executor call below.
         # ACP's conn.request_permission maps cleanly to the interactive
-        # callback shape — not the gateway-queue LUCIFER_EXEC_ASK path,
+        # callback shape — not the gateway-queue NEPTUNE_EXEC_ASK path,
         # which requires a notify_cb registered in _gateway_notify_cbs.
         previous_approval_cb = None
         interactive_token = None
@@ -1467,7 +1467,7 @@ class LuciferACPAgent(acp.Agent):
 
         def _run_agent() -> dict:
             nonlocal previous_approval_cb, interactive_token, edit_approval_token, previous_session_id
-            # Bind LUCIFER_SESSION_KEY for this session so per-session caches
+            # Bind NEPTUNE_SESSION_KEY for this session so per-session caches
             # (e.g. the interactive sudo password cache in tools.terminal_tool)
             # scope to the ACP session rather than leaking across sessions
             # that land on the same reused executor thread. This call runs
@@ -1501,14 +1501,14 @@ class LuciferACPAgent(acp.Agent):
             # and the non-interactive auto-approve path must not fire. Uses a
             # contextvar (not os.environ) so concurrent executor workers don't
             # race on the flag (GHSA-96vc-wcxf-jjff).
-            interactive_token = set_lucifer_interactive_context(True)
+            interactive_token = set_neptune_interactive_context(True)
             # Propagate the originating ACP session id to tools that want to
             # tag side-effects with it (e.g. ``kanban_create`` stamps it on
             # the new task so clients can render a per-session board). Save
             # and restore around the agent call so a re-used executor thread
             # never leaks one session's id into the next session's tools.
-            previous_session_id = os.environ.get("LUCIFER_SESSION_ID")
-            os.environ["LUCIFER_SESSION_ID"] = session_id
+            previous_session_id = os.environ.get("NEPTUNE_SESSION_ID")
+            os.environ["NEPTUNE_SESSION_ID"] = session_id
             try:
                 result = agent.run_conversation(
                     user_message=user_content,
@@ -1523,12 +1523,12 @@ class LuciferACPAgent(acp.Agent):
             finally:
                 # Restore the interactive contextvar for this context.
                 if interactive_token is not None:
-                    reset_lucifer_interactive_context(interactive_token)
-                # Restore LUCIFER_SESSION_ID symmetrically.
+                    reset_neptune_interactive_context(interactive_token)
+                # Restore NEPTUNE_SESSION_ID symmetrically.
                 if previous_session_id is None:
-                    os.environ.pop("LUCIFER_SESSION_ID", None)
+                    os.environ.pop("NEPTUNE_SESSION_ID", None)
                 else:
-                    os.environ["LUCIFER_SESSION_ID"] = previous_session_id
+                    os.environ["NEPTUNE_SESSION_ID"] = previous_session_id
                 if approval_cb:
                     try:
                         from tools import terminal_tool as _terminal_tool
@@ -1549,14 +1549,14 @@ class LuciferACPAgent(acp.Agent):
                         logger.debug("Could not clear ACP session context", exc_info=True)
 
         try:
-            # Snapshot the internal Lucifer DB session id before the turn so we
+            # Snapshot the internal Neptune DB session id before the turn so we
             # can detect a compression-driven session rotation afterwards. The
             # ACP `session_id` stays the stable client handle; agent.session_id
             # is the live internal head that compression may rotate.
-            pre_turn_lucifer_id = getattr(state.agent, "session_id", None)
+            pre_turn_neptune_id = getattr(state.agent, "session_id", None)
             # Wrap the executor call in a fresh copy of the current context so
             # concurrent ACP sessions on the shared ThreadPoolExecutor don't
-            # stomp on each other's ContextVar writes (LUCIFER_SESSION_KEY in
+            # stomp on each other's ContextVar writes (NEPTUNE_SESSION_KEY in
             # particular — used by the interactive sudo password cache scope).
             ctx = contextvars.copy_context()
             result = await loop.run_in_executor(_executor, ctx.run, _run_agent)
@@ -1574,20 +1574,20 @@ class LuciferACPAgent(acp.Agent):
 
         # Detect a compression-driven internal session rotation. If the agent's
         # DB head moved during the turn, emit a session_info_update carrying
-        # _meta.lucifer.sessionProvenance so ACP clients can render the boundary
+        # _meta.neptune.sessionProvenance so ACP clients can render the boundary
         # and keep old/new ids in lineage. The ACP session_id is unchanged.
-        post_turn_lucifer_id = getattr(state.agent, "session_id", None)
+        post_turn_neptune_id = getattr(state.agent, "session_id", None)
         if (
             conn
-            and post_turn_lucifer_id
-            and pre_turn_lucifer_id
-            and post_turn_lucifer_id != pre_turn_lucifer_id
+            and post_turn_neptune_id
+            and pre_turn_neptune_id
+            and post_turn_neptune_id != pre_turn_neptune_id
         ):
             try:
                 await self._send_session_info_update(
                     session_id,
-                    current_lucifer_session_id=post_turn_lucifer_id,
-                    previous_lucifer_session_id=pre_turn_lucifer_id,
+                    current_neptune_session_id=post_turn_neptune_id,
+                    previous_neptune_session_id=pre_turn_neptune_id,
                 )
             except Exception:
                 logger.debug(
@@ -1599,7 +1599,7 @@ class LuciferACPAgent(acp.Agent):
         final_response = result.get("final_response", "")
         cancelled = bool(state.cancel_event and state.cancel_event.is_set())
         interrupted = bool(result.get("interrupted")) or cancelled
-        # Lucifer' local "waiting for model response" interrupt status is metadata,
+        # Neptune' local "waiting for model response" interrupt status is metadata,
         # not assistant prose — clients get cancellation from stop_reason instead.
         from agent.conversation_loop import INTERRUPT_WAITING_FOR_MODEL_PREFIX
 
@@ -1791,7 +1791,7 @@ class LuciferACPAgent(acp.Agent):
             from agent.memory_manager import inject_memory_provider_tools
 
             toolsets = _expand_acp_enabled_toolsets(
-                getattr(state.agent, "enabled_toolsets", None) or ["lucifer-acp"]
+                getattr(state.agent, "enabled_toolsets", None) or ["neptune-acp"]
             )
             tools = get_tool_definitions(enabled_toolsets=toolsets, quiet_mode=True)
             tool_view = SimpleNamespace(
@@ -1988,7 +1988,7 @@ class LuciferACPAgent(acp.Agent):
         return f"Queued for the next turn. ({depth} queued)"
 
     def _cmd_version(self, args: str, state: SessionState) -> str:
-        return f"Lucifer v{LUCIFER_VERSION}"
+        return f"Neptune v{NEPTUNE_VERSION}"
 
     # ---- Model switching (ACP protocol method) -------------------------------
 
@@ -2045,7 +2045,7 @@ class LuciferACPAgent(acp.Agent):
     async def set_config_option(
         self, config_id: str, session_id: str, value: str, **kwargs: Any
     ) -> SetSessionConfigOptionResponse | None:
-        """Accept ACP config option updates even when Lucifer has no typed ACP config surface yet."""
+        """Accept ACP config option updates even when Neptune has no typed ACP config surface yet."""
         state = self.session_manager.get_session(session_id)
         if state is None:
             logger.warning("Session %s: config update requested for missing session", session_id)

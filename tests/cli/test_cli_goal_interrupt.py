@@ -6,7 +6,7 @@ Covers:
 - Clean response without interrupt still drives the judge + enqueues.
 
 These tests exercise ``_maybe_continue_goal_after_turn`` directly on a
-minimal ``LuciferCLI`` stub (pattern used elsewhere in tests/cli).
+minimal ``NeptuneCLI`` stub (pattern used elsewhere in tests/cli).
 """
 
 from __future__ import annotations
@@ -25,26 +25,26 @@ import pytest
 
 
 @pytest.fixture
-def lucifer_home(tmp_path, monkeypatch):
-    """Isolated LUCIFER_HOME so SessionDB.state_meta writes stay hermetic."""
-    home = tmp_path / ".lucifer"
+def neptune_home(tmp_path, monkeypatch):
+    """Isolated NEPTUNE_HOME so SessionDB.state_meta writes stay hermetic."""
+    home = tmp_path / ".neptune"
     home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("LUCIFER_HOME", str(home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(home))
 
-    # Bust the goal module's DB cache so it re-resolves LUCIFER_HOME each test.
-    from lucifer_cli import goals
+    # Bust the goal module's DB cache so it re-resolves NEPTUNE_HOME each test.
+    from neptune_cli import goals
     goals._DB_CACHE.clear()
     yield home
     goals._DB_CACHE.clear()
 
 
 def _make_cli_with_goal(session_id: str, goal_text: str = "build a thing"):
-    """Build a minimal LuciferCLI stub with an active goal wired in."""
-    from cli import LuciferCLI
-    from lucifer_cli.goals import GoalManager
+    """Build a minimal NeptuneCLI stub with an active goal wired in."""
+    from cli import NeptuneCLI
+    from neptune_cli.goals import GoalManager
 
-    cli = LuciferCLI.__new__(LuciferCLI)
+    cli = NeptuneCLI.__new__(NeptuneCLI)
     # State the hook + helpers touch directly.
     cli._pending_input = queue.Queue()
     cli._last_turn_interrupted = False
@@ -67,7 +67,7 @@ def _make_cli_with_goal(session_id: str, goal_text: str = "build a thing"):
 
 
 class TestInterruptAutoPause:
-    def test_interrupted_turn_pauses_goal_and_skips_continuation(self, lucifer_home):
+    def test_interrupted_turn_pauses_goal_and_skips_continuation(self, neptune_home):
         """Ctrl+C mid-turn must auto-pause the goal, not queue another round."""
         sid = f"sid-interrupt-{uuid.uuid4().hex}"
         cli, mgr = _make_cli_with_goal(sid)
@@ -80,7 +80,7 @@ class TestInterruptAutoPause:
 
         # Judge MUST NOT run on an interrupted turn. If it does, we've
         # regressed — fail loudly instead of silently querying a mock.
-        with patch("lucifer_cli.goals.judge_goal") as judge_mock:
+        with patch("neptune_cli.goals.judge_goal") as judge_mock:
             judge_mock.side_effect = AssertionError(
                 "judge_goal called on an interrupted turn"
             )
@@ -97,7 +97,7 @@ class TestInterruptAutoPause:
         assert state.status == "paused"
         assert "interrupt" in (state.paused_reason or "").lower()
 
-    def test_interrupted_turn_is_resumable(self, lucifer_home):
+    def test_interrupted_turn_is_resumable(self, neptune_home):
         """After auto-pause from Ctrl+C, /goal resume puts it back to active."""
         sid = f"sid-resume-{uuid.uuid4().hex}"
         cli, mgr = _make_cli_with_goal(sid)
@@ -105,7 +105,7 @@ class TestInterruptAutoPause:
         cli.conversation_history = [
             {"role": "assistant", "content": "partial"},
         ]
-        with patch("lucifer_cli.goals.judge_goal"):
+        with patch("neptune_cli.goals.judge_goal"):
             cli._maybe_continue_goal_after_turn()
         assert mgr.state.status == "paused"
 
@@ -114,7 +114,7 @@ class TestInterruptAutoPause:
 
 
 class TestEmptyResponseSkip:
-    def test_empty_response_does_not_invoke_judge(self, lucifer_home):
+    def test_empty_response_does_not_invoke_judge(self, neptune_home):
         """Whitespace-only replies skip judging (transient failure guard)."""
         sid = f"sid-empty-{uuid.uuid4().hex}"
         cli, mgr = _make_cli_with_goal(sid)
@@ -124,7 +124,7 @@ class TestEmptyResponseSkip:
             {"role": "assistant", "content": "   \n\n   "},
         ]
 
-        with patch("lucifer_cli.goals.judge_goal") as judge_mock:
+        with patch("neptune_cli.goals.judge_goal") as judge_mock:
             judge_mock.side_effect = AssertionError(
                 "judge_goal called on an empty response"
             )
@@ -134,7 +134,7 @@ class TestEmptyResponseSkip:
         assert cli._pending_input.empty()
         assert mgr.state.status == "active"
 
-    def test_no_assistant_message_skipped(self, lucifer_home):
+    def test_no_assistant_message_skipped(self, neptune_home):
         """Conversation with zero assistant replies must not trip the judge."""
         sid = f"sid-noassistant-{uuid.uuid4().hex}"
         cli, mgr = _make_cli_with_goal(sid)
@@ -143,7 +143,7 @@ class TestEmptyResponseSkip:
             {"role": "user", "content": "go"},
         ]
 
-        with patch("lucifer_cli.goals.judge_goal") as judge_mock:
+        with patch("neptune_cli.goals.judge_goal") as judge_mock:
             judge_mock.side_effect = AssertionError(
                 "judge_goal called without an assistant response"
             )
@@ -155,7 +155,7 @@ class TestEmptyResponseSkip:
 
 class TestHealthyTurnStillRuns:
     def test_clean_response_enqueues_continuation_when_judge_says_continue(
-        self, lucifer_home,
+        self, neptune_home,
     ):
         """Sanity check: the hook still works in the happy path."""
         sid = f"sid-healthy-{uuid.uuid4().hex}"
@@ -168,7 +168,7 @@ class TestHealthyTurnStillRuns:
 
         # Force the judge to say "continue" without touching the network.
         with patch(
-            "lucifer_cli.goals.judge_goal",
+            "neptune_cli.goals.judge_goal",
             return_value=("continue", "needs more steps", False, None),
         ):
             cli._maybe_continue_goal_after_turn()
@@ -179,7 +179,7 @@ class TestHealthyTurnStillRuns:
         assert "Continuing toward your standing goal" in queued
         assert mgr.state.status == "active"
 
-    def test_clean_response_marks_done_when_judge_says_done(self, lucifer_home):
+    def test_clean_response_marks_done_when_judge_says_done(self, neptune_home):
         sid = f"sid-done-{uuid.uuid4().hex}"
         cli, mgr = _make_cli_with_goal(sid)
         cli._last_turn_interrupted = False
@@ -188,7 +188,7 @@ class TestHealthyTurnStillRuns:
         ]
 
         with patch(
-            "lucifer_cli.goals.judge_goal",
+            "neptune_cli.goals.judge_goal",
             return_value=("done", "goal satisfied", False, None),
         ):
             cli._maybe_continue_goal_after_turn()
@@ -198,7 +198,7 @@ class TestHealthyTurnStillRuns:
 
 
 class TestInterruptFlagLifecycle:
-    def test_chat_resets_flag_at_entry(self, lucifer_home):
+    def test_chat_resets_flag_at_entry(self, neptune_home):
         """chat() must reset _last_turn_interrupted at the top of each turn.
 
         This guards against stale flag state: if turn N was interrupted and
@@ -207,10 +207,10 @@ class TestInterruptFlagLifecycle:
         # We can't run chat() end-to-end here, but we can assert the reset
         # is the first thing after the secret-capture registration by
         # inspecting the source shape.
-        from cli import LuciferCLI
+        from cli import NeptuneCLI
         import inspect
 
-        src = inspect.getsource(LuciferCLI.chat)
+        src = inspect.getsource(NeptuneCLI.chat)
         # Look for an explicit reset near the top of chat().
         head = src.split("if not self._ensure_runtime_credentials", 1)[0]
         assert "self._last_turn_interrupted = False" in head, (

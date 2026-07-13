@@ -13,11 +13,11 @@ from .constants import QQBOT_VERSION
 # User-Agent
 # ---------------------------------------------------------------------------
 
-def _get_lucifer_version() -> str:
-    """Return the lucifer-agent package version, or 'dev' if unavailable."""
+def _get_neptune_version() -> str:
+    """Return the neptune-agent package version, or 'dev' if unavailable."""
     try:
         from importlib.metadata import version
-        return version("lucifer-agent")
+        return version("neptune-agent")
     except Exception:
         return "dev"
 
@@ -27,16 +27,16 @@ def build_user_agent() -> str:
 
     Format::
 
-        QQBotAdapter/<qqbot_version> (Python/<py_version>; <os>; Lucifer/<lucifer_version>)
+        QQBotAdapter/<qqbot_version> (Python/<py_version>; <os>; Neptune/<neptune_version>)
 
     Example::
 
-        QQBotAdapter/1.0.0 (Python/3.11.15; darwin; Lucifer/0.9.0)
+        QQBotAdapter/1.0.0 (Python/3.11.15; darwin; Neptune/0.9.0)
     """
     py_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     os_name = platform.system().lower()
-    lucifer_version = _get_lucifer_version()
-    return f"QQBotAdapter/{QQBOT_VERSION} (Python/{py_version}; {os_name}; Lucifer/{lucifer_version})"
+    neptune_version = _get_neptune_version()
+    return f"QQBotAdapter/{QQBOT_VERSION} (Python/{py_version}; {os_name}; Neptune/{neptune_version})"
 
 
 def get_api_headers() -> Dict[str, str]:

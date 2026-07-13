@@ -42,7 +42,7 @@ def _make_event(text):
 
 
 def _fake_switch_result():
-    from lucifer_cli.model_switch import ModelSwitchResult
+    from neptune_cli.model_switch import ModelSwitchResult
 
     return ModelSwitchResult(
         success=True,
@@ -60,7 +60,7 @@ def _fake_warning():
     return SimpleNamespace(
         message=(
             "!!! EXPENSIVE MODEL WARNING !!!\n"
-            "openai/gpt-5.5-pro has known pricing above Lucifer' safety threshold.\n"
+            "openai/gpt-5.5-pro has known pricing above Neptune' safety threshold.\n"
             "did you mean to select openai/gpt-5.5?"
         ),
     )
@@ -69,24 +69,24 @@ def _fake_warning():
 def _setup_isolated_home(tmp_path, monkeypatch, *, warn):
     import gateway.run as gateway_run
 
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    cfg_path = lucifer_home / "config.yaml"
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    cfg_path = neptune_home / "config.yaml"
     cfg_path.write_text(
         yaml.safe_dump({"model": {"default": "old-model", "provider": "openrouter"}, "providers": {}}),
         encoding="utf-8",
     )
 
-    monkeypatch.setattr(gateway_run, "_lucifer_home", lucifer_home)
+    monkeypatch.setattr(gateway_run, "_neptune_home", neptune_home)
     monkeypatch.setattr("agent.models_dev.fetch_models_dev", lambda: {})
     monkeypatch.setattr(
-        "lucifer_cli.model_switch.switch_model",
+        "neptune_cli.model_switch.switch_model",
         lambda **kw: _fake_switch_result(),
     )
-    monkeypatch.setattr("lucifer_constants.get_lucifer_home", lambda: lucifer_home)
-    monkeypatch.setattr("lucifer_cli.config.get_lucifer_home", lambda: lucifer_home)
+    monkeypatch.setattr("neptune_constants.get_neptune_home", lambda: neptune_home)
+    monkeypatch.setattr("neptune_cli.config.get_neptune_home", lambda: neptune_home)
     monkeypatch.setattr(
-        "lucifer_cli.model_cost_guard.expensive_model_warning",
+        "neptune_cli.model_cost_guard.expensive_model_warning",
         (lambda *a, **kw: _fake_warning()) if warn else (lambda *a, **kw: None),
     )
     return cfg_path

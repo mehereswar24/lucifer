@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
 title: "Contributing"
-description: "How to contribute to Lucifer Agent — dev setup, code style, PR process"
+description: "How to contribute to Neptune Agent — dev setup, code style, PR process"
 ---
 
 # Contributing
 
-Thank you for contributing to Lucifer Agent! This guide covers setting up your dev environment, understanding the codebase, and getting your PR merged.
+Thank you for contributing to Neptune Agent! This guide covers setting up your dev environment, understanding the codebase, and getting your PR merged.
 
 ## Contribution Priorities
 
@@ -22,8 +22,8 @@ We value contributions in this order:
 
 ## Common contribution paths
 
-- Building a custom/local tool without modifying Lucifer core? Start with [Build a Lucifer Plugin](../guides/build-a-lucifer-plugin.md)
-- Building a new built-in core tool for Lucifer itself? Start with [Adding Tools](./adding-tools.md)
+- Building a custom/local tool without modifying Neptune core? Start with [Build a Neptune Plugin](../guides/build-a-neptune-plugin.md)
+- Building a new built-in core tool for Neptune itself? Start with [Adding Tools](./adding-tools.md)
 - Building a new skill? Start with [Creating Skills](./creating-skills.md)
 - Building a new inference provider? Start with [Adding Providers](./adding-providers.md)
 
@@ -42,15 +42,15 @@ We value contributions in this order:
 
 For most contributors, the best development bootstrap is the same path users
 take: run the standard installer, then work inside the repository it cloned.
-The installer creates the Lucifer venv, wires the `lucifer` command, stamps the
-install method for `lucifer update`, and clones the full git project into
-`$LUCIFER_HOME/lucifer-agent` (usually `~/.lucifer/lucifer-agent`). That keeps your
+The installer creates the Neptune venv, wires the `neptune` command, stamps the
+install method for `neptune update`, and clones the full git project into
+`$NEPTUNE_HOME/neptune-agent` (usually `~/.neptune/neptune-agent`). That keeps your
 development environment on the same layout the CLI, updater, lazy dependency
 installer, gateway, and docs assume.
 
 ```bash
-curl -fsSL https://lucifer-agent.nousresearch.com/install.sh | bash
-cd "${LUCIFER_HOME:-$HOME/.lucifer}/lucifer-agent"
+curl -fsSL https://neptune-agent.nousresearch.com/install.sh | bash
+cd "${NEPTUNE_HOME:-$HOME/.neptune}/neptune-agent"
 
 # Add dev/test extras on top of the standard install.
 uv pip install -e ".[all,dev]"
@@ -68,10 +68,10 @@ scripts/run_tests.sh
 
 ### Manual clone fallback
 
-Use this only if you intentionally do not want Lucifer' managed install layout
+Use this only if you intentionally do not want Neptune' managed install layout
 (for example, a throwaway clone inside a container or CI job). If you install
-this way, make sure you run the `lucifer` entrypoint from this venv; running the
-system `python3 -m lucifer_cli.main` can pick up unrelated system Python
+this way, make sure you run the `neptune` entrypoint from this venv; running the
+system `python3 -m neptune_cli.main` can pick up unrelated system Python
 packages.
 
 Create the venv **outside** the cloned source tree. A venv that lives inside
@@ -81,12 +81,12 @@ which silently destroys the running runtime mid-session. Keeping it outside the
 tree means no relative path from the workspace resolves to it.
 
 ```bash
-git clone https://github.com/NousResearch/lucifer-agent.git
-cd lucifer-agent
+git clone https://github.com/NousResearch/neptune-agent.git
+cd neptune-agent
 
 # Create venv with Python 3.11, OUTSIDE the source tree
-uv venv ~/.lucifer/venvs/lucifer-dev --python 3.11
-export VIRTUAL_ENV="$HOME/.lucifer/venvs/lucifer-dev"
+uv venv ~/.neptune/venvs/neptune-dev --python 3.11
+export VIRTUAL_ENV="$HOME/.neptune/venvs/neptune-dev"
 export PATH="$VIRTUAL_ENV/bin:$PATH"
 
 # Install with all extras (messaging, cron, CLI menus, dev tools)
@@ -99,28 +99,28 @@ npm install
 ### Configure for Development
 
 ```bash
-mkdir -p ~/.lucifer/{cron,sessions,logs,memories,skills}
-cp cli-config.yaml.example ~/.lucifer/config.yaml
-touch ~/.lucifer/.env
+mkdir -p ~/.neptune/{cron,sessions,logs,memories,skills}
+cp cli-config.yaml.example ~/.neptune/config.yaml
+touch ~/.neptune/.env
 
 # Add at minimum an LLM provider key:
-echo 'OPENROUTER_API_KEY=sk-or-v1-your-key' >> ~/.lucifer/.env
+echo 'OPENROUTER_API_KEY=sk-or-v1-your-key' >> ~/.neptune/.env
 ```
 
 ### Run
 
 ```bash
-# The standard installer already put `lucifer` on PATH.
-lucifer doctor
-lucifer chat -q "Hello"
+# The standard installer already put `neptune` on PATH.
+neptune doctor
+neptune chat -q "Hello"
 ```
 
-If you used the manual clone fallback, run `./lucifer` from the checkout or
+If you used the manual clone fallback, run `./neptune` from the checkout or
 symlink this clone's venv explicitly:
 
 ```bash
 mkdir -p ~/.local/bin
-ln -sf "$(pwd)/venv/bin/lucifer" ~/.local/bin/lucifer
+ln -sf "$(pwd)/venv/bin/neptune" ~/.local/bin/neptune
 ```
 
 ### Run Tests
@@ -135,7 +135,7 @@ scripts/run_tests.sh
 - **Comments**: Only when explaining non-obvious intent, trade-offs, or API quirks
 - **Error handling**: Catch specific exceptions. Use `logger.warning()`/`logger.error()` with `exc_info=True` for unexpected errors
 - **Cross-platform**: Never assume Unix (see below)
-- **Profile-safe paths**: Never hardcode `~/.lucifer` — use `get_lucifer_home()` from `lucifer_constants` for code paths and `display_lucifer_home()` for user-facing messages. See [AGENTS.md](https://github.com/NousResearch/lucifer-agent/blob/main/AGENTS.md#profiles-multi-instance-support) for full rules.
+- **Profile-safe paths**: Never hardcode `~/.neptune` — use `get_neptune_home()` from `neptune_constants` for code paths and `display_neptune_home()` for user-facing messages. See [AGENTS.md](https://github.com/NousResearch/neptune-agent/blob/main/AGENTS.md#profiles-multi-instance-support) for full rules.
 
 ## Cross-Platform Compatibility
 
@@ -194,7 +194,7 @@ Use `pathlib.Path` instead of string concatenation with `/`.
 
 ## Security Considerations
 
-Lucifer has terminal access. Security matters.
+Neptune has terminal access. Security matters.
 
 ### Existing Protections
 
@@ -231,7 +231,7 @@ refactor/description   # Code restructuring
 ### Before Submitting
 
 1. **Run tests**: `scripts/run_tests.sh` for CI-parity. Use direct `python -m pytest ...` only when the wrapper is unavailable or you are intentionally debugging outside the wrapper.
-2. **Test manually**: Run `lucifer` and exercise the code path you changed
+2. **Test manually**: Run `neptune` and exercise the code path you changed
 3. **Check cross-platform impact**: Consider macOS, Linux, WSL2, and native Windows. If you touch file I/O, process management, terminal handling, subprocesses, or signals, run `scripts/check-windows-footguns.py`.
 4. **Keep PRs focused**: One logical change per PR
 
@@ -271,8 +271,8 @@ fix(security): prevent shell injection in sudo password piping
 
 ## Reporting Issues
 
-- Use [GitHub Issues](https://github.com/NousResearch/lucifer-agent/issues)
-- Include: OS, Python version, Lucifer version (`lucifer version`), full error traceback
+- Use [GitHub Issues](https://github.com/NousResearch/neptune-agent/issues)
+- Include: OS, Python version, Neptune version (`neptune version`), full error traceback
 - Include steps to reproduce
 - Check existing issues before creating duplicates
 - For security vulnerabilities, please report privately
@@ -285,4 +285,4 @@ fix(security): prevent shell injection in sudo password piping
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the [MIT License](https://github.com/NousResearch/lucifer-agent/blob/main/LICENSE).
+By contributing, you agree that your contributions will be licensed under the [MIT License](https://github.com/NousResearch/neptune-agent/blob/main/LICENSE).

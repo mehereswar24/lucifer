@@ -133,7 +133,7 @@ async function fallbackRootFor(cwd: string): Promise<string | null> {
     return null
   }
 
-  const sanitize = window.luciferDesktop?.sanitizeWorkspaceCwd
+  const sanitize = window.neptuneDesktop?.sanitizeWorkspaceCwd
 
   if (!sanitize) {
     return null

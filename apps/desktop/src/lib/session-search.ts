@@ -1,5 +1,5 @@
 import { normalize } from '@/lib/text'
-import type { SessionInfo } from '@/types/lucifer'
+import type { SessionInfo } from '@/types/neptune'
 
 import { sessionTitle } from './chat-runtime'
 import { sessionSourceSearchTerms } from './session-source'

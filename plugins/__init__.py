@@ -1,1 +1,1 @@
-# Lucifer plugins package
+# Neptune plugins package

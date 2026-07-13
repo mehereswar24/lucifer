@@ -10,13 +10,13 @@ Cloud memory API with hybrid search (Vector + BM25 + Reranking) and 7 memory typ
 ## Setup
 
 ```bash
-lucifer memory setup    # select "retaindb"
+neptune memory setup    # select "retaindb"
 ```
 
 Or manually:
 ```bash
-lucifer config set memory.provider retaindb
-echo "RETAINDB_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider retaindb
+echo "RETAINDB_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 ## Config

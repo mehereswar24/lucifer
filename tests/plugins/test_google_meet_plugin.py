@@ -25,10 +25,10 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate_home(tmp_path, monkeypatch):
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-    yield lucifer_home
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+    yield neptune_home
 
 
 # ---------------------------------------------------------------------------
@@ -173,9 +173,9 @@ def test_start_spawns_subprocess_and_writes_active_pointer(tmp_path):
     assert res["ok"] is True
     assert res["meeting_id"] == "abc-defg-hij"
     assert res["pid"] == 99999
-    assert captured_env["LUCIFER_MEET_URL"] == "https://meet.google.com/abc-defg-hij"
-    assert captured_env["LUCIFER_MEET_GUEST_NAME"] == "Test Bot"
-    assert captured_env["LUCIFER_MEET_DURATION"] == "15m"
+    assert captured_env["NEPTUNE_MEET_URL"] == "https://meet.google.com/abc-defg-hij"
+    assert captured_env["NEPTUNE_MEET_GUEST_NAME"] == "Test Bot"
+    assert captured_env["NEPTUNE_MEET_DURATION"] == "15m"
     # python -m plugins.google_meet.meet_bot
     assert any("plugins.google_meet.meet_bot" in a for a in captured_argv)
 
@@ -189,7 +189,7 @@ def test_start_spawns_subprocess_and_writes_active_pointer(tmp_path):
 def test_transcript_reads_last_n_lines(tmp_path):
     from plugins.google_meet import process_manager as pm
 
-    meeting_dir = Path(os.environ["LUCIFER_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
+    meeting_dir = Path(os.environ["NEPTUNE_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
     meeting_dir.mkdir(parents=True)
     (meeting_dir / "transcript.txt").write_text(
         "[10:00:00] Alice: one\n"
@@ -385,7 +385,7 @@ def test_enqueue_say_no_active_meeting():
 def test_enqueue_say_rejects_transcribe_mode(tmp_path):
     from plugins.google_meet import process_manager as pm
 
-    out_dir = Path(os.environ["LUCIFER_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
+    out_dir = Path(os.environ["NEPTUNE_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
     out_dir.mkdir(parents=True)
     pm._write_active({
         "pid": 0, "meeting_id": "abc-defg-hij",
@@ -400,7 +400,7 @@ def test_enqueue_say_rejects_transcribe_mode(tmp_path):
 def test_enqueue_say_writes_jsonl_in_realtime_mode():
     from plugins.google_meet import process_manager as pm
 
-    out_dir = Path(os.environ["LUCIFER_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
+    out_dir = Path(os.environ["NEPTUNE_HOME"]) / "workspace" / "meetings" / "abc-defg-hij"
     out_dir.mkdir(parents=True)
     pm._write_active({
         "pid": 0, "meeting_id": "abc-defg-hij",
@@ -456,11 +456,11 @@ def test_start_realtime_env_vars_threaded_through():
             realtime_instructions="Be brief.",
             realtime_api_key="sk-test",
         )
-    assert captured_env["LUCIFER_MEET_MODE"] == "realtime"
-    assert captured_env["LUCIFER_MEET_REALTIME_MODEL"] == "gpt-realtime"
-    assert captured_env["LUCIFER_MEET_REALTIME_VOICE"] == "alloy"
-    assert captured_env["LUCIFER_MEET_REALTIME_INSTRUCTIONS"] == "Be brief."
-    assert captured_env["LUCIFER_MEET_REALTIME_KEY"] == "sk-test"
+    assert captured_env["NEPTUNE_MEET_MODE"] == "realtime"
+    assert captured_env["NEPTUNE_MEET_REALTIME_MODEL"] == "gpt-realtime"
+    assert captured_env["NEPTUNE_MEET_REALTIME_VOICE"] == "alloy"
+    assert captured_env["NEPTUNE_MEET_REALTIME_INSTRUCTIONS"] == "Be brief."
+    assert captured_env["NEPTUNE_MEET_REALTIME_KEY"] == "sk-test"
 
 
 def test_meet_join_accepts_realtime_mode():
@@ -571,11 +571,11 @@ def test_meet_join_auto_node_ambiguous_returns_error():
 
 
 def test_cli_register_includes_node_subcommand():
-    """`lucifer meet` argparse tree includes the node subtree."""
+    """`neptune meet` argparse tree includes the node subtree."""
     import argparse
     from plugins.google_meet.cli import register_cli
 
-    parser = argparse.ArgumentParser(prog="lucifer meet")
+    parser = argparse.ArgumentParser(prog="neptune meet")
     register_cli(parser)
 
     # Parse a known-good node invocation to prove the subtree is wired.
@@ -588,7 +588,7 @@ def test_cli_join_accepts_mode_and_node_flags():
     import argparse
     from plugins.google_meet.cli import register_cli
 
-    parser = argparse.ArgumentParser(prog="lucifer meet")
+    parser = argparse.ArgumentParser(prog="neptune meet")
     register_cli(parser)
 
     ns = parser.parse_args([
@@ -603,7 +603,7 @@ def test_cli_say_subcommand_exists():
     import argparse
     from plugins.google_meet.cli import register_cli
 
-    parser = argparse.ArgumentParser(prog="lucifer meet")
+    parser = argparse.ArgumentParser(prog="neptune meet")
     register_cli(parser)
 
     ns = parser.parse_args(["say", "hello team", "--node", "my-mac"])
@@ -650,11 +650,11 @@ def test_looks_like_human_speaker():
     from plugins.google_meet.meet_bot import _looks_like_human_speaker
 
     # Blank, "unknown", "you", and the bot's own name → not human (no barge-in)
-    for s in ("", "   ", "Unknown", "unknown", "You", "you", "Lucifer", "lucifer agent"):
-        assert not _looks_like_human_speaker(s, "Lucifer"), f"{s!r} should NOT be human"
+    for s in ("", "   ", "Unknown", "unknown", "You", "you", "Neptune", "neptune agent"):
+        assert not _looks_like_human_speaker(s, "Neptune"), f"{s!r} should NOT be human"
     # Real names → human (barge-in)
     for s in ("Alice", "Bob Lee", "@teknium"):
-        assert _looks_like_human_speaker(s, "Lucifer"), f"{s!r} SHOULD be human"
+        assert _looks_like_human_speaker(s, "Neptune"), f"{s!r} SHOULD be human"
 
 
 def test_detect_admission_returns_false_on_error():
@@ -722,14 +722,14 @@ def test_realtime_session_counters_initialized():
 
 
 # ---------------------------------------------------------------------------
-# lucifer meet install CLI
+# neptune meet install CLI
 # ---------------------------------------------------------------------------
 
 def test_cli_install_subcommand_is_registered():
     import argparse
     from plugins.google_meet.cli import register_cli
 
-    parser = argparse.ArgumentParser(prog="lucifer meet")
+    parser = argparse.ArgumentParser(prog="neptune meet")
     register_cli(parser)
 
     ns = parser.parse_args(["install"])
@@ -742,7 +742,7 @@ def test_cli_install_flags_parse():
     import argparse
     from plugins.google_meet.cli import register_cli
 
-    parser = argparse.ArgumentParser(prog="lucifer meet")
+    parser = argparse.ArgumentParser(prog="neptune meet")
     register_cli(parser)
 
     ns = parser.parse_args(["install", "--realtime", "--yes"])

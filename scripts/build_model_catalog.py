@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the Lucifer Model Catalog — a centralized JSON manifest of curated models.
+"""Build the Neptune Model Catalog — a centralized JSON manifest of curated models.
 
 This script reads the in-repo hardcoded curated lists (``OPENROUTER_MODELS``,
-``_PROVIDER_MODELS["nous"]``) and writes them to a JSON manifest that the
-Lucifer CLI fetches at runtime. Publishing the catalog through the docs site
-lets maintainers update model lists without shipping a Lucifer release.
+``_PROVIDER_MODELS["neptune"]``) and writes them to a JSON manifest that the
+Neptune CLI fetches at runtime. Publishing the catalog through the docs site
+lets maintainers update model lists without shipping a Neptune release.
 
 The runtime fetcher falls back to the same in-repo hardcoded lists if the
 manifest is unreachable, so this script is a convenience for keeping the
@@ -17,7 +17,7 @@ Usage::
 Output: ``website/static/api/model-catalog.json``
 
 Live URL (after ``deploy-site.yml`` runs on merge to main):
-``https://lucifer-agent.nousresearch.com/docs/api/model-catalog.json``
+``https://neptune-agent.nousresearch.com/docs/api/model-catalog.json``
 """
 
 from __future__ import annotations
@@ -30,10 +30,10 @@ from datetime import datetime, timezone
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
-# Ensure LUCIFER_HOME is set for imports that touch it at module level.
-os.environ.setdefault("LUCIFER_HOME", os.path.join(os.path.expanduser("~"), ".lucifer"))
+# Ensure NEPTUNE_HOME is set for imports that touch it at module level.
+os.environ.setdefault("NEPTUNE_HOME", os.path.join(os.path.expanduser("~"), ".neptune"))
 
-from lucifer_cli.models import OPENROUTER_MODELS, _PROVIDER_MODELS  # noqa: E402
+from neptune_cli.models import OPENROUTER_MODELS, _PROVIDER_MODELS  # noqa: E402
 
 OUTPUT_PATH = os.path.join(REPO_ROOT, "website", "static", "api", "model-catalog.json")
 CATALOG_VERSION = 1
@@ -44,8 +44,8 @@ def build_catalog() -> dict:
         "version": CATALOG_VERSION,
         "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "metadata": {
-            "source": "lucifer-agent repo",
-            "docs": "https://lucifer-agent.nousresearch.com/docs/reference/model-catalog",
+            "source": "neptune-agent repo",
+            "docs": "https://neptune-agent.nousresearch.com/docs/reference/model-catalog",
         },
         "providers": {
             "openrouter": {
@@ -61,9 +61,9 @@ def build_catalog() -> dict:
                     for mid, desc in OPENROUTER_MODELS
                 ],
             },
-            "nous": {
+            "neptune": {
                 "metadata": {
-                    "display_name": "Nous Portal",
+                    "display_name": "Neptune Portal",
                     "note": (
                         "Free-tier gating is determined live via Portal pricing "
                         "(partition_nous_models_by_tier), not this manifest."
@@ -71,7 +71,7 @@ def build_catalog() -> dict:
                 },
                 "models": [
                     {"id": mid}
-                    for mid in _PROVIDER_MODELS.get("nous", [])
+                    for mid in _PROVIDER_MODELS.get("neptune", [])
                 ],
             },
         },

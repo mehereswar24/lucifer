@@ -1,12 +1,12 @@
 import { useStore } from '@nanostores/react'
 
 import { ModelVisibilityDialog } from '@/components/model-visibility-dialog'
-import type { LuciferGateway } from '@/lucifer'
+import type { NeptuneGateway } from '@/neptune'
 import { $modelVisibilityOpen, setModelVisibilityOpen } from '@/store/model-visibility'
 import { $activeSessionId, $gatewayState } from '@/store/session'
 
 interface ModelVisibilityOverlayProps {
-  gateway?: LuciferGateway
+  gateway?: NeptuneGateway
   onOpenProviders: () => void
 }
 

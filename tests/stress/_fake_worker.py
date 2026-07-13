@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fake worker process that exercises the real subprocess contract.
 
-Reads LUCIFER_KANBAN_TASK from env, heartbeats periodically, does short
+Reads NEPTUNE_KANBAN_TASK from env, heartbeats periodically, does short
 work, completes via the CLI. Designed to be spawned by the dispatcher
-exactly the way `lucifer chat -q` would be, minus the LLM cost.
+exactly the way `neptune chat -q` would be, minus the LLM cost.
 """
 
 import json
@@ -13,12 +13,12 @@ import time
 
 
 def main():
-    tid = os.environ["LUCIFER_KANBAN_TASK"]
-    workspace = os.environ.get("LUCIFER_KANBAN_WORKSPACE", "")
+    tid = os.environ["NEPTUNE_KANBAN_TASK"]
+    workspace = os.environ.get("NEPTUNE_KANBAN_WORKSPACE", "")
 
     # Announce via CLI (goes through real argparse + init_db + etc)
     subprocess.run(
-        ["lucifer", "kanban", "heartbeat", tid, "--note", "started"],
+        ["neptune", "kanban", "heartbeat", tid, "--note", "started"],
         check=True, capture_output=True,
     )
 
@@ -26,14 +26,14 @@ def main():
     for i in range(3):
         time.sleep(0.3)
         subprocess.run(
-            ["lucifer", "kanban", "heartbeat", tid, "--note", f"progress {i+1}/3"],
+            ["neptune", "kanban", "heartbeat", tid, "--note", f"progress {i+1}/3"],
             check=True, capture_output=True,
         )
 
     # Complete with structured handoff
     subprocess.run(
         [
-            "lucifer", "kanban", "complete", tid,
+            "neptune", "kanban", "complete", tid,
             "--summary", f"real-subprocess worker finished {tid}",
             "--metadata", json.dumps({
                 "workspace": workspace,

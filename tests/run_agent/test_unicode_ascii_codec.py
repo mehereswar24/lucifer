@@ -223,13 +223,13 @@ class TestSanitizeStructureNonAscii:
     def test_sanitizes_nested_dict_structure(self):
         payload = {
             "default_headers": {
-                "X-Title": "Lucifer │ Agent",
-                "User-Agent": "Lucifer/1.0 🤖",
+                "X-Title": "Neptune │ Agent",
+                "User-Agent": "Neptune/1.0 🤖",
             }
         }
         assert _sanitize_structure_non_ascii(payload) is True
-        assert payload["default_headers"]["X-Title"] == "Lucifer  Agent"
-        assert payload["default_headers"]["User-Agent"] == "Lucifer/1.0 "
+        assert payload["default_headers"]["X-Title"] == "Neptune  Agent"
+        assert payload["default_headers"]["User-Agent"] == "Neptune/1.0 "
 
 
 class TestApiKeyClientSync:

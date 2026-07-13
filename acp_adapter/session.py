@@ -1,6 +1,6 @@
-"""ACP session manager — maps ACP sessions to Lucifer AIAgent instances.
+"""ACP session manager — maps ACP sessions to Neptune AIAgent instances.
 
-Sessions are persisted to the shared SessionDB (``~/.lucifer/state.db``) so they
+Sessions are persisted to the shared SessionDB (``~/.neptune/state.db``) so they
 survive process restarts and appear in ``session_search``.  When the editor
 reconnects after idle/restart, the ``load_session`` / ``resume_session`` calls
 find the persisted session in the database and restore the full conversation
@@ -8,7 +8,7 @@ history.
 """
 from __future__ import annotations
 
-from lucifer_constants import get_lucifer_home
+from neptune_constants import get_neptune_home
 
 import copy
 import json
@@ -37,15 +37,15 @@ def _win_path_to_wsl(path: str) -> str | None:
 
 
 def _translate_acp_cwd(cwd: str) -> str:
-    """Translate Windows ACP cwd values when Lucifer itself is running in WSL.
+    """Translate Windows ACP cwd values when Neptune itself is running in WSL.
 
-    Windows ACP clients can launch ``lucifer acp`` inside WSL while still sending
+    Windows ACP clients can launch ``neptune acp`` inside WSL while still sending
     editor workspaces as Windows drive paths such as ``E:\\Projects``. Store
     and execute against the WSL mount path so agents, tools, and persisted ACP
     sessions all agree on the usable workspace. Native Linux/macOS keeps the
     original cwd unchanged.
     """
-    from lucifer_constants import is_wsl
+    from neptune_constants import is_wsl
 
     if not is_wsl():
         return cwd
@@ -123,7 +123,7 @@ def _acp_stderr_print(*args, **kwargs) -> None:
 def _register_task_cwd(task_id: str, cwd: str) -> None:
     """Bind a task/session id to the editor's working directory for tools.
 
-    Zed can launch Lucifer from a Windows workspace while the ACP process runs
+    Zed can launch Neptune from a Windows workspace while the ACP process runs
     inside WSL. In that case ACP sends cwd as e.g. ``E:\\Projects\\POTI``;
     local tools need the WSL mount equivalent or subprocess creation fails
     before the command can run.
@@ -143,7 +143,7 @@ def _expand_acp_enabled_toolsets(
 ) -> List[str]:
     """Return ACP toolsets plus explicit MCP server toolsets for this session."""
     expanded: List[str] = []
-    for name in list(toolsets or ["lucifer-acp"]):
+    for name in list(toolsets or ["neptune-acp"]):
         if name and name not in expanded:
             expanded.append(name)
 
@@ -168,7 +168,7 @@ def _clear_task_cwd(task_id: str) -> None:
 
 @dataclass
 class SessionState:
-    """Tracks per-session state for an ACP-managed Lucifer agent."""
+    """Tracks per-session state for an ACP-managed Neptune agent."""
 
     session_id: str
     agent: Any  # AIAgent instance
@@ -184,7 +184,7 @@ class SessionState:
 
 
 class SessionManager:
-    """Thread-safe manager for ACP sessions backed by Lucifer AIAgent instances.
+    """Thread-safe manager for ACP sessions backed by Neptune AIAgent instances.
 
     Sessions are held in-memory for fast access **and** persisted to the
     shared SessionDB so they survive process restarts and are searchable
@@ -196,9 +196,9 @@ class SessionManager:
         Args:
             agent_factory: Optional callable that creates an AIAgent-like object.
                            Used by tests. When omitted, a real AIAgent is created
-                           using the current Lucifer runtime provider configuration.
+                           using the current Neptune runtime provider configuration.
             db:            Optional SessionDB instance. When omitted, the default
-                           SessionDB (``~/.lucifer/state.db``) is lazily created.
+                           SessionDB (``~/.neptune/state.db``) is lazily created.
         """
         self._sessions: Dict[str, SessionState] = {}
         self._lock = Lock()
@@ -404,17 +404,17 @@ class SessionManager:
         Returns ``None`` if the DB is unavailable (e.g. import error in a
         minimal test environment).
 
-        Note: we resolve ``LUCIFER_HOME`` dynamically rather than relying on
+        Note: we resolve ``NEPTUNE_HOME`` dynamically rather than relying on
         the module-level ``DEFAULT_DB_PATH`` constant, because that constant
         is evaluated at import time and won't reflect env-var changes made
-        later (e.g. by the test fixture ``_isolate_lucifer_home``).
+        later (e.g. by the test fixture ``_isolate_neptune_home``).
         """
         if self._db_instance is not None:
             return self._db_instance
         try:
-            from lucifer_state import SessionDB
-            lucifer_home = get_lucifer_home()
-            self._db_instance = SessionDB(db_path=lucifer_home / "state.db")
+            from neptune_state import SessionDB
+            neptune_home = get_neptune_home()
+            self._db_instance = SessionDB(db_path=neptune_home / "state.db")
             return self._db_instance
         except Exception:
             logger.debug("SessionDB unavailable for ACP persistence", exc_info=True)
@@ -606,8 +606,8 @@ class SessionManager:
             return self._agent_factory()
 
         from run_agent import AIAgent
-        from lucifer_cli.config import load_config
-        from lucifer_cli.runtime_provider import resolve_runtime_provider
+        from neptune_cli.config import load_config
+        from neptune_cli.runtime_provider import resolve_runtime_provider
 
         config = load_config()
         model_cfg = config.get("model")
@@ -628,7 +628,7 @@ class SessionManager:
         kwargs = {
             "platform": "acp",
             "enabled_toolsets": _expand_acp_enabled_toolsets(
-                ["lucifer-acp"],
+                ["neptune-acp"],
                 mcp_server_names=configured_mcp_servers,
             ),
             "quiet_mode": True,
@@ -656,7 +656,7 @@ class SessionManager:
         agent = AIAgent(**kwargs)
         # Codex app-server sessions are spawned lazily on the first turn. Stamp
         # the ACP workspace onto the agent so the Codex runtime starts from the
-        # editor/session cwd instead of the Lucifer daemon's process cwd.
+        # editor/session cwd instead of the Neptune daemon's process cwd.
         agent.session_cwd = cwd
         # ACP stdio transport requires stdout to remain protocol-only JSON-RPC.
         # Route any incidental human-readable agent output to stderr instead.

@@ -6,8 +6,8 @@ vi.mock('../lib/memory.js', () => ({
   performHeapDump: vi.fn(async () => null)
 }))
 
-// @lucifer/ink is dynamically imported only on the dump path; stub the eviction.
-vi.mock('@lucifer/ink', () => ({ evictInkCaches: vi.fn() }))
+// @neptune/ink is dynamically imported only on the dump path; stub the eviction.
+vi.mock('@neptune/ink', () => ({ evictInkCaches: vi.fn() }))
 
 import { startMemoryMonitor } from '../lib/memoryMonitor.js'
 

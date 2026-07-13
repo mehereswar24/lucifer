@@ -28,7 +28,7 @@ Optional hooks (override to opt in):
   on_pre_compress(messages) -> str       — extract before context compression
   on_memory_write(action, target, content, metadata=None) — mirror built-in memory writes
   on_delegation(task, result, **kwargs)  — parent-side observation of subagent work
-  backup_paths() -> list[str]            — extra on-disk paths to include in `lucifer backup`
+  backup_paths() -> list[str]            — extra on-disk paths to include in `neptune backup`
 """
 
 from __future__ import annotations
@@ -66,8 +66,8 @@ class MemoryProvider(ABC):
         establish connections, start background threads, etc.
 
         kwargs always include:
-          - lucifer_home (str): The active LUCIFER_HOME directory path. Use this
-            for profile-scoped storage instead of hardcoding ``~/.lucifer``.
+          - neptune_home (str): The active NEPTUNE_HOME directory path. Use this
+            for profile-scoped storage instead of hardcoding ``~/.neptune``.
           - platform (str): "cli", "telegram", "discord", "cron", etc.
 
         kwargs may also include:
@@ -76,7 +76,7 @@ class MemoryProvider(ABC):
             prompts would corrupt user representations).
           - agent_identity (str): Profile name (e.g. "coder"). Use for
             per-profile provider identity scoping.
-          - agent_workspace (str): Shared workspace name (e.g. "lucifer").
+          - agent_workspace (str): Shared workspace name (e.g. "neptune").
           - parent_session_id (str): For subagents, the parent's session_id.
           - user_id (str): Platform user identifier (gateway sessions).
           - user_id_alt (str): Optional alternate stable platform user identifier.
@@ -245,7 +245,7 @@ class MemoryProvider(ABC):
     def get_config_schema(self) -> List[Dict[str, Any]]:
         """Return config fields this provider needs for setup.
 
-        Used by 'lucifer memory setup' to walk the user through configuration.
+        Used by 'neptune memory setup' to walk the user through configuration.
         Each field is a dict with:
           key:         config key name (e.g. 'api_key', 'mode')
           description: human-readable description
@@ -260,12 +260,12 @@ class MemoryProvider(ABC):
         """
         return []
 
-    def save_config(self, values: Dict[str, Any], lucifer_home: str) -> None:
+    def save_config(self, values: Dict[str, Any], neptune_home: str) -> None:
         """Write non-secret config to the provider's native location.
 
-        Called by 'lucifer memory setup' after collecting user inputs.
+        Called by 'neptune memory setup' after collecting user inputs.
         ``values`` contains only non-secret fields (secrets go to .env).
-        ``lucifer_home`` is the active LUCIFER_HOME directory path.
+        ``neptune_home`` is the active NEPTUNE_HOME directory path.
 
         Providers with native config files (JSON, YAML) should override
         this to write to their expected location. Providers that use only
@@ -297,16 +297,16 @@ class MemoryProvider(ABC):
         """
 
     def backup_paths(self) -> List[str]:
-        """Return extra on-disk paths this provider stores OUTSIDE LUCIFER_HOME.
+        """Return extra on-disk paths this provider stores OUTSIDE NEPTUNE_HOME.
 
-        ``lucifer backup`` only walks LUCIFER_HOME, so any provider state kept
+        ``neptune backup`` only walks NEPTUNE_HOME, so any provider state kept
         under ``~/.honcho``, ``~/.hindsight``, ``~/.openviking``, etc. is lost
         across a backup/import cycle unless it's declared here.
 
         Return a list of absolute path strings (files or directories). The
         backup command resolves each, captures the ones that exist and live
         under the user's home directory into a reserved ``_external/`` subtree
-        of the archive, and ``lucifer import`` restores them to their original
+        of the archive, and ``neptune import`` restores them to their original
         locations. Paths outside the home directory are skipped for safety.
 
         MUST be callable without ``initialize()`` and without network — resolve

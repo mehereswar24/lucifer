@@ -3,7 +3,7 @@ import { useRef } from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
 import { DisclosureCaret } from '@/components/ui/disclosure-caret'
-import type { SessionInfo } from '@/lucifer'
+import type { SessionInfo } from '@/neptune'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 

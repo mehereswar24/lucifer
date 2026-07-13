@@ -18,7 +18,7 @@ _UNSET = object()
 
 
 def _make_cli(tool_progress="all", verbose=_UNSET):
-    """Create a LuciferCLI instance with minimal mocking."""
+    """Create a NeptuneCLI instance with minimal mocking."""
     global _cli_mod
     _clean_config = {
         "model": {
@@ -30,7 +30,7 @@ def _make_cli(tool_progress="all", verbose=_UNSET):
         "agent": {},
         "terminal": {"env_type": "local"},
     }
-    clean_env = {"LLM_MODEL": "", "LUCIFER_MAX_ITERATIONS": ""}
+    clean_env = {"LLM_MODEL": "", "NEPTUNE_MAX_ITERATIONS": ""}
     prompt_toolkit_stubs = {
         "prompt_toolkit": MagicMock(),
         "prompt_toolkit.history": MagicMock(),
@@ -56,8 +56,8 @@ def _make_cli(tool_progress="all", verbose=_UNSET):
         with patch.object(mod, "get_tool_definitions", return_value=[]), \
              patch.dict(mod.__dict__, {"CLI_CONFIG": _clean_config}):
             if verbose is _UNSET:
-                return mod.LuciferCLI()
-            return mod.LuciferCLI(verbose=verbose)
+                return mod.NeptuneCLI()
+            return mod.NeptuneCLI(verbose=verbose)
 
 
 class TestToolProgressScrollback:

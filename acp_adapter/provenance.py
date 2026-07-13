@@ -1,12 +1,12 @@
 """Derive ACP session-provenance metadata from the existing compression chain.
 
-This is an additive Lucifer extension surfaced under ACP ``_meta.lucifer`` so
+This is an additive Neptune extension surfaced under ACP ``_meta.neptune`` so
 existing ACP clients ignore it. It carries no new persisted state: everything
 is derived on demand from the ``sessions`` table (``parent_session_id`` /
 ``end_reason``), which already models compression-continuation chains.
 
 The ACP/editor ``session_id`` stays the stable public handle. When context
-compression rotates the internal Lucifer head, ``build_session_provenance`` lets
+compression rotates the internal Neptune head, ``build_session_provenance`` lets
 a client see the previous/current internal ids and the lineage root without
 parsing status text, guessing from token drops, or reading ``state.db``.
 """
@@ -22,26 +22,26 @@ _MAX_WALK = 100
 def build_session_provenance(
     db: Any,
     acp_session_id: str,
-    current_lucifer_session_id: str,
+    current_neptune_session_id: str,
     *,
-    previous_lucifer_session_id: Optional[str] = None,
+    previous_neptune_session_id: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Build ``_meta.lucifer.sessionProvenance`` for an ACP session.
+    """Build ``_meta.neptune.sessionProvenance`` for an ACP session.
 
     Args:
         db: A ``SessionDB`` (must expose ``get_session``).
         acp_session_id: The stable ACP/editor-facing session handle.
-        current_lucifer_session_id: The live internal Lucifer DB session id
+        current_neptune_session_id: The live internal Neptune DB session id
             (``state.agent.session_id``).
-        previous_lucifer_session_id: The internal id from before the most recent
+        previous_neptune_session_id: The internal id from before the most recent
             turn, when known. Supplied by ``prompt()`` to flag a rotation.
 
     Returns:
-        A dict suitable for ``{"lucifer": {"sessionProvenance": <dict>}}`` under
+        A dict suitable for ``{"neptune": {"sessionProvenance": <dict>}}`` under
         ACP ``_meta``, or ``None`` if the session can't be read.
     """
     try:
-        row = db.get_session(current_lucifer_session_id)
+        row = db.get_session(current_neptune_session_id)
     except Exception:
         return None
     if not row:
@@ -54,10 +54,10 @@ def build_session_provenance(
     # compression-split parents (parent.end_reason == 'compression') count
     # toward depth — delegate/branch children share the parent_session_id
     # column but are not compaction boundaries.
-    root_id = current_lucifer_session_id
+    root_id = current_neptune_session_id
     compression_depth = 0
     cursor_parent = parent_id
-    seen = {current_lucifer_session_id}
+    seen = {current_neptune_session_id}
     for _ in range(_MAX_WALK):
         if not cursor_parent or cursor_parent in seen:
             break
@@ -85,20 +85,20 @@ def build_session_provenance(
             is_continuation = True
 
     rotated = bool(
-        previous_lucifer_session_id
-        and previous_lucifer_session_id != current_lucifer_session_id
+        previous_neptune_session_id
+        and previous_neptune_session_id != current_neptune_session_id
     )
 
     provenance: Dict[str, Any] = {
         "acpSessionId": acp_session_id,
-        "currentLuciferSessionId": current_lucifer_session_id,
-        "rootLuciferSessionId": root_id,
-        "parentLuciferSessionId": parent_id,
+        "currentNeptuneSessionId": current_neptune_session_id,
+        "rootNeptuneSessionId": root_id,
+        "parentNeptuneSessionId": parent_id,
         "sessionKind": "continuation" if is_continuation else "root",
         "compressionDepth": compression_depth,
     }
-    if previous_lucifer_session_id:
-        provenance["previousLuciferSessionId"] = previous_lucifer_session_id
+    if previous_neptune_session_id:
+        provenance["previousNeptuneSessionId"] = previous_neptune_session_id
     if rotated:
         # The head moved during the last turn. The only mechanism that rotates
         # the internal id mid-turn is compression-driven session splitting.
@@ -111,17 +111,17 @@ def build_session_provenance(
 def session_provenance_meta(
     db: Any,
     acp_session_id: str,
-    current_lucifer_session_id: str,
+    current_neptune_session_id: str,
     *,
-    previous_lucifer_session_id: Optional[str] = None,
+    previous_neptune_session_id: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Return a ready ``_meta`` payload: ``{"lucifer": {"sessionProvenance": ...}}``."""
+    """Return a ready ``_meta`` payload: ``{"neptune": {"sessionProvenance": ...}}``."""
     prov = build_session_provenance(
         db,
         acp_session_id,
-        current_lucifer_session_id,
-        previous_lucifer_session_id=previous_lucifer_session_id,
+        current_neptune_session_id,
+        previous_neptune_session_id=previous_neptune_session_id,
     )
     if prov is None:
         return None
-    return {"lucifer": {"sessionProvenance": prov}}
+    return {"neptune": {"sessionProvenance": prov}}

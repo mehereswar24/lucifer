@@ -164,7 +164,7 @@ class TestScanSkillCommands:
         from agent.skill_commands import get_skill_commands
 
         def _disabled_skills():
-            platform = os.getenv("LUCIFER_PLATFORM")
+            platform = os.getenv("NEPTUNE_PLATFORM")
             if platform == "telegram":
                 return {"telegram-only"}
             if platform == "discord":
@@ -181,14 +181,14 @@ class TestScanSkillCommands:
             _make_skill(tmp_path, "telegram-only")
             _make_skill(tmp_path, "discord-only")
 
-            with patch.dict(os.environ, {"LUCIFER_PLATFORM": "telegram"}):
+            with patch.dict(os.environ, {"NEPTUNE_PLATFORM": "telegram"}):
                 telegram_commands = dict(get_skill_commands())
 
             assert "/shared" in telegram_commands
             assert "/discord-only" in telegram_commands
             assert "/telegram-only" not in telegram_commands
 
-            with patch.dict(os.environ, {"LUCIFER_PLATFORM": "discord"}):
+            with patch.dict(os.environ, {"NEPTUNE_PLATFORM": "discord"}):
                 discord_commands = dict(get_skill_commands())
 
             assert "/shared" in discord_commands
@@ -197,19 +197,19 @@ class TestScanSkillCommands:
 
             # Switching back to telegram must also rescan — not re-serve
             # the discord view that was just cached.
-            with patch.dict(os.environ, {"LUCIFER_PLATFORM": "telegram"}):
+            with patch.dict(os.environ, {"NEPTUNE_PLATFORM": "telegram"}):
                 telegram_again = dict(get_skill_commands())
 
             assert "/telegram-only" not in telegram_again
             assert "/discord-only" in telegram_again
 
     def test_get_skill_commands_rescans_when_session_platform_changes(self, tmp_path):
-        """``LUCIFER_SESSION_PLATFORM`` from the gateway session context must
-        also trigger a rescan, not just ``LUCIFER_PLATFORM`` (#14536).
+        """``NEPTUNE_SESSION_PLATFORM`` from the gateway session context must
+        also trigger a rescan, not just ``NEPTUNE_PLATFORM`` (#14536).
 
         Exercises the real ContextVar path: the gateway sets the active
         adapter via ``set_session_vars(platform=...)`` and the resolver
-        reads it via ``get_session_env``. Setting ``LUCIFER_SESSION_PLATFORM``
+        reads it via ``get_session_env``. Setting ``NEPTUNE_SESSION_PLATFORM``
         in ``os.environ`` would only test ``get_session_env``'s legacy
         env-var fallback — a regression that swapped ``get_session_env``
         for plain ``os.getenv`` would still pass while breaking concurrent
@@ -226,8 +226,8 @@ class TestScanSkillCommands:
 
         def _disabled_skills():
             platform = (
-                os.getenv("LUCIFER_PLATFORM")
-                or get_session_env("LUCIFER_SESSION_PLATFORM")
+                os.getenv("NEPTUNE_PLATFORM")
+                or get_session_env("NEPTUNE_SESSION_PLATFORM")
             )
             if platform == "telegram":
                 return {"telegram-only"}
@@ -281,7 +281,7 @@ class TestScanSkillCommands:
         from agent.skill_commands import get_skill_commands
 
         def _disabled_skills():
-            if os.getenv("LUCIFER_PLATFORM") == "telegram":
+            if os.getenv("NEPTUNE_PLATFORM") == "telegram":
                 return {"telegram-only"}
             return set()
 
@@ -294,12 +294,12 @@ class TestScanSkillCommands:
             _make_skill(tmp_path, "shared")
             _make_skill(tmp_path, "telegram-only")
 
-            monkeypatch.setenv("LUCIFER_PLATFORM", "telegram")
+            monkeypatch.setenv("NEPTUNE_PLATFORM", "telegram")
             telegram_commands = dict(get_skill_commands())
             assert "/telegram-only" not in telegram_commands
 
             # Drop back to no platform scope — bare CLI / cron / RL rollouts.
-            monkeypatch.delenv("LUCIFER_PLATFORM", raising=False)
+            monkeypatch.delenv("NEPTUNE_PLATFORM", raising=False)
             bare_commands = dict(get_skill_commands())
 
             assert "/telegram-only" in bare_commands
@@ -319,7 +319,7 @@ class TestScanSkillCommands:
             patch("tools.skills_tool.SKILLS_DIR", tmp_path),
             patch.object(sc_mod, "_skill_commands", {}),
             patch.object(sc_mod, "_skill_commands_platform", None),
-            patch.dict(os.environ, {"LUCIFER_PLATFORM": "telegram"}),
+            patch.dict(os.environ, {"NEPTUNE_PLATFORM": "telegram"}),
         ):
             _make_skill(tmp_path, "shared")
             # Prime the cache.
@@ -650,7 +650,7 @@ class TestSkillDirectoryHeader:
 
 
 class TestTemplateVarSubstitution:
-    """``${LUCIFER_SKILL_DIR}`` and ``${LUCIFER_SESSION_ID}`` in SKILL.md body
+    """``${NEPTUNE_SKILL_DIR}`` and ``${NEPTUNE_SESSION_ID}`` in SKILL.md body
     are replaced before the agent sees the content."""
 
     def test_substitutes_skill_dir(self, tmp_path):
@@ -658,7 +658,7 @@ class TestTemplateVarSubstitution:
             skill_dir = _make_skill(
                 tmp_path,
                 "templated",
-                body="Run: node ${LUCIFER_SKILL_DIR}/scripts/foo.js",
+                body="Run: node ${NEPTUNE_SKILL_DIR}/scripts/foo.js",
             )
             scan_skill_commands()
             msg = build_skill_invocation_message("/templated")
@@ -666,14 +666,14 @@ class TestTemplateVarSubstitution:
         assert msg is not None
         assert f"node {skill_dir}/scripts/foo.js" in msg
         # The literal template token must not leak through.
-        assert "${LUCIFER_SKILL_DIR}" not in msg.split("[Skill directory:")[0]
+        assert "${NEPTUNE_SKILL_DIR}" not in msg.split("[Skill directory:")[0]
 
     def test_substitutes_session_id_when_available(self, tmp_path):
         with patch("tools.skills_tool.SKILLS_DIR", tmp_path):
             _make_skill(
                 tmp_path,
                 "sess-templated",
-                body="Session: ${LUCIFER_SESSION_ID}",
+                body="Session: ${NEPTUNE_SESSION_ID}",
             )
             scan_skill_commands()
             msg = build_skill_invocation_message(
@@ -688,14 +688,14 @@ class TestTemplateVarSubstitution:
             _make_skill(
                 tmp_path,
                 "sess-missing",
-                body="Session: ${LUCIFER_SESSION_ID}",
+                body="Session: ${NEPTUNE_SESSION_ID}",
             )
             scan_skill_commands()
             msg = build_skill_invocation_message("/sess-missing", task_id=None)
 
         assert msg is not None
         # No session — token left intact so the author can spot it.
-        assert "Session: ${LUCIFER_SESSION_ID}" in msg
+        assert "Session: ${NEPTUNE_SESSION_ID}" in msg
 
     def test_disable_template_vars_via_config(self, tmp_path):
         with (
@@ -708,14 +708,14 @@ class TestTemplateVarSubstitution:
             _make_skill(
                 tmp_path,
                 "no-sub",
-                body="Run: node ${LUCIFER_SKILL_DIR}/scripts/foo.js",
+                body="Run: node ${NEPTUNE_SKILL_DIR}/scripts/foo.js",
             )
             scan_skill_commands()
             msg = build_skill_invocation_message("/no-sub")
 
         assert msg is not None
         # Template token must survive when substitution is disabled.
-        assert "${LUCIFER_SKILL_DIR}/scripts/foo.js" in msg
+        assert "${NEPTUNE_SKILL_DIR}/scripts/foo.js" in msg
 
 
 class TestInlineShellExpansion:

@@ -10,7 +10,7 @@ import {
   registerSessionPreview
 } from '@/store/preview'
 import { $currentCwd, $messages } from '@/store/session'
-import type { RpcEvent } from '@/types/lucifer'
+import type { RpcEvent } from '@/types/neptune'
 
 import { usePreviewRouting } from './use-preview-routing'
 
@@ -66,7 +66,7 @@ describe('usePreviewRouting', () => {
     clearSessionPreviewRegistry()
     handleEvent = () => undefined
 
-    Object.defineProperty(window, 'luciferDesktop', {
+    Object.defineProperty(window, 'neptuneDesktop', {
       configurable: true,
       value: {
         normalizePreviewTarget: vi.fn(async (target: string) => previewTarget(target))
@@ -117,7 +117,7 @@ describe('usePreviewRouting', () => {
     })
 
     expect($previewTarget.get()).toBeNull()
-    expect(window.luciferDesktop.normalizePreviewTarget).not.toHaveBeenCalled()
+    expect(window.neptuneDesktop.normalizePreviewTarget).not.toHaveBeenCalled()
   })
 
   it('does not auto-open a preview from tool results', async () => {
@@ -139,6 +139,6 @@ describe('usePreviewRouting', () => {
     act(() => handleEvent({ payload: { path: './dist/index.html' }, session_id: 'session-1', type: 'tool.complete' }))
 
     expect($previewTarget.get()).toBeNull()
-    expect(window.localStorage.getItem('lucifer.desktop.sessionPreviews.v1')).toBeNull()
+    expect(window.localStorage.getItem('neptune.desktop.sessionPreviews.v1')).toBeNull()
   })
 })

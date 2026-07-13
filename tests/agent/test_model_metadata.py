@@ -203,7 +203,7 @@ class TestDefaultContextLengths:
 
         # Longest-first substring matching must resolve both the bare V4
         # ids (native DeepSeek) and the vendor-prefixed forms (OpenRouter
-        # / Nous Portal) to 1M without probing down to the legacy 128K
+        # / Neptune Portal) to 1M without probing down to the legacy 128K
         # ``deepseek`` substring fallback.
         with mock_patch("agent.model_metadata.fetch_model_metadata", return_value={}), \
              mock_patch("agent.model_metadata.fetch_endpoint_model_metadata", return_value={}), \
@@ -520,11 +520,11 @@ class TestCodexOAuthContextLength:
 
 
 # =========================================================================
-# Nous Portal context-window resolution (provider="nous")
+# Neptune Portal context-window resolution (provider="neptune")
 # =========================================================================
 
 class TestNousPortalContextResolution:
-    """Nous Portal /v1/models is authoritative for what Nous infra enforces
+    """Neptune Portal /v1/models is authoritative for what Neptune infra enforces
     and may diverge from the OpenRouter catalog.
 
     Invariants this class pins down:
@@ -550,7 +550,7 @@ class TestNousPortalContextResolution:
         self, mock_or, mock_portal, tmp_path, monkeypatch
     ):
         """The motivating case: OR catalog says 1M for qwen3.6-plus, but
-        the Nous portal correctly enforces 262144.  Portal must win."""
+        the Neptune portal correctly enforces 262144.  Portal must win."""
         import agent.model_metadata as mm
         cache_file = tmp_path / "context_length_cache.yaml"
         monkeypatch.setattr(mm, "_get_context_cache_path", lambda: cache_file)
@@ -566,7 +566,7 @@ class TestNousPortalContextResolution:
             model="qwen3.6-plus",
             base_url="https://inference-api.nousresearch.com/v1",
             api_key="fake-token",
-            provider="nous",
+            provider="neptune",
         )
         assert ctx == 262_144, (
             f"Portal must override OR catalog; got {ctx} (OR leak?)"
@@ -593,7 +593,7 @@ class TestNousPortalContextResolution:
             model="qwen3.6-plus",
             base_url=base_url,
             api_key="fake",
-            provider="nous",
+            provider="neptune",
         )
         assert ctx == 262_144
         persisted = yaml.safe_load(cache_file.read_text()).get("context_lengths", {})
@@ -625,7 +625,7 @@ class TestNousPortalContextResolution:
             model="qwen3.6-plus",
             base_url=base_url,
             api_key="fake",
-            provider="nous",
+            provider="neptune",
         )
         assert ctx == 1_000_000, "OR fallback should still serve the request"
         assert not cache_file.exists() or not yaml.safe_load(
@@ -640,7 +640,7 @@ class TestNousPortalContextResolution:
     def test_stale_cache_is_bypassed_and_overwritten_by_portal(
         self, mock_or, mock_portal, tmp_path, monkeypatch
     ):
-        """Users upgrading from pre-fix builds have ``qwen3.6-plus@…nous… =
+        """Users upgrading from pre-fix builds have ``qwen3.6-plus@…neptune… =
         1000000`` (OR-derived) sitting in their cache file.  Step 1 must
         NOT short-circuit on that entry — step 5b reconciles against the
         portal and overwrites the persistent value with 262144."""
@@ -665,7 +665,7 @@ class TestNousPortalContextResolution:
             model="qwen3.6-plus",
             base_url=base_url,
             api_key="fake",
-            provider="nous",
+            provider="neptune",
         )
         assert ctx == 262_144, (
             f"Stale OR-derived cache entry should not have leaked through; got {ctx}"
@@ -707,7 +707,7 @@ class TestNousPortalContextResolution:
             model="qwen3.6-plus",
             base_url=base_url,
             api_key="fake",
-            provider="nous",
+            provider="neptune",
         )
 
         remaining = yaml.safe_load(cache_file.read_text()).get("context_lengths", {})
@@ -721,8 +721,8 @@ class TestNousPortalContextResolution:
         self, mock_or, mock_portal, tmp_path, monkeypatch
     ):
         """Some call sites pass ``provider=""`` or ``provider="openrouter"``
-        when the user is really on Nous Portal (e.g. cred-pool fallback).
-        The Nous-URL bypass must trigger off the URL host, not the provider
+        when the user is really on Neptune Portal (e.g. cred-pool fallback).
+        The Neptune-URL bypass must trigger off the URL host, not the provider
         string, so the portal-first resolver still runs in that case."""
         import agent.model_metadata as mm
         cache_file = tmp_path / "context_length_cache.yaml"
@@ -748,7 +748,7 @@ class TestNousPortalContextResolution:
                 provider=provider_arg,
             )
             assert ctx == 262_144, (
-                f"URL-based Nous detection must fire for provider={provider_arg!r}; "
+                f"URL-based Neptune detection must fire for provider={provider_arg!r}; "
                 f"got {ctx}"
             )
 
@@ -1526,7 +1526,7 @@ class TestGrok43StaleCacheGuard:
         assert not _model_name_suggests_grok_4_3("grok-4.20")
 
     def test_stale_grok_4_3_dropped_and_reresolves_to_1m(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
         import importlib
         import agent.model_metadata as mm
         importlib.reload(mm)
@@ -1538,7 +1538,7 @@ class TestGrok43StaleCacheGuard:
         assert ctx == 1_000_000
 
     def test_correct_grok_4_3_cache_preserved(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
         import importlib
         import agent.model_metadata as mm
         importlib.reload(mm)
@@ -1550,7 +1550,7 @@ class TestGrok43StaleCacheGuard:
         assert ctx == 1_000_000
 
     def test_grok_4_not_clobbered(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
         import importlib
         import agent.model_metadata as mm
         importlib.reload(mm)
@@ -1590,8 +1590,8 @@ class TestMoAContextLength:
             )
 
     def test_moa_resolves_from_aggregator(self, tmp_path, monkeypatch):
-        home = str(tmp_path / ".lucifer")
-        monkeypatch.setenv("LUCIFER_HOME", home)
+        home = str(tmp_path / ".neptune")
+        monkeypatch.setenv("NEPTUNE_HOME", home)
         self._write_moa_config(home, {"provider": "openrouter", "model": "anthropic/claude-opus-4.8"})
 
         # The MoA preset name + virtual base_url would otherwise fall through to
@@ -1603,8 +1603,8 @@ class TestMoAContextLength:
         assert moa_ctx == agg_ctx
 
     def test_moa_config_override_still_wins(self, tmp_path, monkeypatch):
-        home = str(tmp_path / ".lucifer")
-        monkeypatch.setenv("LUCIFER_HOME", home)
+        home = str(tmp_path / ".neptune")
+        monkeypatch.setenv("NEPTUNE_HOME", home)
         self._write_moa_config(home, {"provider": "openrouter", "model": "anthropic/claude-opus-4.8"})
         ctx = get_model_context_length(
             "p", base_url="http://127.0.0.1/v1", provider="moa", config_context_length=500_000

@@ -6,11 +6,11 @@ capture at call time) or streaming (captured after the fact from the caller's
 resolved assistant text). Before the streamed-capture fix, a streamed
 aggregator left ``output: null`` in the trace and only pointed at state.db,
 so an offline audit of a benchmark run (which drives the streaming display
-path via ``lucifer chat --query``) couldn't see what the aggregator actually
+path via ``neptune chat --query``) couldn't see what the aggregator actually
 produced without joining to the session DB by hand.
 
 These exercise the real ``consume_and_save_trace`` → ``save_moa_turn`` path
-with real file I/O against a temp LUCIFER_HOME — no mocks on the write path.
+with real file I/O against a temp NEPTUNE_HOME — no mocks on the write path.
 """
 
 from __future__ import annotations
@@ -23,12 +23,12 @@ from agent.moa_loop import MoAChatCompletions
 
 
 def _enable_traces(tmp_path, monkeypatch):
-    """Point LUCIFER_HOME at a temp dir and turn moa.save_traces on."""
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    """Point NEPTUNE_HOME at a temp dir and turn moa.save_traces on."""
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
-    # save_moa_turn reads config via lucifer_cli.config.load_config; stub it to
+    # save_moa_turn reads config via neptune_cli.config.load_config; stub it to
     # return traces-on so the test doesn't depend on a real config file.
     import agent.moa_trace as moa_trace
 
@@ -40,12 +40,12 @@ def _enable_traces(tmp_path, monkeypatch):
     )
     # load_config is imported lazily inside _traces_enabled_and_dir; patch the
     # source module attribute it imports from as well.
-    import lucifer_cli.config as cfg
+    import neptune_cli.config as cfg
 
     monkeypatch.setattr(
         cfg, "load_config", lambda: {"moa": {"save_traces": True}}, raising=False
     )
-    return lucifer_home / "moa-traces"
+    return neptune_home / "moa-traces"
 
 
 def _make_completions_with_pending(streamed: bool, inline_output):

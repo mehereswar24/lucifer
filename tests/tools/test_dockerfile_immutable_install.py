@@ -1,4 +1,4 @@
-"""Contract tests for the Docker image's immutable /opt/lucifer install tree."""
+"""Contract tests for the Docker image's immutable /opt/neptune install tree."""
 from __future__ import annotations
 
 import re
@@ -12,23 +12,23 @@ def _dockerfile_text() -> str:
     return DOCKERFILE.read_text()
 
 
-def test_dockerfile_makes_opt_lucifer_readonly_for_lucifer_user() -> None:
+def test_dockerfile_makes_opt_neptune_readonly_for_neptune_user() -> None:
     text = _dockerfile_text()
 
     # --chmod on the source COPY bakes read-only perms at copy time instead
     # of a separate chmod -R pass (which walked ~30k files — #49113).
     assert "COPY --link --chmod=a+rX,go-w . ." in text
     # The old tree-walking passes must not be present.
-    assert "chown -R root:root /opt/lucifer" not in text
-    assert "chmod -R a+rX /opt/lucifer" not in text
-    assert "chmod -R a-w /opt/lucifer" not in text
+    assert "chown -R root:root /opt/neptune" not in text
+    assert "chmod -R a+rX /opt/neptune" not in text
+    assert "chmod -R a-w /opt/neptune" not in text
 
 
 def test_dockerfile_keeps_mutable_state_under_opt_data() -> None:
     text = _dockerfile_text()
 
-    assert "ENV LUCIFER_HOME=/opt/data" in text
-    assert "ENV LUCIFER_WRITE_SAFE_ROOT=/opt/data" in text
+    assert "ENV NEPTUNE_HOME=/opt/data" in text
+    assert "ENV NEPTUNE_WRITE_SAFE_ROOT=/opt/data" in text
     assert 'VOLUME [ "/opt/data" ]' in text
 
 
@@ -36,21 +36,21 @@ def test_dockerfile_disables_runtime_install_mutations() -> None:
     text = _dockerfile_text()
 
     assert "ENV PYTHONDONTWRITEBYTECODE=1" in text
-    assert "ENV LUCIFER_DISABLE_LAZY_INSTALLS=1" in text
-    assert "LUCIFER_TUI_DIR=/opt/lucifer/ui-tui" in text
+    assert "ENV NEPTUNE_DISABLE_LAZY_INSTALLS=1" in text
+    assert "NEPTUNE_TUI_DIR=/opt/neptune/ui-tui" in text
 
 
-def test_dockerfile_does_not_chown_install_trees_to_lucifer() -> None:
+def test_dockerfile_does_not_chown_install_trees_to_neptune() -> None:
     text = _dockerfile_text()
     forbidden_patterns = (
-        r"chown\s+-R\s+lucifer:lucifer\s+/opt/lucifer/\.venv",
-        r"chown\s+-R\s+lucifer:lucifer\s+/opt/lucifer/ui-tui",
-        r"chown\s+-R\s+lucifer:lucifer\s+/opt/lucifer/gateway",
-        r"chown\s+-R\s+lucifer:lucifer\s+/opt/lucifer/node_modules",
+        r"chown\s+-R\s+neptune:neptune\s+/opt/neptune/\.venv",
+        r"chown\s+-R\s+neptune:neptune\s+/opt/neptune/ui-tui",
+        r"chown\s+-R\s+neptune:neptune\s+/opt/neptune/gateway",
+        r"chown\s+-R\s+neptune:neptune\s+/opt/neptune/node_modules",
     )
     for pattern in forbidden_patterns:
         assert not re.search(pattern, text), (
-            "runtime install trees under /opt/lucifer must stay immutable; "
+            "runtime install trees under /opt/neptune must stay immutable; "
             f"found forbidden pattern {pattern!r}"
         )
 
@@ -59,20 +59,20 @@ def test_dockerfile_bakes_code_scoped_install_method_stamp() -> None:
     """The 'docker' install-method stamp is baked next to the code.
 
     detect_install_method() reads the code-scoped stamp
-    (/opt/lucifer/.install_method) first; baking it at build time keeps the
+    (/opt/neptune/.install_method) first; baking it at build time keeps the
     published image self-identifying as 'docker' WITHOUT writing into the
-    shared $LUCIFER_HOME data volume (which a host install may also use).
-    The stamp is created by root in the shim-wiring RUN block; the lucifer
+    shared $NEPTUNE_HOME data volume (which a host install may also use).
+    The stamp is created by root in the shim-wiring RUN block; the neptune
     user can't modify it (go-w from the --chmod on the source COPY).
     """
     text = _dockerfile_text()
-    assert "printf 'docker\\n' > /opt/lucifer/.install_method" in text
+    assert "printf 'docker\\n' > /opt/neptune/.install_method" in text
 
     # The stamp must be in the RUN block that wires the exec shim.
     shim_block = re.search(
-        r"RUN mkdir -p /opt/lucifer/bin && \\\n"
+        r"RUN mkdir -p /opt/neptune/bin && \\\n"
         r"(?:.*\\\n)+?"
-        r"\s+printf 'docker\\n' > /opt/lucifer/\.install_method",
+        r"\s+printf 'docker\\n' > /opt/neptune/\.install_method",
         text,
     )
     assert shim_block, "install-method stamp must be in the shim-wiring RUN block"
@@ -90,22 +90,22 @@ def test_dockerfile_redirects_lazy_installs_to_durable_target() -> None:
     target = "/opt/data/lazy-packages"
 
     # The redirect target must be set AND must live under the data volume,
-    # never under the immutable /opt/lucifer tree.
-    assert f"ENV LUCIFER_LAZY_INSTALL_TARGET={target}" in text
+    # never under the immutable /opt/neptune tree.
+    assert f"ENV NEPTUNE_LAZY_INSTALL_TARGET={target}" in text
     assert target.startswith("/opt/data/"), "target must be on the durable volume"
-    assert "ENV LUCIFER_LAZY_INSTALL_TARGET=/opt/lucifer" not in text
+    assert "ENV NEPTUNE_LAZY_INSTALL_TARGET=/opt/neptune" not in text
 
     # The seal flag must still be present — the redirect rides on top of it,
     # it does not replace it.
-    assert "ENV LUCIFER_DISABLE_LAZY_INSTALLS=1" in text
+    assert "ENV NEPTUNE_DISABLE_LAZY_INSTALLS=1" in text
 
     # stage2-hook must seed + chown the target dir so first-use installs
-    # succeed as the unprivileged lucifer runtime user.
+    # succeed as the unprivileged neptune runtime user.
     stage2 = (REPO_ROOT / "docker" / "stage2-hook.sh").read_text()
-    assert '"$LUCIFER_HOME/lazy-packages"' in stage2, (
+    assert '"$NEPTUNE_HOME/lazy-packages"' in stage2, (
         "stage2-hook.sh must create the lazy-packages dir on the data volume"
     )
     assert "lazy-packages" in stage2.split("for sub in", 1)[1].split(";", 1)[0], (
         "lazy-packages must be in the per-boot chown subdir list so it stays "
-        "lucifer-owned"
+        "neptune-owned"
     )

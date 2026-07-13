@@ -29,22 +29,22 @@ import {
   getActionStatus,
   getLogs,
   getMcpCatalog,
-  type LuciferGateway,
+  type NeptuneGateway,
   installMcpCatalogEntry,
   type McpCatalogEntry,
   type McpTestResult,
   saveMcpServers,
   testMcpServer
-} from '@/lucifer'
+} from '@/neptune'
 import { type Translations, useI18n } from '@/i18n'
 import { countEnabledTools, isToolEnabled, toggleToolInServer } from '@/lib/mcp-tool-filter'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
 import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
 import { $activeSessionId } from '@/store/session'
-import type { LuciferConfigRecord } from '@/types/lucifer'
+import type { NeptuneConfigRecord } from '@/types/neptune'
 
-import { setLuciferConfigCache, useLuciferConfigRecord } from '../hooks/use-config-record'
+import { setNeptuneConfigCache, useNeptuneConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
 import { DetailPane, ICON_BUTTON, MASTER_DETAIL_WIDE_COLS } from '../master-detail'
 import { PanelAddButton, PanelEmpty } from '../overlays/panel'
@@ -65,7 +65,7 @@ const wrapDoc = (entries: McpServers) => pretty({ mcpServers: entries })
 const isServerShape = (value: Record<string, unknown>) =>
   typeof value.command === 'string' || typeof value.url === 'string'
 
-// Cursor/Claude write `type`; Lucifer reads `transport`. Normalize on the way
+// Cursor/Claude write `type`; Neptune reads `transport`. Normalize on the way
 // in so pasted configs behave identically under the CLI/TUI loader.
 function normalizeEntry(entry: Record<string, unknown>): Record<string, unknown> {
   if (typeof entry.type === 'string' && entry.transport === undefined) {
@@ -99,19 +99,19 @@ function parseServersDoc(raw: string): McpServers {
   return Object.fromEntries(Object.entries(map).map(([name, entry]) => [name, normalizeEntry(entry)]))
 }
 
-function getServers(config: LuciferConfigRecord | null): McpServers {
+function getServers(config: NeptuneConfigRecord | null): McpServers {
   const raw = config?.mcp_servers
 
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as McpServers) : {}
 }
 
-// The runtime gate is `enabled: false` — the same flag `lucifer mcp` and the
+// The runtime gate is `enabled: false` — the same flag `neptune mcp` and the
 // agent's MCP loader read.
 const serverEnabled = (server: Record<string, unknown>) => server.enabled !== false
 
 const NEEDS_AUTH_RE = /\b(401|unauthorized|forbidden|invalid[_ ]?token|authentication|oauth)\b/i
 
-// Shared cache for the Nous-approved catalog — feeds both description enrichment
+// Shared cache for the Neptune-approved catalog — feeds both description enrichment
 // and the Catalog install view; invalidated after an install.
 const MCP_CATALOG_KEY = ['mcp-catalog'] as const
 
@@ -338,7 +338,7 @@ function scanServerBlocks(text: string): ServerBlock[] {
   return blocks
 }
 
-export function McpTab({ gateway }: { gateway: LuciferGateway | null }) {
+export function McpTab({ gateway }: { gateway: NeptuneGateway | null }) {
   const { t } = useI18n()
   const m = t.settings.mcp
   const activeSessionId = useStore($activeSessionId)
@@ -354,9 +354,9 @@ export function McpTab({ gateway }: { gateway: LuciferGateway | null }) {
     refetch: refetchConfig,
     dataUpdatedAt: configUpdatedAt,
     errorUpdatedAt: configErroredAt
-  } = useLuciferConfigRecord()
+  } = useNeptuneConfigRecord()
 
-  const setConfig = setLuciferConfigCache
+  const setConfig = setNeptuneConfigCache
 
   // True from a profile switch until the config query resettles for the new
   // profile. Until then `config` (and thus `servers`) still holds profile A's
@@ -410,7 +410,7 @@ export function McpTab({ gateway }: { gateway: LuciferGateway | null }) {
   // Config/document order, not alphabetical — the list mirrors mcp.json.
   const names = useMemo(() => Object.keys(servers), [servers])
 
-  // Left column view: the configured fleet, or the Nous-approved catalog to
+  // Left column view: the configured fleet, or the Neptune-approved catalog to
   // install from. Both share one cached catalog fetch (also feeds description
   // enrichment below), so switching between them never re-requests.
   const [leftView, setLeftView] = useState<'catalog' | 'servers'>('servers')
@@ -640,7 +640,7 @@ export function McpTab({ gateway }: { gateway: LuciferGateway | null }) {
     }
   }
 
-  // Whole-map replace (NOT saveLuciferConfig, which deep-merges and so can never
+  // Whole-map replace (NOT saveNeptuneConfig, which deep-merges and so can never
   // delete a server, drop `enabled: false`, or remove a nested field). Only
   // after the replace lands do we write the cache through + reload live sessions.
   // Returns false when the profile switched mid-save: the write hit profile A's
@@ -1292,7 +1292,7 @@ function CatalogTag({ children }: { children: string }) {
   )
 }
 
-// The Nous-approved MCP catalog: one-click installs of curated servers, with an
+// The Neptune-approved MCP catalog: one-click installs of curated servers, with an
 // inline prompt for any required credentials (never shows stored values). On
 // install the parent refetches config + catalog and reloads live sessions.
 function McpCatalog({

@@ -1,4 +1,4 @@
-import { Box, Text } from '@lucifer/ink'
+import { Box, Text } from '@neptune/ink'
 import { memo } from 'react'
 
 // A cell is [tr,tg,tb,ta, br,bg,bb,ba] — the top + bottom pixel of one

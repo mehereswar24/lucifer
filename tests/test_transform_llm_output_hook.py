@@ -19,13 +19,13 @@ from pathlib import Path
 
 import yaml
 
-import lucifer_cli.plugins as plugins_mod
-from lucifer_cli.plugins import PluginManager, VALID_HOOKS
+import neptune_cli.plugins as plugins_mod
+from neptune_cli.plugins import PluginManager, VALID_HOOKS
 
 
-def _make_enabled_plugin(lucifer_home: Path, name: str, register_body: str) -> Path:
-    """Create a plugin under <lucifer_home>/plugins/<name> and opt it in."""
-    plugin_dir = lucifer_home / "plugins" / name
+def _make_enabled_plugin(neptune_home: Path, name: str, register_body: str) -> Path:
+    """Create a plugin under <neptune_home>/plugins/<name> and opt it in."""
+    plugin_dir = neptune_home / "plugins" / name
     plugin_dir.mkdir(parents=True)
     (plugin_dir / "plugin.yaml").write_text(
         yaml.safe_dump({"name": name, "version": "0.1.0"}), encoding="utf-8",
@@ -35,7 +35,7 @@ def _make_enabled_plugin(lucifer_home: Path, name: str, register_body: str) -> P
         f"    {register_body}\n",
         encoding="utf-8",
     )
-    cfg_path = lucifer_home / "config.yaml"
+    cfg_path = neptune_home / "config.yaml"
     cfg = {}
     if cfg_path.exists():
         cfg = yaml.safe_load(cfg_path.read_text()) or {}
@@ -50,17 +50,17 @@ def test_transform_llm_output_in_valid_hooks():
 
 def test_hook_receives_expected_kwargs(tmp_path, monkeypatch):
     """Hook callback should see response_text + session_id + model + platform."""
-    lucifer_home = tmp_path / "lucifer_test"
-    lucifer_home.mkdir(exist_ok=True)
+    neptune_home = tmp_path / "neptune_test"
+    neptune_home.mkdir(exist_ok=True)
     _make_enabled_plugin(
-        lucifer_home, "capture_hook",
+        neptune_home, "capture_hook",
         register_body=(
             'ctx.register_hook("transform_llm_output", '
             'lambda **kw: f"{kw[\'response_text\']}|{kw[\'session_id\']}|'
             '{kw[\'model\']}|{kw[\'platform\']}")'
         ),
     )
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
     mgr = PluginManager()
     mgr.discover_and_load()
@@ -111,17 +111,17 @@ def test_hook_exception_does_not_replace_response(tmp_path, monkeypatch):
     to the results list, and the walk in run_agent.py finds nothing to
     replace with.
     """
-    lucifer_home = tmp_path / "lucifer_test"
-    lucifer_home.mkdir(exist_ok=True)
+    neptune_home = tmp_path / "neptune_test"
+    neptune_home.mkdir(exist_ok=True)
     _make_enabled_plugin(
-        lucifer_home, "raising_hook",
+        neptune_home, "raising_hook",
         register_body=(
             'def _boom(**kw):\n'
             '        raise RuntimeError("boom")\n'
             '    ctx.register_hook("transform_llm_output", _boom)'
         ),
     )
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
     mgr = PluginManager()
     mgr.discover_and_load()
@@ -145,7 +145,7 @@ def test_hook_exception_does_not_replace_response(tmp_path, monkeypatch):
 
 def test_no_plugins_returns_empty_results(tmp_path, monkeypatch):
     """With no plugins loaded, invoke_hook returns [] and the response is unchanged."""
-    monkeypatch.setenv("LUCIFER_HOME", str(tmp_path / "lucifer_empty"))
+    monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path / "neptune_empty"))
     plugins_mod._plugin_manager = PluginManager()
 
     mgr = plugins_mod._plugin_manager

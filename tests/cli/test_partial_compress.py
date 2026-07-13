@@ -1,10 +1,10 @@
-"""Tests for lucifer_cli.partial_compress — the pure split/parse helpers
+"""Tests for neptune_cli.partial_compress — the pure split/parse helpers
 behind ``/compress here [N]`` (boundary-aware "summarize up to here").
 
 Inspired by Claude Code's Rewind "Summarize up to here" action.
 """
 
-from lucifer_cli.partial_compress import (
+from neptune_cli.partial_compress import (
     DEFAULT_KEEP_LAST,
     MAX_KEEP_LAST,
     parse_partial_compress_args,

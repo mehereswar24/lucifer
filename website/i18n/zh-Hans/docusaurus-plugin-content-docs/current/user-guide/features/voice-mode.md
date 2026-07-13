@@ -1,29 +1,29 @@
 ---
 sidebar_position: 10
 title: "语音模式"
-description: "与 Lucifer Agent 进行实时语音对话 — CLI、Telegram、Discord（私信、文字频道和语音频道）"
+description: "与 Neptune Agent 进行实时语音对话 — CLI、Telegram、Discord（私信、文字频道和语音频道）"
 ---
 
 # 语音模式
 
-Lucifer Agent 支持在 CLI 和消息平台上进行完整的语音交互。通过麦克风与 Agent 对话，听取语音回复，并在 Discord 语音频道中进行实时语音对话。
+Neptune Agent 支持在 CLI 和消息平台上进行完整的语音交互。通过麦克风与 Agent 对话，听取语音回复，并在 Discord 语音频道中进行实时语音对话。
 
-如需包含推荐配置和实际使用模式的实践指南，请参阅 [使用 Lucifer 的语音模式](/guides/use-voice-mode-with-lucifer)。
+如需包含推荐配置和实际使用模式的实践指南，请参阅 [使用 Neptune 的语音模式](/guides/use-voice-mode-with-neptune)。
 
 ## 前提条件
 
 使用语音功能前，请确保已完成以下准备：
 
-1. **已安装 Lucifer Agent** — 通过安装脚本（参见 [安装](/getting-started/installation)）
-2. **已配置 LLM 提供商** — 运行 `lucifer model` 或在 `~/.lucifer/.env` 中设置首选提供商的凭据
-3. **基础设置正常** — 运行 `lucifer` 验证 Agent 能够响应文字消息，再启用语音功能
+1. **已安装 Neptune Agent** — 通过安装脚本（参见 [安装](/getting-started/installation)）
+2. **已配置 LLM 提供商** — 运行 `neptune model` 或在 `~/.neptune/.env` 中设置首选提供商的凭据
+3. **基础设置正常** — 运行 `neptune` 验证 Agent 能够响应文字消息，再启用语音功能
 
 :::tip
-`~/.lucifer/` 目录和默认的 `config.yaml` 会在首次运行 `lucifer` 时自动创建。只需手动创建 `~/.lucifer/.env` 来存放 API 密钥。
+`~/.neptune/` 目录和默认的 `config.yaml` 会在首次运行 `neptune` 时自动创建。只需手动创建 `~/.neptune/.env` 来存放 API 密钥。
 :::
 
-:::tip Nous Portal 同时覆盖两项
-付费的 [Nous Portal](/user-guide/features/tool-gateway) 订阅通过 Tool Gateway 同时提供 LLM（第 2 步）**和** OpenAI TTS — 无需单独的 OpenAI 密钥。全新安装时，`lucifer setup --portal` 可一次性完成两项配置。
+:::tip Neptune Portal 同时覆盖两项
+付费的 [Neptune Portal](/user-guide/features/tool-gateway) 订阅通过 Tool Gateway 同时提供 LLM（第 2 步）**和** OpenAI TTS — 无需单独的 OpenAI 密钥。全新安装时，`neptune setup --portal` 可一次性完成两项配置。
 :::
 
 ## 概览
@@ -40,19 +40,19 @@ Lucifer Agent 支持在 CLI 和消息平台上进行完整的语音交互。通�
 
 ```bash
 # CLI 语音模式（麦克风 + 音频播放）
-cd ~/.lucifer/lucifer-agent && uv pip install -e ".[voice]"
+cd ~/.neptune/neptune-agent && uv pip install -e ".[voice]"
 
 # Discord + Telegram 消息（包含 discord.py[voice] 以支持语音频道）
-cd ~/.lucifer/lucifer-agent && uv pip install -e ".[messaging]"
+cd ~/.neptune/neptune-agent && uv pip install -e ".[messaging]"
 
 # 高级 TTS（ElevenLabs）
-cd ~/.lucifer/lucifer-agent && uv pip install -e ".[tts-premium]"
+cd ~/.neptune/neptune-agent && uv pip install -e ".[tts-premium]"
 
 # 本地 TTS（NeuTTS，可选）
 python -m pip install -U neutts[all]
 
 # 一次性安装所有内容
-cd ~/.lucifer/lucifer-agent && uv pip install -e ".[all]"
+cd ~/.neptune/neptune-agent && uv pip install -e ".[all]"
 ```
 
 | 扩展包 | 包含的包 | 用途 |
@@ -88,7 +88,7 @@ sudo apt install espeak-ng   # for NeuTTS
 
 ### API 密钥
 
-添加到 `~/.lucifer/.env`：
+添加到 `~/.neptune/.env`：
 
 ```bash
 # 语音转文字（STT）— 本地提供商完全不需要密钥
@@ -109,14 +109,14 @@ ELEVENLABS_API_KEY=***           # ElevenLabs — 高级音质
 
 ## CLI 语音模式
 
-语音模式在**经典 CLI**（`lucifer chat`）和 **TUI**（`lucifer --tui`）中均可使用。两者行为完全一致 — 相同的斜杠命令、相同的 VAD（语音活动检测）静音检测、相同的流式 TTS、相同的幻觉过滤器。TUI 额外将崩溃诊断日志转发至 `~/.lucifer/logs/`，以便在异常音频后端出现按键录音失败时提供完整堆栈跟踪，而非静默消失。
+语音模式在**经典 CLI**（`neptune chat`）和 **TUI**（`neptune --tui`）中均可使用。两者行为完全一致 — 相同的斜杠命令、相同的 VAD（语音活动检测）静音检测、相同的流式 TTS、相同的幻觉过滤器。TUI 额外将崩溃诊断日志转发至 `~/.neptune/logs/`，以便在异常音频后端出现按键录音失败时提供完整堆栈跟踪，而非静默消失。
 
 ### 快速开始
 
 启动 CLI 并启用语音模式：
 
 ```bash
-lucifer                # 启动交互式 CLI
+neptune                # 启动交互式 CLI
 ```
 
 然后在 CLI 中使用以下命令：
@@ -131,7 +131,7 @@ lucifer                # 启动交互式 CLI
 
 ### 工作原理
 
-1. 使用 `lucifer` 启动 CLI，并通过 `/voice on` 启用语音模式
+1. 使用 `neptune` 启动 CLI，并通过 `/voice on` 启用语音模式
 2. **按下 Ctrl+B** — 播放提示音（880Hz），开始录音
 3. **开始说话** — 实时音频电平条显示输入状态：`● [▁▂▃▅▇▇▅▂] ❯`
 4. **停止说话** — 静音 3 秒后自动停止录音
@@ -143,7 +143,7 @@ lucifer                # 启动交互式 CLI
 此循环持续进行，直到在录音过程中按下 **Ctrl+B**（退出连续模式），或连续 3 次录音均未检测到语音为止。
 
 :::tip
-录音键可通过 `~/.lucifer/config.yaml` 中的 `voice.record_key` 配置（默认：`ctrl+b`）。
+录音键可通过 `~/.neptune/config.yaml` 中的 `voice.record_key` 配置（默认：`ctrl+b`）。
 :::
 
 ### 静音检测
@@ -180,8 +180,8 @@ Whisper 有时会从静音或背景噪音中生成幻觉文字（如"Thank you f
 启动 gateway 以连接到消息平台：
 
 ```bash
-lucifer gateway        # 启动 gateway（连接到已配置的平台）
-lucifer gateway setup  # 首次配置的交互式设置向导
+neptune gateway        # 启动 gateway（连接到已配置的平台）
+neptune gateway setup  # 首次配置的交互式设置向导
 ```
 
 ### Discord：频道与私信
@@ -195,10 +195,10 @@ Bot 在 Discord 上支持两种交互模式：
 
 **私信（个人使用推荐）：** 直接与 Bot 开启私信并发送消息 — 无需 @提及。语音回复和所有命令与在频道中使用完全相同。
 
-**服务器频道：** Bot 仅在被 @提及时响应（例如 `@luciferbyt4 你好`）。请确保从提及弹窗中选择 **Bot 用户**，而非同名角色。
+**服务器频道：** Bot 仅在被 @提及时响应（例如 `@neptunebyt4 你好`）。请确保从提及弹窗中选择 **Bot 用户**，而非同名角色。
 
 :::tip
-如需在服务器频道中禁用提及要求，在 `~/.lucifer/.env` 中添加：
+如需在服务器频道中禁用提及要求，在 `~/.neptune/.env` 中添加：
 ```bash
 DISCORD_REQUIRE_MENTION=false
 ```
@@ -309,7 +309,7 @@ Bot 会从以下路径自动加载编解码器：
 #### 4. 环境变量
 
 ```bash
-# ~/.lucifer/.env
+# ~/.neptune/.env
 
 # Discord bot（已为文字功能配置）
 DISCORD_BOT_TOKEN=your-bot-token
@@ -326,7 +326,7 @@ DISCORD_ALLOWED_USERS=your-user-id
 ### 启动 Gateway
 
 ```bash
-lucifer gateway        # 使用现有配置启动
+neptune gateway        # 使用现有配置启动
 ```
 
 Bot 应在几秒内在 Discord 中上线。
@@ -373,7 +373,7 @@ Bot 在播放 TTS 回复时会自动暂停音频监听，防止听到并重复�
 只有 `DISCORD_ALLOWED_USERS` 中列出的用户才能通过语音进行交互。其他用户的音频会被静默忽略。
 
 ```bash
-# ~/.lucifer/.env
+# ~/.neptune/.env
 DISCORD_ALLOWED_USERS=284102345871466496
 ```
 
@@ -491,7 +491,7 @@ Bot 在服务器频道中默认需要 @提及。请确认：
 
 1. 输入 `@` 后选择 **Bot 用户**（带有 #discriminator），而非同名**角色**
 2. 或改用私信 — 无需提及
-3. 或在 `~/.lucifer/.env` 中设置 `DISCORD_REQUIRE_MENTION=false`
+3. 或在 `~/.neptune/.env` 中设置 `DISCORD_REQUIRE_MENTION=false`
 
 ### Bot 加入语音频道但听不到我说话
 
@@ -503,7 +503,7 @@ Bot 在服务器频道中默认需要 @提及。请确认：
 
 - 验证 STT 是否可用：安装 `faster-whisper`（无需密钥）或设置 `GROQ_API_KEY` / `VOICE_TOOLS_OPENAI_KEY`
 - 检查 LLM 模型是否已配置且可访问
-- 查看 gateway 日志：`tail -f ~/.lucifer/logs/gateway.log`
+- 查看 gateway 日志：`tail -f ~/.neptune/logs/gateway.log`
 
 ### Bot 有文字回复但语音频道中没有声音
 

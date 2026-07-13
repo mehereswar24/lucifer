@@ -6,7 +6,7 @@ platforms:
   - linux
   - macos
 metadata:
-  lucifer:
+  neptune:
     tags: [meetings, google-meet, transcription, realtime-voice]
 ---
 
@@ -43,14 +43,14 @@ Pick `realtime` only when the user actually wants the agent to speak. It costs r
 Easiest path — run the built-in installer:
 
 ```bash
-lucifer plugins enable google_meet
-lucifer meet install                 # pip deps + Chromium (transcribe only)
-lucifer meet install --realtime      # + pulseaudio-utils / brew blackhole+ffmpeg
-lucifer meet auth                    # optional; skips guest-lobby wait
-lucifer meet setup                   # preflight checks
+neptune plugins enable google_meet
+neptune meet install                 # pip deps + Chromium (transcribe only)
+neptune meet install --realtime      # + pulseaudio-utils / brew blackhole+ffmpeg
+neptune meet auth                    # optional; skips guest-lobby wait
+neptune meet setup                   # preflight checks
 ```
 
-`lucifer meet install --realtime` prompts before running `sudo apt-get` (Linux)
+`neptune meet install --realtime` prompts before running `sudo apt-get` (Linux)
 or `brew install` (macOS). Pass `--yes` to skip the prompt. It will NOT touch
 your macOS default-input setting — you have to select BlackHole 2ch in
 System Settings yourself before starting a realtime meeting.
@@ -63,28 +63,28 @@ pip install playwright websockets && python -m playwright install chromium
 #   Linux:  sudo apt install pulseaudio-utils
 #   macOS:  brew install blackhole-2ch ffmpeg
 #           → System Settings → Sound → Input → BlackHole 2ch
-#   Then set OPENAI_API_KEY or LUCIFER_MEET_REALTIME_KEY in ~/.lucifer/.env
+#   Then set OPENAI_API_KEY or NEPTUNE_MEET_REALTIME_KEY in ~/.neptune/.env
 ```
 
 For a remote node:
 ```bash
 # on the user's Mac (where Chrome is signed in):
 pip install playwright websockets && python -m playwright install chromium
-lucifer plugins enable google_meet
-lucifer meet node run --display-name my-mac    # persistent server
+neptune plugins enable google_meet
+neptune meet node run --display-name my-mac    # persistent server
 # copy the printed token
 
 # on the gateway:
-lucifer meet node approve my-mac ws://<mac-ip>:18789 <token>
-lucifer meet node ping my-mac                   # confirm reachable
+neptune meet node approve my-mac ws://<mac-ip>:18789 <token>
+neptune meet node ping my-mac                   # confirm reachable
 ```
 
-Run `lucifer meet setup` to preflight local prereqs.
+Run `neptune meet setup` to preflight local prereqs.
 
 ## Flow
 
 1. **Join** — call `meet_join(url=..., mode=..., node=...)`. Returns immediately.
-2. **Announce yourself** — no auto-consent. Say (in whatever channel the user is watching): "A Lucifer agent bot is in this call taking notes."
+2. **Announce yourself** — no auto-consent. Say (in whatever channel the user is watching): "A Neptune agent bot is in this call taking notes."
 3. **Poll** — `meet_status()` for liveness, `meet_transcript(last=20)` for recent captions. Don't re-read the whole transcript every turn.
 4. **Speak (realtime only)** — `meet_say(text="...")` queues text for TTS. The speech lags by ~2s. Don't spam it.
 5. **Leave** — `meet_leave()` when done, or set `duration="30m"` on `meet_join` for auto-leave.
@@ -105,8 +105,8 @@ Run `lucifer meet setup` to preflight local prereqs.
 ## Important limits
 
 - Captions are only as good as Google Meet's live captions. English-biased, lossy on overlapping speakers.
-- Guest mode sits in the lobby until a host admits. Warn the user; `lucifer meet auth` avoids this.
-- **Lobby timeout**: if the host doesn't admit the bot within 5 minutes (configurable via `LUCIFER_MEET_LOBBY_TIMEOUT` env), the bot leaves and `meet_status` reports `leaveReason: "lobby_timeout"`.
+- Guest mode sits in the lobby until a host admits. Warn the user; `neptune meet auth` avoids this.
+- **Lobby timeout**: if the host doesn't admit the bot within 5 minutes (configurable via `NEPTUNE_MEET_LOBBY_TIMEOUT` env), the bot leaves and `meet_status` reports `leaveReason: "lobby_timeout"`.
 - **One active meeting per install per location.** A second `meet_join` leaves the first.
 - **Windows not supported.**
 - Realtime mode needs a virtual audio device. If the audio bridge setup fails, the bot falls back to transcribe mode and flags it in `meet_status().error`.
@@ -125,7 +125,7 @@ Run `lucifer meet setup` to preflight local prereqs.
 | `captioning` | Caption observer is installed. |
 | `transcriptLines` / `lastCaptionAt` | Transcript progress. |
 | `realtime` / `realtimeReady` | Realtime mode provisioned / WS connected. |
-| `realtimeDevice` | Audio device name the bot is feeding (e.g. `lucifer_meet_src`). |
+| `realtimeDevice` | Audio device name the bot is feeding (e.g. `neptune_meet_src`). |
 | `audioBytesOut` / `lastAudioOutAt` | How much PCM the OpenAI session has produced. |
 | `lastBargeInAt` | Timestamp of the most recent `response.cancel` sent. |
 | `leaveReason` | `duration_expired`, `lobby_timeout`, `denied`, `page_closed`, or null. |
@@ -135,7 +135,7 @@ Run `lucifer meet setup` to preflight local prereqs.
 
 Local:
 ```
-$LUCIFER_HOME/workspace/meetings/<meeting-id>/transcript.txt
+$NEPTUNE_HOME/workspace/meetings/<meeting-id>/transcript.txt
 ```
 
 Remote node: transcript lives on the node host's disk. Use `meet_transcript(node=...)` to read it over RPC.
@@ -144,5 +144,5 @@ Remote node: transcript lives on the node host's disk. Use `meet_transcript(node
 
 - URL regex: only `https://meet.google.com/...` URLs pass.
 - No calendar scanning. No auto-dial.
-- Remote nodes use bearer-token auth; tokens are generated on the node (32 hex chars, persisted in `$LUCIFER_HOME/workspace/meetings/node_token.json`) and must be copied to the gateway via `lucifer meet node approve`.
+- Remote nodes use bearer-token auth; tokens are generated on the node (32 hex chars, persisted in `$NEPTUNE_HOME/workspace/meetings/node_token.json`) and must be copied to the gateway via `neptune meet node approve`.
 - `meet_say` text is rate-limited by the OpenAI Realtime session; spam-protection is the bot's problem, not yours, but still — don't queue hundreds of lines.

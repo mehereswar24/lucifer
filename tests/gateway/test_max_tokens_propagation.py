@@ -6,7 +6,7 @@ free models, Ollama Cloud, custom OpenAI-compatible endpoints) truncated long
 generations with `finish_reason="length"`.
 
 Precedence verified here:
-    LUCIFER_MAX_TOKENS env  >  model.max_tokens  >  per-provider
+    NEPTUNE_MAX_TOKENS env  >  model.max_tokens  >  per-provider
     max_output_tokens  >  None
 """
 
@@ -20,30 +20,30 @@ import pytest
 
 @pytest.fixture
 def isolated_home(tmp_path, monkeypatch):
-    """Isolated LUCIFER_HOME with a writable config.yaml and a clean module cache.
+    """Isolated NEPTUNE_HOME with a writable config.yaml and a clean module cache.
 
-    These tests deliberately re-import ``lucifer_cli`` / ``gateway`` so each
+    These tests deliberately re-import ``neptune_cli`` / ``gateway`` so each
     config write is read fresh. To avoid leaking that purge into sibling test
     files in the same worker (which breaks their import-time mocks), we snapshot
     the affected modules and restore them on teardown.
     """
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-    monkeypatch.delenv("LUCIFER_MAX_TOKENS", raising=False)
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+    monkeypatch.delenv("NEPTUNE_MAX_TOKENS", raising=False)
 
     _saved = {
         k: v
         for k, v in sys.modules.items()
-        if k.startswith(("lucifer_cli", "gateway"))
+        if k.startswith(("neptune_cli", "gateway"))
     }
 
     def write_cfg(body: str) -> None:
-        (lucifer_home / "config.yaml").write_text(textwrap.dedent(body))
+        (neptune_home / "config.yaml").write_text(textwrap.dedent(body))
 
     def fresh_gateway():
         for mod in list(sys.modules.keys()):
-            if mod.startswith(("lucifer_cli", "gateway")):
+            if mod.startswith(("neptune_cli", "gateway")):
                 del sys.modules[mod]
         return importlib.import_module("gateway.run")
 
@@ -53,7 +53,7 @@ def isolated_home(tmp_path, monkeypatch):
         # Drop anything we (re)imported, then restore the pre-test snapshot so
         # the next test file sees the module objects it was loaded with.
         for k in list(sys.modules.keys()):
-            if k.startswith(("lucifer_cli", "gateway")):
+            if k.startswith(("neptune_cli", "gateway")):
                 del sys.modules[k]
         sys.modules.update(_saved)
 
@@ -118,9 +118,9 @@ def test_global_max_tokens_beats_per_provider(isolated_home):
 
 
 def test_env_override_beats_everything(isolated_home, monkeypatch):
-    """LUCIFER_MAX_TOKENS is the internal override mechanism (highest priority)."""
+    """NEPTUNE_MAX_TOKENS is the internal override mechanism (highest priority)."""
     write_cfg, fresh_gateway = isolated_home
-    monkeypatch.setenv("LUCIFER_MAX_TOKENS", "2048")
+    monkeypatch.setenv("NEPTUNE_MAX_TOKENS", "2048")
     write_cfg(
         """
         model:
@@ -160,9 +160,9 @@ def test_lift_helper_accepts_alias_and_rejects_garbage(isolated_home):
     write_cfg, _ = isolated_home
     write_cfg("model:\n  provider: openrouter\n")
     for mod in list(sys.modules.keys()):
-        if mod.startswith("lucifer_cli"):
+        if mod.startswith("neptune_cli"):
             del sys.modules[mod]
-    rp = importlib.import_module("lucifer_cli.runtime_provider")
+    rp = importlib.import_module("neptune_cli.runtime_provider")
 
     out: dict = {}
     rp._lift_max_output_tokens({"max_output_tokens": 8192}, out)

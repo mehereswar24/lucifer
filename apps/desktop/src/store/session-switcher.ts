@@ -1,6 +1,6 @@
 import { atom } from 'nanostores'
 
-import type { SessionInfo } from '@/types/lucifer'
+import type { SessionInfo } from '@/types/neptune'
 
 import { $selectedStoredSessionId, $sessions } from './session'
 

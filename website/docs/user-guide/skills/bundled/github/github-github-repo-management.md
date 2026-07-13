@@ -17,7 +17,7 @@ Clone/create/fork repos; manage remotes, releases.
 | Source | Bundled (installed by default) |
 | Path | `skills/github/github-repo-management` |
 | Version | `1.1.0` |
-| Author | Lucifer Agent |
+| Author | Neptune Agent |
 | License | MIT |
 | Platforms | linux, macos, windows |
 | Tags | `GitHub`, `Repositories`, `Git`, `Releases`, `Secrets`, `Configuration` |
@@ -26,7 +26,7 @@ Clone/create/fork repos; manage remotes, releases.
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Lucifer loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Neptune loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # GitHub Repository Management
@@ -45,8 +45,8 @@ if command -v gh &>/dev/null && gh auth status &>/dev/null; then
 else
   AUTH="git"
   if [ -z "$GITHUB_TOKEN" ]; then
-    if _lucifer_env="${LUCIFER_HOME:-$HOME/.lucifer}/.env"; [ -f "$_lucifer_env" ] && grep -q "^GITHUB_TOKEN=" "$_lucifer_env"; then
-      GITHUB_TOKEN=$(grep "^GITHUB_TOKEN=" "$_lucifer_env" | head -1 | cut -d= -f2 | tr -d '\n\r')
+    if _neptune_env="${NEPTUNE_HOME:-$HOME/.neptune}/.env"; [ -f "$_neptune_env" ] && grep -q "^GITHUB_TOKEN=" "$_neptune_env"; then
+      GITHUB_TOKEN=$(grep "^GITHUB_TOKEN=" "$_neptune_env" | head -1 | cut -d= -f2 | tr -d '\n\r')
     elif grep -q "github.com" ~/.git-credentials 2>/dev/null; then
       GITHUB_TOKEN=$(grep "github.com" ~/.git-credentials 2>/dev/null | head -1 | sed 's|https://[^:]*:\([^@]*\)@.*|\1|')
     fi

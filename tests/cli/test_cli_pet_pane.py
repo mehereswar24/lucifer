@@ -1,7 +1,7 @@
 """The base-CLI petdex pane: reactive half-block sprite above the prompt.
 
 Mirrors the TUI's PetPane. The methods are tested in isolation via __new__ so
-we don't pay the full LuciferCLI.__init__ cost; a synthetic spritesheet exercises
+we don't pay the full NeptuneCLI.__init__ cost; a synthetic spritesheet exercises
 the real engine decode + half-block fragment building.
 """
 
@@ -14,17 +14,17 @@ import pytest
 from agent.pet import store
 from agent.pet.constants import FRAME_H, FRAME_W
 from agent.pet.render import PetRenderer
-from cli import LuciferCLI
+from cli import NeptuneCLI
 
 
 @pytest.fixture
 def boba_like(tmp_path, monkeypatch):
-    """Install a synthetic pet into a temp LUCIFER_HOME and return its slug."""
+    """Install a synthetic pet into a temp NEPTUNE_HOME and return its slug."""
     from PIL import Image
 
-    home = tmp_path / ".lucifer"
+    home = tmp_path / ".neptune"
     home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(home))
 
     cols, rows = 8, 9
     sheet = Image.new("RGBA", (FRAME_W * cols, FRAME_H * rows), (0, 0, 0, 0))
@@ -44,7 +44,7 @@ def boba_like(tmp_path, monkeypatch):
 
 
 def _make_cli():
-    cli_obj = LuciferCLI.__new__(LuciferCLI)
+    cli_obj = NeptuneCLI.__new__(NeptuneCLI)
     cli_obj._app = None
     cli_obj._pet_lock = threading.Lock()
     cli_obj._pet_enabled = False
@@ -55,7 +55,7 @@ def _make_cli():
     cli_obj._pet_frames_cache = {}
     cli_obj._pet_frame_idx = 0
     cli_obj._agent_running = False
-    # Transient-beat + reasoning state (set by LuciferCLI.__init__ in production).
+    # Transient-beat + reasoning state (set by NeptuneCLI.__init__ in production).
     cli_obj._pet_event = ""
     cli_obj._pet_event_until = 0.0
     cli_obj._pet_reasoning = False
@@ -115,7 +115,7 @@ def test_pet_fragments_render_half_blocks(boba_like):
 
 
 def test_pet_resolve_config_enables_and_disables(boba_like):
-    from lucifer_cli.config import load_config, save_config
+    from neptune_cli.config import load_config, save_config
 
     cli_obj = _make_cli()
 

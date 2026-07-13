@@ -1,26 +1,26 @@
 import type {
-  LuciferGitBranch,
-  LuciferGitWorktree,
-  LuciferRepoStatus,
-  LuciferReviewList,
-  LuciferReviewShipInfo
+  NeptuneGitBranch,
+  NeptuneGitWorktree,
+  NeptuneRepoStatus,
+  NeptuneReviewList,
+  NeptuneReviewShipInfo
 } from '@/global'
 
 import { desktopFsProfile, isDesktopFsRemoteMode } from './desktop-fs'
 
 // Remote-aware git facade. Locally the desktop runs git through Electron
-// (window.luciferDesktop.git); on a remote gateway that's the wrong filesystem,
+// (window.neptuneDesktop.git); on a remote gateway that's the wrong filesystem,
 // so we mirror the same surface over the dashboard REST API (/api/git/*) — the
 // coding rail, worktree lanes, review pane, and branch ops then act on the
 // BACKEND repo where sessions actually run. Mirrors desktop-fs.ts.
 
-type GitBridge = NonNullable<NonNullable<Window['luciferDesktop']>['git']>
+type GitBridge = NonNullable<NonNullable<Window['neptuneDesktop']>['git']>
 
 function desktopApi<T>(path: string, body?: Record<string, unknown>): Promise<T> {
-  const desktop = window.luciferDesktop
+  const desktop = window.neptuneDesktop
 
   if (!desktop) {
-    throw new Error('Lucifer Desktop bridge is unavailable')
+    throw new Error('Neptune Desktop bridge is unavailable')
   }
 
   return desktop.api<T>(
@@ -46,7 +46,7 @@ function gitPost<T>(route: string, body: Record<string, unknown>): Promise<T> {
 
 const remoteGit: GitBridge = {
   worktreeList: async repoPath =>
-    (await gitGet<{ worktrees: LuciferGitWorktree[] }>('worktrees', { path: repoPath })).worktrees,
+    (await gitGet<{ worktrees: NeptuneGitWorktree[] }>('worktrees', { path: repoPath })).worktrees,
 
   worktreeAdd: (repoPath, options) => gitPost('worktree/add', { path: repoPath, ...options }),
 
@@ -56,16 +56,16 @@ const remoteGit: GitBridge = {
   branchSwitch: (repoPath, branch) => gitPost('branch/switch', { branch, path: repoPath }),
 
   branchList: async repoPath =>
-    (await gitGet<{ branches: LuciferGitBranch[] }>('branches', { path: repoPath })).branches,
+    (await gitGet<{ branches: NeptuneGitBranch[] }>('branches', { path: repoPath })).branches,
 
-  repoStatus: repoPath => gitGet<LuciferRepoStatus | null>('status', { path: repoPath }),
+  repoStatus: repoPath => gitGet<NeptuneRepoStatus | null>('status', { path: repoPath }),
 
   fileDiff: async (repoPath, filePath) =>
     (await gitGet<{ diff: string }>('file-diff', { file: filePath, path: repoPath })).diff,
 
   review: {
     list: (repoPath, scope, baseRef) =>
-      gitGet<LuciferReviewList>('review/list', { base: baseRef, path: repoPath, scope }),
+      gitGet<NeptuneReviewList>('review/list', { base: baseRef, path: repoPath, scope }),
 
     diff: async (repoPath, filePath, scope, baseRef, staged) =>
       (await gitGet<{ diff: string }>('review/diff', { base: baseRef, file: filePath, path: repoPath, scope, staged }))
@@ -86,7 +86,7 @@ const remoteGit: GitBridge = {
 
     push: repoPath => gitPost('review/push', { path: repoPath }),
 
-    shipInfo: repoPath => gitGet<LuciferReviewShipInfo>('review/ship-info', { path: repoPath }),
+    shipInfo: repoPath => gitGet<NeptuneReviewShipInfo>('review/ship-info', { path: repoPath }),
 
     createPr: repoPath => gitPost('review/create-pr', { path: repoPath })
   },
@@ -97,5 +97,5 @@ const remoteGit: GitBridge = {
 }
 
 export function desktopGit(): GitBridge | undefined {
-  return isDesktopFsRemoteMode() ? remoteGit : window.luciferDesktop?.git
+  return isDesktopFsRemoteMode() ? remoteGit : window.neptuneDesktop?.git
 }

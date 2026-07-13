@@ -1,8 +1,8 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useMemo, useState } from 'react'
 
-import type { LuciferGitWorktree } from '@/global'
-import type { SessionInfo } from '@/lucifer'
+import type { NeptuneGitWorktree } from '@/global'
+import type { SessionInfo } from '@/neptune'
 import { desktopGit } from '@/lib/desktop-git'
 import { mapPool } from '@/lib/pool'
 import { $sidebarWorkspaceCollapsedIds, toggleWorkspaceNodeCollapsed } from '@/store/layout'
@@ -81,8 +81,8 @@ export function sortProjectsForOverview(
 export function useRepoWorktreeMap(
   repoPaths: string[],
   enabled: boolean
-): [Record<string, LuciferGitWorktree[]>, boolean] {
-  const [map, setMap] = useState<Record<string, LuciferGitWorktree[]>>({})
+): [Record<string, NeptuneGitWorktree[]>, boolean] {
+  const [map, setMap] = useState<Record<string, NeptuneGitWorktree[]>>({})
   const [loading, setLoading] = useState(false)
   const key = useMemo(() => pathListKey(repoPaths), [repoPaths])
   // Refetch when a worktree is added/removed so a new lane shows immediately.

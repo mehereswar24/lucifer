@@ -1,4 +1,4 @@
-//! Lucifer Setup — Tauri entrypoint.
+//! Neptune Setup — Tauri entrypoint.
 //!
 //! Spawns a single window pointed at the React frontend (apps/bootstrap-installer/src/).
 //! All install-time work lives in `bootstrap.rs` and is invoked through the Tauri
@@ -21,7 +21,7 @@ use tokio::sync::Mutex;
 /// How the installer was invoked. Resolved once from the process args in
 /// `run()` and exposed to the frontend via `get_mode` so it can route to the
 /// install flow (first-run onboarding) or the update flow (driven by the
-/// desktop app handing off via `Lucifer-Setup.exe --update`).
+/// desktop app handing off via `Neptune-Setup.exe --update`).
 ///
 /// Bare launch (double-click, first-run) => Install.
 /// `--update` (spawned by the desktop's "Update" button) => Update.
@@ -93,17 +93,17 @@ fn get_mode(state: tauri::State<'_, Arc<AppState>>) -> AppMode {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Tracing → bootstrap-installer.log under LUCIFER_HOME/logs/ so install
+    // Tracing → bootstrap-installer.log under NEPTUNE_HOME/logs/ so install
     // failures leave a trail for support. Console output also goes here in
     // debug builds.
     let _guard = paths::init_logging();
 
     let mode = AppMode::from_args(std::env::args().skip(1));
     // Escape hatch: `--reinstall`/`--repair` forces the installer UI even when
-    // Lucifer is already installed, so users can re-run setup to repair a broken
+    // Neptune is already installed, so users can re-run setup to repair a broken
     // install instead of the launcher fast path silently relaunching the app.
     let force_setup = force_setup_from_args(std::env::args().skip(1));
-    tracing::info!(?mode, force_setup, "Lucifer installer starting");
+    tracing::info!(?mode, force_setup, "Neptune installer starting");
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -114,31 +114,31 @@ pub fn run() {
         .setup(move |app| {
             use tauri::Manager;
             // Launcher fast path (macOS only): a bare ("Install") launch when
-            // Lucifer is already installed should NOT show the installer or
+            // Neptune is already installed should NOT show the installer or
             // rebuild — it should just open the app, so the /Applications
-            // "Lucifer" doubles as a normal launcher (first run installs, every
+            // "Neptune" doubles as a normal launcher (first run installs, every
             // later run launches instantly). The window is kept hidden until
             // here via `"visible": false` so this path never flashes a window.
             //
             // Gated to macOS deliberately: on Windows/Linux the installer keeps
             // its existing behavior (Windows users relaunch via the Start
-            // Menu/Desktop "Lucifer" shortcuts that install.ps1 creates, and a
+            // Menu/Desktop "Neptune" shortcuts that install.ps1 creates, and a
             // reliable detached relaunch there needs the DETACHED_PROCESS +
-            // startup-grace handling used by launch_lucifer_desktop — out of
+            // startup-grace handling used by launch_neptune_desktop — out of
             // scope here). So this is a pure no-op on non-macOS.
             //
             // `--reinstall`/`--repair` opts out so a broken install can be
             // repaired by re-running setup instead of launching the bad app.
             if cfg!(target_os = "macos") && mode == AppMode::Install && !force_setup {
-                let install_root = paths::lucifer_home().join("lucifer-agent");
-                if bootstrap::lucifer_is_installed(&install_root) {
+                let install_root = paths::neptune_home().join("neptune-agent");
+                if bootstrap::neptune_is_installed(&install_root) {
                     match bootstrap::spawn_installed_desktop(&install_root) {
                         Ok(()) => {
                             // Brief grace so the spawned app is registered
-                            // before we exit (mirrors launch_lucifer_desktop).
+                            // before we exit (mirrors launch_neptune_desktop).
                             std::thread::sleep(std::time::Duration::from_millis(200));
                             tracing::info!(
-                                "lucifer already installed — relaunched desktop; exiting installer"
+                                "neptune already installed — relaunched desktop; exiting installer"
                             );
                             app.handle().exit(0);
                             return Ok(());
@@ -175,14 +175,14 @@ pub fn run() {
             // Update lifecycle
             update::start_update,
             // Hand-off
-            bootstrap::launch_lucifer_desktop,
+            bootstrap::launch_neptune_desktop,
             // Diagnostics
             paths::get_log_path,
-            paths::get_lucifer_home,
+            paths::get_neptune_home,
             paths::open_log_dir,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Lucifer Setup");
+        .expect("error while running Neptune Setup");
 }
 
 #[cfg(test)]

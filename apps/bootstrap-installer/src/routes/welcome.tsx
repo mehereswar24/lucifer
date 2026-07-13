@@ -6,17 +6,17 @@ import { startInstall } from '../store'
  * Welcome screen.
  *
  * Mirrors the desktop's chat intro (apps/desktop/src/components/chat/intro.tsx):
- *   - LUCIFER AGENT wordmark rendered in Collapse Bold, uppercase, tracked
+ *   - NEPTUNE AGENT wordmark rendered in Collapse Bold, uppercase, tracked
  *   - mix-blend-plus-lighter so the type "glows" on the canvas
  *   - fit-text utility so the wordmark sizes itself to the column
  *
  * No install-path footer. The default install location is correct for
- * 99% of users; the rest will use the CLI installer with a -LuciferHome
+ * 99% of users; the rest will use the CLI installer with a -NeptuneHome
  * flag. Showing %LOCALAPPDATA% to grandma is developer-brain.
  */
 export default function Welcome() {
   return (
-    <div className="lucifer-fade-in flex h-full flex-col items-center justify-center gap-10 px-12 py-10">
+    <div className="neptune-fade-in flex h-full flex-col items-center justify-center gap-10 px-12 py-10">
       {/* Hero — same recipe the desktop's chat/intro.tsx uses */}
       <div className="w-full max-w-2xl min-w-0 text-center">
         <p
@@ -30,9 +30,9 @@ export default function Welcome() {
           }
         >
           <span>
-            <span>LUCIFER AGENT</span>
+            <span>NEPTUNE AGENT</span>
           </span>
-          <span aria-hidden="true">LUCIFER AGENT</span>
+          <span aria-hidden="true">NEPTUNE AGENT</span>
         </p>
 
         <p className="m-0 text-center text-base leading-normal tracking-tight text-muted-foreground">

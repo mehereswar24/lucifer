@@ -25,7 +25,7 @@ main-checkout install):
     cd <worktree>
     PYTHONPATH="$PWD" ../../.venv/bin/python tests/manual/cron_inchannel_e2e.py
 
-Uses a throwaway LUCIFER_HOME so it never touches ~/.lucifer. No real names.
+Uses a throwaway NEPTUNE_HOME so it never touches ~/.neptune. No real names.
 """
 
 import os
@@ -35,23 +35,23 @@ from pathlib import Path
 
 
 def _fresh_home():
-    """Point LUCIFER_HOME at a throwaway dir BEFORE importing gateway modules
-    (mirror.py binds _SESSIONS_INDEX from get_lucifer_home() at import time)."""
+    """Point NEPTUNE_HOME at a throwaway dir BEFORE importing gateway modules
+    (mirror.py binds _SESSIONS_INDEX from get_neptune_home() at import time)."""
     d = tempfile.mkdtemp(prefix="cron_inchannel_e2e_")
-    os.environ["LUCIFER_HOME"] = d
+    os.environ["NEPTUNE_HOME"] = d
     return Path(d)
 
 
 HOME = _fresh_home()
 
-# Import AFTER LUCIFER_HOME is set.
+# Import AFTER NEPTUNE_HOME is set.
 import cron.scheduler as sched  # noqa: E402
 import gateway.mirror as mirror  # noqa: E402
 from gateway.config import GatewayConfig, Platform  # noqa: E402
 from gateway.session import SessionStore, SessionSource, build_session_key  # noqa: E402
 
 # Force mirror.py's module-level index path to our temp home (it may have bound
-# a different get_lucifer_home() at import if something imported it earlier).
+# a different get_neptune_home() at import if something imported it earlier).
 mirror._SESSIONS_DIR = HOME / "sessions"
 mirror._SESSIONS_INDEX = HOME / "sessions" / "sessions.json"
 
@@ -121,7 +121,7 @@ def _brief_in_transcript(store, sid):
     """Best-effort read of the session transcript to confirm the brief landed."""
     # Try the SQLite DB first (the mirror writes both JSONL + SQLite).
     try:
-        from lucifer_state import SessionDB
+        from neptune_state import SessionDB
         db = SessionDB()
         msgs = db.get_messages(sid)
         for m in msgs:
@@ -141,7 +141,7 @@ def _brief_in_transcript(store, sid):
 
 def main():
     print(f"scheduler module: {sched.__file__}")
-    print(f"LUCIFER_HOME (throwaway): {HOME}")
+    print(f"NEPTUNE_HOME (throwaway): {HOME}")
     if "cron-inchannel" not in sched.__file__:
         print("WARNING: not the worktree scheduler — set PYTHONPATH=$PWD", file=sys.stderr)
 

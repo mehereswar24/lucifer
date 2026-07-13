@@ -26,9 +26,9 @@ const {
 // --- uninstallArgsForMode ---
 
 test('uninstallArgsForMode maps each mode to the module-runner argv', () => {
-  assert.deepEqual(uninstallArgsForMode('gui'), ['-m', 'lucifer_cli.uninstall', '--mode', 'gui'])
-  assert.deepEqual(uninstallArgsForMode('lite'), ['-m', 'lucifer_cli.uninstall', '--mode', 'lite'])
-  assert.deepEqual(uninstallArgsForMode('full'), ['-m', 'lucifer_cli.uninstall', '--mode', 'full'])
+  assert.deepEqual(uninstallArgsForMode('gui'), ['-m', 'neptune_cli.uninstall', '--mode', 'gui'])
+  assert.deepEqual(uninstallArgsForMode('lite'), ['-m', 'neptune_cli.uninstall', '--mode', 'lite'])
+  assert.deepEqual(uninstallArgsForMode('full'), ['-m', 'neptune_cli.uninstall', '--mode', 'full'])
 })
 
 test('uninstallArgsForMode throws on an unknown mode (no silent full wipe)', () => {
@@ -56,12 +56,12 @@ test('mode predicates classify what each mode removes', () => {
 
 test('resolveRemovableAppPath finds the .app bundle on macOS', () => {
   assert.equal(
-    resolveRemovableAppPath('/Applications/Lucifer.app/Contents/MacOS/Lucifer', 'darwin'),
-    '/Applications/Lucifer.app'
+    resolveRemovableAppPath('/Applications/Neptune.app/Contents/MacOS/Neptune', 'darwin'),
+    '/Applications/Neptune.app'
   )
   assert.equal(
-    resolveRemovableAppPath('/Users/x/Applications/Lucifer.app/Contents/MacOS/Lucifer', 'darwin'),
-    '/Users/x/Applications/Lucifer.app'
+    resolveRemovableAppPath('/Users/x/Applications/Neptune.app/Contents/MacOS/Neptune', 'darwin'),
+    '/Users/x/Applications/Neptune.app'
   )
 })
 
@@ -80,30 +80,30 @@ test('resolveRemovableAppPath: dev-run .app resolves (safety is shouldRemoveAppB
 
 test('resolveRemovableAppPath finds the install dir on Windows', () => {
   assert.equal(
-    resolveRemovableAppPath('C:\\Users\\x\\AppData\\Local\\Programs\\Lucifer\\Lucifer.exe', 'win32'),
-    'C:\\Users\\x\\AppData\\Local\\Programs\\Lucifer'
+    resolveRemovableAppPath('C:\\Users\\x\\AppData\\Local\\Programs\\Neptune\\Neptune.exe', 'win32'),
+    'C:\\Users\\x\\AppData\\Local\\Programs\\Neptune'
   )
   assert.equal(
-    resolveRemovableAppPath('C:\\Users\\x\\AppData\\Local\\lucifer-desktop\\Lucifer.exe', 'win32'),
-    'C:\\Users\\x\\AppData\\Local\\lucifer-desktop'
+    resolveRemovableAppPath('C:\\Users\\x\\AppData\\Local\\neptune-desktop\\Neptune.exe', 'win32'),
+    'C:\\Users\\x\\AppData\\Local\\neptune-desktop'
   )
 })
 
 test('resolveRemovableAppPath returns null for an unrecognized Windows dir', () => {
-  assert.equal(resolveRemovableAppPath('C:\\Temp\\foo\\Lucifer.exe', 'win32'), null)
+  assert.equal(resolveRemovableAppPath('C:\\Temp\\foo\\Neptune.exe', 'win32'), null)
 })
 
 test('resolveRemovableAppPath uses APPIMAGE on Linux when set', () => {
   assert.equal(
-    resolveRemovableAppPath('/tmp/.mount_LuciferXXXX/lucifer', 'linux', { APPIMAGE: '/home/x/Apps/Lucifer.AppImage' }),
-    '/home/x/Apps/Lucifer.AppImage'
+    resolveRemovableAppPath('/tmp/.mount_NeptuneXXXX/neptune', 'linux', { APPIMAGE: '/home/x/Apps/Neptune.AppImage' }),
+    '/home/x/Apps/Neptune.AppImage'
   )
 })
 
 test('resolveRemovableAppPath finds the unpacked dir on Linux', () => {
-  assert.equal(resolveRemovableAppPath('/opt/lucifer/linux-unpacked/lucifer', 'linux', {}), '/opt/lucifer/linux-unpacked')
+  assert.equal(resolveRemovableAppPath('/opt/neptune/linux-unpacked/neptune', 'linux', {}), '/opt/neptune/linux-unpacked')
   // A system-package install (/usr/bin) → null, left to apt/dnf.
-  assert.equal(resolveRemovableAppPath('/usr/bin/lucifer', 'linux', {}), null)
+  assert.equal(resolveRemovableAppPath('/usr/bin/neptune', 'linux', {}), null)
 })
 
 test('resolveRemovableAppPath returns null for an empty exe path', () => {
@@ -114,8 +114,8 @@ test('resolveRemovableAppPath returns null for an empty exe path', () => {
 // --- shouldRemoveAppBundle ---
 
 test('shouldRemoveAppBundle requires packaged AND a resolved path', () => {
-  assert.equal(shouldRemoveAppBundle(true, '/Applications/Lucifer.app'), true)
-  assert.equal(shouldRemoveAppBundle(false, '/Applications/Lucifer.app'), false)
+  assert.equal(shouldRemoveAppBundle(true, '/Applications/Neptune.app'), true)
+  assert.equal(shouldRemoveAppBundle(false, '/Applications/Neptune.app'), false)
   assert.equal(shouldRemoveAppBundle(true, null), false)
   assert.equal(shouldRemoveAppBundle(false, null), false)
 })
@@ -125,37 +125,37 @@ test('shouldRemoveAppBundle requires packaged AND a resolved path', () => {
 test('buildPosixCleanupScript waits for the PID, runs the uninstall module, removes bundle', () => {
   const script = buildPosixCleanupScript({
     desktopPid: 4321,
-    pythonExe: '/home/x/.lucifer/lucifer-agent/venv/bin/python',
+    pythonExe: '/home/x/.neptune/neptune-agent/venv/bin/python',
     pythonPath: null,
-    agentRoot: '/home/x/.lucifer/lucifer-agent',
-    uninstallArgs: ['-m', 'lucifer_cli.uninstall', '--mode', 'gui'],
-    appPath: '/opt/lucifer/linux-unpacked',
-    luciferHome: '/home/x/.lucifer'
+    agentRoot: '/home/x/.neptune/neptune-agent',
+    uninstallArgs: ['-m', 'neptune_cli.uninstall', '--mode', 'gui'],
+    appPath: '/opt/neptune/linux-unpacked',
+    neptuneHome: '/home/x/.neptune'
   })
   assert.match(script, /^#!\/bin\/bash/)
   assert.match(script, /pid=4321/)
   assert.match(script, /kill -0 "\$pid"/)
   // bounded wait (~30s), not unbounded
   assert.match(script, /seq 1 60/)
-  assert.match(script, /'-m' 'lucifer_cli\.uninstall' '--mode' 'gui'/)
-  assert.match(script, /rm -rf '\/opt\/lucifer\/linux-unpacked'/)
-  assert.match(script, /export LUCIFER_HOME='\/home\/x\/\.lucifer'/)
+  assert.match(script, /'-m' 'neptune_cli\.uninstall' '--mode' 'gui'/)
+  assert.match(script, /rm -rf '\/opt\/neptune\/linux-unpacked'/)
+  assert.match(script, /export NEPTUNE_HOME='\/home\/x\/\.neptune'/)
 })
 
 test('buildPosixCleanupScript exports PYTHONPATH when pythonPath is set (lite/full)', () => {
   const script = buildPosixCleanupScript({
     desktopPid: 1,
     pythonExe: '/usr/bin/python3',
-    pythonPath: '/home/x/.lucifer/lucifer-agent',
-    agentRoot: '/home/x/.lucifer/lucifer-agent',
-    uninstallArgs: ['-m', 'lucifer_cli.uninstall', '--mode', 'full'],
+    pythonPath: '/home/x/.neptune/neptune-agent',
+    agentRoot: '/home/x/.neptune/neptune-agent',
+    uninstallArgs: ['-m', 'neptune_cli.uninstall', '--mode', 'full'],
     appPath: null,
-    luciferHome: '/home/x/.lucifer'
+    neptuneHome: '/home/x/.neptune'
   })
-  // System python + source on PYTHONPATH so import lucifer_cli works while the
+  // System python + source on PYTHONPATH so import neptune_cli works while the
   // venv is torn down.
-  assert.match(script, /export PYTHONPATH='\/home\/x\/\.lucifer\/lucifer-agent'/)
-  assert.match(script, /'\/usr\/bin\/python3' '-m' 'lucifer_cli\.uninstall' '--mode' 'full'/)
+  assert.match(script, /export PYTHONPATH='\/home\/x\/\.neptune\/neptune-agent'/)
+  assert.match(script, /'\/usr\/bin\/python3' '-m' 'neptune_cli\.uninstall' '--mode' 'full'/)
 })
 
 test('buildPosixCleanupScript omits PYTHONPATH when pythonPath is null (gui)', () => {
@@ -164,9 +164,9 @@ test('buildPosixCleanupScript omits PYTHONPATH when pythonPath is null (gui)', (
     pythonExe: '/p/python',
     pythonPath: null,
     agentRoot: '/a',
-    uninstallArgs: ['-m', 'lucifer_cli.uninstall', '--mode', 'gui'],
+    uninstallArgs: ['-m', 'neptune_cli.uninstall', '--mode', 'gui'],
     appPath: null,
-    luciferHome: '/h'
+    neptuneHome: '/h'
   })
   assert.doesNotMatch(script, /export PYTHONPATH/)
 })
@@ -177,13 +177,13 @@ test('buildPosixCleanupScript omits the bundle rm when appPath is null', () => {
     pythonExe: '/p/python',
     pythonPath: null,
     agentRoot: '/a',
-    uninstallArgs: ['-m', 'lucifer_cli.uninstall', '--mode', 'lite'],
+    uninstallArgs: ['-m', 'neptune_cli.uninstall', '--mode', 'lite'],
     appPath: null,
-    luciferHome: '/h'
+    neptuneHome: '/h'
   })
   assert.doesNotMatch(script, /rm -rf '\//)
   // Still runs the uninstall.
-  assert.match(script, /'-m' 'lucifer_cli\.uninstall' '--mode' 'lite'/)
+  assert.match(script, /'-m' 'neptune_cli\.uninstall' '--mode' 'lite'/)
 })
 
 test('buildPosixCleanupScript single-quote-escapes paths with apostrophes', () => {
@@ -192,9 +192,9 @@ test('buildPosixCleanupScript single-quote-escapes paths with apostrophes', () =
     pythonExe: "/home/o'brien/python",
     pythonPath: null,
     agentRoot: '/a',
-    uninstallArgs: ['-m', 'lucifer_cli.uninstall', '--mode', 'gui'],
+    uninstallArgs: ['-m', 'neptune_cli.uninstall', '--mode', 'gui'],
     appPath: null,
-    luciferHome: '/h'
+    neptuneHome: '/h'
   })
   // The apostrophe is closed-escaped-reopened so the shell sees the literal.
   assert.match(script, /'\/home\/o'\\''brien\/python'/)
@@ -206,24 +206,24 @@ test('buildWindowsCleanupScript waits (bounded) for PID, runs uninstall, rmdir b
   const script = buildWindowsCleanupScript({
     desktopPid: 9988,
     pythonExe: 'C:\\Python313\\python.exe',
-    pythonPath: 'C:\\lucifer',
-    agentRoot: 'C:\\lucifer',
-    uninstallArgs: ['-m', 'lucifer_cli.uninstall', '--mode', 'full'],
-    appPath: 'C:\\Users\\x\\AppData\\Local\\Programs\\Lucifer',
-    luciferHome: 'C:\\Users\\x\\AppData\\Local\\lucifer'
+    pythonPath: 'C:\\neptune',
+    agentRoot: 'C:\\neptune',
+    uninstallArgs: ['-m', 'neptune_cli.uninstall', '--mode', 'full'],
+    appPath: 'C:\\Users\\x\\AppData\\Local\\Programs\\Neptune',
+    neptuneHome: 'C:\\Users\\x\\AppData\\Local\\neptune'
   })
   assert.match(script, /@echo off/)
   assert.match(script, /set "PID=9988"/)
-  // PYTHONPATH set so a system python can import lucifer_cli from source.
-  assert.match(script, /set "PYTHONPATH=C:\\lucifer;%PYTHONPATH%"/)
-  assert.match(script, /"C:\\Python313\\python.exe" "-m" "lucifer_cli\.uninstall" "--mode" "full"/)
+  // PYTHONPATH set so a system python can import neptune_cli from source.
+  assert.match(script, /set "PYTHONPATH=C:\\neptune;%PYTHONPATH%"/)
+  assert.match(script, /"C:\\Python313\\python.exe" "-m" "neptune_cli\.uninstall" "--mode" "full"/)
   // Bounded wait-loop (no infinite loop), whole-token PID match (no substring).
   assert.match(script, /if %waited% geq 60 goto waited_done/)
   assert.match(script, /findstr \/r \/c:" %PID% "/)
   assert.doesNotMatch(script, /find "%PID%"/) // the old substring-prone form is gone
   // Removal is a retry loop (Windows releases dir handles lazily).
   assert.match(script, /:rmloop/)
-  assert.match(script, /rmdir \/s \/q "C:\\Users\\x\\AppData\\Local\\Programs\\Lucifer" >nul 2>&1/)
+  assert.match(script, /rmdir \/s \/q "C:\\Users\\x\\AppData\\Local\\Programs\\Neptune" >nul 2>&1/)
   assert.match(script, /if %tries% geq 10 goto rmdone/)
   assert.match(script, /del "%~f0"/)
 })
@@ -234,9 +234,9 @@ test('buildWindowsCleanupScript omits PYTHONPATH + rmdir when not needed (gui, n
     pythonExe: 'C:\\h\\venv\\Scripts\\python.exe',
     pythonPath: null,
     agentRoot: 'C:\\h',
-    uninstallArgs: ['-m', 'lucifer_cli.uninstall', '--mode', 'gui'],
+    uninstallArgs: ['-m', 'neptune_cli.uninstall', '--mode', 'gui'],
     appPath: null,
-    luciferHome: 'C:\\h'
+    neptuneHome: 'C:\\h'
   })
   assert.doesNotMatch(script, /rmdir/)
   assert.doesNotMatch(script, /set "PYTHONPATH=/)

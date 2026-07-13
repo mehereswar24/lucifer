@@ -24,9 +24,9 @@ API_PATH = (
 
 @pytest.fixture
 def bridge_module(monkeypatch, tmp_path):
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
     spec = importlib.util.spec_from_file_location("gws_bridge_test", BRIDGE_PATH)
     module = importlib.util.module_from_spec(spec)
@@ -37,9 +37,9 @@ def bridge_module(monkeypatch, tmp_path):
 
 @pytest.fixture
 def api_module(monkeypatch, tmp_path):
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
     spec = importlib.util.spec_from_file_location("gws_api_test", API_PATH)
     module = importlib.util.module_from_spec(spec)

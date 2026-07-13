@@ -2,14 +2,14 @@
 
 Starting the CLI and immediately quitting (or rotating sessions with /new)
 used to leave empty untitled rows in the session DB that clutter /resume
-and `lucifer sessions list`. ``SessionDB.delete_session_if_empty`` removes
+and `neptune sessions list`. ``SessionDB.delete_session_if_empty`` removes
 a just-ended session row only when it never gained resumable content:
 no messages, no title, and no child sessions.
 """
 
 import pytest
 
-from lucifer_state import SessionDB
+from neptune_state import SessionDB
 
 
 @pytest.fixture()
@@ -106,12 +106,12 @@ class TestDeleteSessionIfEmpty:
 
 
 class TestCLIDiscardSessionIfEmpty:
-    """Wiring tests for LuciferCLI._discard_session_if_empty."""
+    """Wiring tests for NeptuneCLI._discard_session_if_empty."""
 
     def _make_cli(self, db):
-        from cli import LuciferCLI
+        from cli import NeptuneCLI
 
-        cli = LuciferCLI.__new__(LuciferCLI)
+        cli = NeptuneCLI.__new__(NeptuneCLI)
         cli._session_db = db
         cli.conversation_history = []
         return cli

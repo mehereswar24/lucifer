@@ -23,7 +23,7 @@ Content-Type: application/x-www-form-urlencoded
 
 client_id=5c733ab2-1903-400a-891e-7ba20c09e2a3
 scope=openid email personal_agent
-device_name=<your name> - <device>   # e.g. Max - Mac Mini; name from IDENTITY.md (OpenClaw) / ~/.lucifer/SOUL.md (Lucifer)
+device_name=<your name> - <device>   # e.g. Max - Mac Mini; name from IDENTITY.md (OpenClaw) / ~/.neptune/SOUL.md (Neptune)
 ```
 
 Show `verification_uri_complete` to the user. Poll:

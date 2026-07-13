@@ -1,4 +1,4 @@
-import { Box, Link, stringWidth, Text } from '@lucifer/ink'
+import { Box, Link, stringWidth, Text } from '@neptune/ink'
 import { Fragment, memo, type ReactNode, useMemo } from 'react'
 
 import { ensureEmojiPresentation } from '../lib/emoji.js'

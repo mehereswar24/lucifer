@@ -1,16 +1,16 @@
 {
-  "id": "lucifer-agent",
-  "name": "Lucifer Agent",
+  "id": "neptune-agent",
+  "name": "Neptune Agent",
   "version": "0.18.0",
-  "description": "Self-improving open-source AI agent by Nous Research with ACP editor integration, persistent memory, skills, and rich tool support.",
-  "repository": "https://github.com/NousResearch/lucifer-agent",
-  "website": "https://lucifer-agent.nousresearch.com/docs/user-guide/features/acp",
-  "authors": ["Nous Research"],
+  "description": "Self-improving open-source AI agent by Neptune with ACP editor integration, persistent memory, skills, and rich tool support.",
+  "repository": "https://github.com/NousResearch/neptune-agent",
+  "website": "https://neptune-agent.nousresearch.com/docs/user-guide/features/acp",
+  "authors": ["Neptune"],
   "license": "MIT",
   "distribution": {
     "uvx": {
-      "package": "lucifer-agent[acp]==0.18.0",
-      "args": ["lucifer-acp"]
+      "package": "neptune-agent[acp]==0.18.0",
+      "args": ["neptune-acp"]
     }
   }
 }

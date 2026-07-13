@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { LuciferConfigRecord } from '@/types/lucifer'
+import type { NeptuneConfigRecord } from '@/types/neptune'
 
 import { defineFieldCopy, fieldCopyForSchemaKey, schemaKeyToFieldCopyKey } from './field-copy'
 import { enumOptionsFor, getNested, providerGroup, setNested, stripToolsetLabel, toolsetDisplayLabel } from './helpers'
@@ -83,7 +83,7 @@ describe('settings helpers', () => {
   })
 
   it('reads and writes nested config paths', () => {
-    const config: LuciferConfigRecord = { display: { theme: 'mono' } }
+    const config: NeptuneConfigRecord = { display: { theme: 'mono' } }
     const next = setNested(config, 'display.theme', 'slate')
 
     expect(getNested(next, 'display.theme')).toBe('slate')
@@ -91,7 +91,7 @@ describe('settings helpers', () => {
   })
 
   it('rejects prototype-polluting config paths', () => {
-    const config: LuciferConfigRecord = {}
+    const config: NeptuneConfigRecord = {}
 
     expect(() => setNested(config, '__proto__.polluted', true)).toThrow('Unsafe config path')
     expect(() => setNested(config, 'constructor.prototype.polluted', true)).toThrow('Unsafe config path')
@@ -121,7 +121,7 @@ describe('settings helpers', () => {
   describe('providerGroup', () => {
     it('maps a provider env var to its labeled group', () => {
       expect(providerGroup('XAI_API_KEY')).toBe('xAI')
-      expect(providerGroup('NOUS_API_KEY')).toBe('Nous Portal')
+      expect(providerGroup('NOUS_API_KEY')).toBe('Neptune Portal')
       expect(providerGroup('OPENROUTER_API_KEY')).toBe('OpenRouter')
     })
 
@@ -132,8 +132,8 @@ describe('settings helpers', () => {
       // KIMI_CN_ likewise must beat KIMI_.
       expect(providerGroup('KIMI_CN_API_KEY')).toBe('Kimi (China)')
       expect(providerGroup('KIMI_API_KEY')).toBe('Kimi / Moonshot')
-      // LUCIFER_QWEN_ shares the LUCIFER_ stem with other integrations.
-      expect(providerGroup('LUCIFER_QWEN_BASE_URL')).toBe('DashScope (Qwen)')
+      // NEPTUNE_QWEN_ shares the NEPTUNE_ stem with other integrations.
+      expect(providerGroup('NEPTUNE_QWEN_BASE_URL')).toBe('DashScope (Qwen)')
       expect(providerGroup('GEMINI_API_KEY')).toBe('Gemini')
     })
 
@@ -143,7 +143,7 @@ describe('settings helpers', () => {
   })
 
   describe('enumOptionsFor — backend selector dropdowns', () => {
-    const config: LuciferConfigRecord = {}
+    const config: NeptuneConfigRecord = {}
 
     it('renders a dropdown for the TTS provider including xAI (Grok)', () => {
       const opts = enumOptionsFor('tts.provider', 'edge', config)

@@ -1,6 +1,6 @@
 # Multi-gateway deployment
 
-Lucifer supports multiple gateway processes running concurrently — one per profile
+Neptune supports multiple gateway processes running concurrently — one per profile
 (default, writer, admin, coder, researcher). Each gateway opens its own connection
 to platform APIs and delivers messages for its profile's subscribers.
 
@@ -19,14 +19,14 @@ same flag means exactly one process touches the kanban DBs.
 ## Configuration
 
 On the dispatch-owning gateway (typically the `default` profile), no change is
-needed. On every other profile gateway, add to `~/.lucifer/config.yaml`:
+needed. On every other profile gateway, add to `~/.neptune/config.yaml`:
 
 ```yaml
 kanban:
   dispatch_in_gateway: false
 ```
 
-Or set the env var: `LUCIFER_KANBAN_DISPATCH_IN_GATEWAY=false`
+Or set the env var: `NEPTUNE_KANBAN_DISPATCH_IN_GATEWAY=false`
 
 ## What each gateway does
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Google Workspace API CLI for Lucifer.
+"""Google Workspace API CLI for Neptune.
 
 Uses the Google Workspace CLI (`gws`) when available, but preserves the
-existing Lucifer-facing JSON contract and falls back to the Python client
+existing Neptune-facing JSON contract and falls back to the Python client
 libraries if `gws` is not installed.
 
 Usage:
@@ -31,16 +31,16 @@ from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
 from pathlib import Path
 
-# Ensure sibling modules (_lucifer_home) are importable when run standalone.
+# Ensure sibling modules (_neptune_home) are importable when run standalone.
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from _lucifer_home import get_lucifer_home
+from _neptune_home import get_neptune_home
 
-LUCIFER_HOME = get_lucifer_home()
-TOKEN_PATH = LUCIFER_HOME / "google_token.json"
-CLIENT_SECRET_PATH = LUCIFER_HOME / "google_client_secret.json"
+NEPTUNE_HOME = get_neptune_home()
+TOKEN_PATH = NEPTUNE_HOME / "google_token.json"
+CLIENT_SECRET_PATH = NEPTUNE_HOME / "google_client_secret.json"
 
 SCOPES = [
     "https://www.googleapis.com/auth/gmail.readonly",
@@ -80,7 +80,7 @@ def _stored_token_scopes() -> list[str]:
 
 
 def _gws_binary() -> str | None:
-    override = os.getenv("LUCIFER_GWS_BIN")
+    override = os.getenv("NEPTUNE_GWS_BIN")
     if override:
         return override
     return shutil.which("gws")
@@ -1052,7 +1052,7 @@ def _docs_insert_text(doc_id: str, text: str, index: int) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Google Workspace API for Lucifer")
+    parser = argparse.ArgumentParser(description="Google Workspace API for Neptune")
     sub = parser.add_subparsers(dest="service", required=True)
 
     # --- Gmail ---

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: "Image Generation Provider Plugins"
-description: "How to build an image-generation backend plugin for Lucifer Agent"
+description: "How to build an image-generation backend plugin for Neptune Agent"
 ---
 
 # Building an Image Generation Provider Plugin
@@ -9,20 +9,20 @@ description: "How to build an image-generation backend plugin for Lucifer Agent"
 Image-gen provider plugins register a backend that services every `image_generate` tool call — DALL·E, gpt-image, Grok, Flux, Imagen, Stable Diffusion, fal, Replicate, a local ComfyUI rig, anything. Built-in providers (OpenAI, OpenAI-Codex, xAI) all ship as plugins. You can add a new one, or override a bundled one, by dropping a directory into `plugins/image_gen/<name>/`.
 
 :::tip
-Image-gen is one of several **backend plugins** Lucifer supports. The others (with more specialized ABCs) are [Memory Provider Plugins](/developer-guide/memory-provider-plugin), [Context Engine Plugins](/developer-guide/context-engine-plugin), and [Model Provider Plugins](/developer-guide/model-provider-plugin). General tool/hook/CLI plugins live in [Build a Lucifer Plugin](/guides/build-a-lucifer-plugin).
+Image-gen is one of several **backend plugins** Neptune supports. The others (with more specialized ABCs) are [Memory Provider Plugins](/developer-guide/memory-provider-plugin), [Context Engine Plugins](/developer-guide/context-engine-plugin), and [Model Provider Plugins](/developer-guide/model-provider-plugin). General tool/hook/CLI plugins live in [Build a Neptune Plugin](/guides/build-a-neptune-plugin).
 :::
 
 ## How discovery works
 
-Lucifer scans for image-gen backends in three places:
+Neptune scans for image-gen backends in three places:
 
 1. **Bundled** — `<repo>/plugins/image_gen/<name>/` (auto-loaded with `kind: backend`, always available)
-2. **User** — `~/.lucifer/plugins/image_gen/<name>/` (opt-in via `plugins.enabled`)
-3. **Pip** — packages declaring a `lucifer_agent.plugins` entry point
+2. **User** — `~/.neptune/plugins/image_gen/<name>/` (opt-in via `plugins.enabled`)
+3. **Pip** — packages declaring a `neptune_agent.plugins` entry point
 
-Each plugin's `register(ctx)` function calls `ctx.register_image_gen_provider(...)` — that puts it into the registry in `agent/image_gen_registry.py`. The active provider is picked by `image_gen.provider` in `config.yaml`; `lucifer tools` walks users through selection.
+Each plugin's `register(ctx)` function calls `ctx.register_image_gen_provider(...)` — that puts it into the registry in `agent/image_gen_registry.py`. The active provider is picked by `image_gen.provider` in `config.yaml`; `neptune tools` walks users through selection.
 
-The `image_generate` tool wrapper asks the registry for the active provider and dispatches there. If no provider is registered, the tool surfaces a helpful error pointing at `lucifer tools`.
+The `image_generate` tool wrapper asks the registry for the active provider and dispatches there. If no provider is registered, the tool surfaces a helpful error pointing at `neptune tools`.
 
 ## Directory structure
 
@@ -32,7 +32,7 @@ plugins/image_gen/my-backend/
 └── plugin.yaml      # Manifest with kind: backend
 ```
 
-A bundled plugin is complete at this point. User plugins at `~/.lucifer/plugins/image_gen/<name>/` need to be added to `plugins.enabled` in `config.yaml` (or run `lucifer plugins enable <name>`).
+A bundled plugin is complete at this point. User plugins at `~/.neptune/plugins/image_gen/<name>/` need to be added to `plugins.enabled` in `config.yaml` (or run `neptune plugins enable <name>`).
 
 ## The ImageGenProvider ABC
 
@@ -62,7 +62,7 @@ class MyBackendImageGenProvider(ImageGenProvider):
 
     @property
     def display_name(self) -> str:
-        # Human label shown in `lucifer tools`. Defaults to name.title() if omitted.
+        # Human label shown in `neptune tools`. Defaults to name.title() if omitted.
         return "My Backend"
 
     def is_available(self) -> bool:
@@ -77,7 +77,7 @@ class MyBackendImageGenProvider(ImageGenProvider):
         return True
 
     def list_models(self) -> List[Dict[str, Any]]:
-        # Catalog shown in `lucifer tools` model picker.
+        # Catalog shown in `neptune tools` model picker.
         return [
             {
                 "id": "my-model-fast",
@@ -99,7 +99,7 @@ class MyBackendImageGenProvider(ImageGenProvider):
         return "my-model-fast"
 
     def get_setup_schema(self) -> Dict[str, Any]:
-        # Metadata for the `lucifer tools` picker — keys to prompt for at setup.
+        # Metadata for the `neptune tools` picker — keys to prompt for at setup.
         return {
             "name": "My Backend",
             "badge": "paid",        # optional; shown as a short tag in the picker
@@ -172,7 +172,7 @@ class MyBackendImageGenProvider(ImageGenProvider):
 
             # Two shapes supported:
             #   - URL string: return it as `image`
-            #   - base64 data: save under $LUCIFER_HOME/cache/images/ via save_b64_image()
+            #   - base64 data: save under $NEPTUNE_HOME/cache/images/ via save_b64_image()
             if result.get("image_b64"):
                 path = save_b64_image(
                     result["image_b64"],
@@ -219,7 +219,7 @@ requires_env:
   - MY_BACKEND_API_KEY
 ```
 
-`kind: backend` is what routes the plugin to the image-gen registration path. `requires_env` is prompted during `lucifer plugins install`.
+`kind: backend` is what routes the plugin to the image-gen registration path. `requires_env` is prompted during `neptune plugins install`.
 
 ## ABC reference
 
@@ -228,9 +228,9 @@ Full contract in `agent/image_gen_provider.py`. The methods you'll typically ove
 | Member | Required | Default | Purpose |
 |---|---|---|---|
 | `name` | ✅ | — | Stable id used in `image_gen.provider` config |
-| `display_name` | — | `name.title()` | Label shown in `lucifer tools` |
+| `display_name` | — | `name.title()` | Label shown in `neptune tools` |
 | `is_available()` | — | `True` | Gate for missing creds/deps |
-| `list_models()` | — | `[]` | Catalog for `lucifer tools` model picker |
+| `list_models()` | — | `[]` | Catalog for `neptune tools` model picker |
 | `default_model()` | — | first from `list_models()` | Fallback when no model is configured |
 | `get_setup_schema()` | — | minimal | Picker metadata + env-var prompts |
 | `generate(prompt, aspect_ratio, **kwargs)` | ✅ | — | The call |
@@ -267,31 +267,31 @@ The tool wrapper JSON-serializes the dict and hands it to the LLM. Errors are su
 
 ## Handling base64 vs URL output
 
-Some backends return image URLs (fal, Replicate); others return base64 payloads (OpenAI gpt-image-2). For the base64 case, use `save_b64_image()` — it writes to `$LUCIFER_HOME/cache/images/<prefix>_<timestamp>_<uuid>.<ext>` and returns the absolute `Path`. Pass that path (as `str`) as `image=` in `success_response()`. Gateway delivery (Telegram photo bubble, Discord attachment) recognizes both URLs and absolute paths.
+Some backends return image URLs (fal, Replicate); others return base64 payloads (OpenAI gpt-image-2). For the base64 case, use `save_b64_image()` — it writes to `$NEPTUNE_HOME/cache/images/<prefix>_<timestamp>_<uuid>.<ext>` and returns the absolute `Path`. Pass that path (as `str`) as `image=` in `success_response()`. Gateway delivery (Telegram photo bubble, Discord attachment) recognizes both URLs and absolute paths.
 
 ## User overrides
 
-Drop a user plugin at `~/.lucifer/plugins/image_gen/<name>/` with the same `name` property as a bundled one and enable it via `lucifer plugins enable <name>` — the registry is last-writer-wins, so your version replaces the built-in. Useful for pointing an `openai` plugin at a private proxy, or swapping in a custom model catalog.
+Drop a user plugin at `~/.neptune/plugins/image_gen/<name>/` with the same `name` property as a bundled one and enable it via `neptune plugins enable <name>` — the registry is last-writer-wins, so your version replaces the built-in. Useful for pointing an `openai` plugin at a private proxy, or swapping in a custom model catalog.
 
 ## Testing
 
 ```bash
-export LUCIFER_HOME=/tmp/lucifer-imggen-test
-mkdir -p $LUCIFER_HOME/plugins/image_gen/my-backend
+export NEPTUNE_HOME=/tmp/neptune-imggen-test
+mkdir -p $NEPTUNE_HOME/plugins/image_gen/my-backend
 # …copy __init__.py + plugin.yaml into that dir…
 
 export MY_BACKEND_API_KEY=your-test-key
-lucifer plugins enable my-backend
+neptune plugins enable my-backend
 
 # Pick it as the active provider
-echo "image_gen:" >> $LUCIFER_HOME/config.yaml
-echo "  provider: my-backend" >> $LUCIFER_HOME/config.yaml
+echo "image_gen:" >> $NEPTUNE_HOME/config.yaml
+echo "  provider: my-backend" >> $NEPTUNE_HOME/config.yaml
 
 # Exercise it
-lucifer -z "Generate an image of a corgi in a spacesuit"
+neptune -z "Generate an image of a corgi in a spacesuit"
 ```
 
-Or interactively: `lucifer tools` → "Image Generation" → select `my-backend` → enter API key if prompted.
+Or interactively: `neptune tools` → "Image Generation" → select `my-backend` → enter API key if prompted.
 
 ## Reference implementations
 
@@ -303,14 +303,14 @@ Or interactively: `lucifer tools` → "Image Generation" → select `my-backend`
 
 ```toml
 # pyproject.toml
-[project.entry-points."lucifer_agent.plugins"]
+[project.entry-points."neptune_agent.plugins"]
 my-backend-imggen = "my_backend_imggen_package"
 ```
 
-`my_backend_imggen_package` must expose a top-level `register` function. See [Distribute via pip](/guides/build-a-lucifer-plugin#distribute-via-pip) in the general plugin guide for the full setup.
+`my_backend_imggen_package` must expose a top-level `register` function. See [Distribute via pip](/guides/build-a-neptune-plugin#distribute-via-pip) in the general plugin guide for the full setup.
 
 ## Related pages
 
 - [Image Generation](/user-guide/features/image-generation) — user-facing feature documentation
 - [Plugins overview](/user-guide/features/plugins) — all plugin types at a glance
-- [Build a Lucifer Plugin](/guides/build-a-lucifer-plugin) — general tools/hooks/slash commands guide
+- [Build a Neptune Plugin](/guides/build-a-neptune-plugin) — general tools/hooks/slash commands guide

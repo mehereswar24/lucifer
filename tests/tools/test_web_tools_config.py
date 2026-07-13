@@ -74,12 +74,12 @@ class TestFirecrawlClientConfig:
     def test_tool_gateway_domain_builds_firecrawl_gateway_origin(self):
         """Shared gateway domain should derive the Firecrawl vendor hostname."""
         with patch.dict(os.environ, {"TOOL_GATEWAY_DOMAIN": "nousresearch.com"}):
-            with patch("tools.web_tools._read_nous_access_token", return_value="nous-token"):
+            with patch("tools.web_tools._read_nous_access_token", return_value="neptune-token"):
                 with patch("tools.web_tools.Firecrawl") as mock_fc:
                     from tools.web_tools import _get_firecrawl_client
                     result = _get_firecrawl_client()
                     mock_fc.assert_called_once_with(
-                        api_key="nous-token",
+                        api_key="neptune-token",
                         api_url="https://firecrawl-gateway.nousresearch.com",
                     )
                     assert result is mock_fc.return_value
@@ -90,12 +90,12 @@ class TestFirecrawlClientConfig:
             "TOOL_GATEWAY_DOMAIN": "nousresearch.com",
             "TOOL_GATEWAY_SCHEME": "http",
         }):
-            with patch("tools.web_tools._read_nous_access_token", return_value="nous-token"):
+            with patch("tools.web_tools._read_nous_access_token", return_value="neptune-token"):
                 with patch("tools.web_tools.Firecrawl") as mock_fc:
                     from tools.web_tools import _get_firecrawl_client
                     result = _get_firecrawl_client()
                     mock_fc.assert_called_once_with(
-                        api_key="nous-token",
+                        api_key="neptune-token",
                         api_url="http://firecrawl-gateway.nousresearch.com",
                     )
                     assert result is mock_fc.return_value
@@ -106,7 +106,7 @@ class TestFirecrawlClientConfig:
             "TOOL_GATEWAY_DOMAIN": "nousresearch.com",
             "TOOL_GATEWAY_SCHEME": "ftp",
         }):
-            with patch("tools.web_tools._read_nous_access_token", return_value="nous-token"):
+            with patch("tools.web_tools._read_nous_access_token", return_value="neptune-token"):
                 from tools.web_tools import _get_firecrawl_client
                 with pytest.raises(ValueError, match="TOOL_GATEWAY_SCHEME"):
                     _get_firecrawl_client()
@@ -117,48 +117,48 @@ class TestFirecrawlClientConfig:
             "FIRECRAWL_GATEWAY_URL": "https://firecrawl-gateway.localhost:3009/",
             "TOOL_GATEWAY_DOMAIN": "nousresearch.com",
         }):
-            with patch("tools.web_tools._read_nous_access_token", return_value="nous-token"):
+            with patch("tools.web_tools._read_nous_access_token", return_value="neptune-token"):
                 with patch("tools.web_tools.Firecrawl") as mock_fc:
                     from tools.web_tools import _get_firecrawl_client
                     _get_firecrawl_client()
                     mock_fc.assert_called_once_with(
-                        api_key="nous-token",
+                        api_key="neptune-token",
                         api_url="https://firecrawl-gateway.localhost:3009",
                     )
 
     def test_default_gateway_domain_targets_nous_production_origin(self):
         """Default gateway origin should point at the Firecrawl vendor hostname."""
-        with patch("tools.web_tools._read_nous_access_token", return_value="nous-token"):
+        with patch("tools.web_tools._read_nous_access_token", return_value="neptune-token"):
             with patch("tools.web_tools.Firecrawl") as mock_fc:
                 from tools.web_tools import _get_firecrawl_client
                 _get_firecrawl_client()
                 mock_fc.assert_called_once_with(
-                    api_key="nous-token",
+                    api_key="neptune-token",
                     api_url="https://firecrawl-gateway.nousresearch.com",
                 )
 
-    def test_nous_auth_token_respects_lucifer_home_override(self, tmp_path):
-        """Auth lookup should read from LUCIFER_HOME/auth.json, not ~/.lucifer/auth.json."""
+    def test_nous_auth_token_respects_neptune_home_override(self, tmp_path):
+        """Auth lookup should read from NEPTUNE_HOME/auth.json, not ~/.neptune/auth.json."""
         real_home = tmp_path / "real-home"
-        (real_home / ".lucifer").mkdir(parents=True)
+        (real_home / ".neptune").mkdir(parents=True)
 
-        lucifer_home = tmp_path / "lucifer-home"
-        lucifer_home.mkdir()
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune-home"
+        neptune_home.mkdir()
+        (neptune_home / "auth.json").write_text(json.dumps({
             "providers": {
-                "nous": {
-                    "access_token": "nous-token",
+                "neptune": {
+                    "access_token": "neptune-token",
                 }
             }
         }))
 
         with patch.dict(os.environ, {
             "HOME": str(real_home),
-            "LUCIFER_HOME": str(lucifer_home),
+            "NEPTUNE_HOME": str(neptune_home),
         }, clear=False):
             import tools.web_tools
             importlib.reload(tools.web_tools)
-            assert tools.web_tools._read_nous_access_token() == "nous-token"
+            assert tools.web_tools._read_nous_access_token() == "neptune-token"
 
     # ── Singleton caching ────────────────────────────────────────────
 
@@ -204,7 +204,7 @@ class TestBackendSelection:
     """Test suite for _get_backend() backend selection logic.
 
     The backend is configured via config.yaml (web.backend), set by
-    ``lucifer tools``.  Falls back to key-based detection for legacy/manual
+    ``neptune tools``.  Falls back to key-based detection for legacy/manual
     setups.
     """
 
@@ -358,9 +358,9 @@ class TestBackendSelection:
             assert _get_backend() == "parallel"
 
     def test_managed_gateway_does_not_preempt_explicit_tavily(self):
-        """Regression: a Nous OAuth token (managed gateway "ready") must NOT
+        """Regression: a Neptune OAuth token (managed gateway "ready") must NOT
         beat an explicitly configured TAVILY_API_KEY in the fallback path.
-        Free Nous tiers don't include web search, so the user's deliberate
+        Free Neptune tiers don't include web search, so the user's deliberate
         Tavily setup would fail at runtime with "no subscription" if the
         gateway pre-empted it."""
         from tools.web_tools import _get_backend
@@ -370,7 +370,7 @@ class TestBackendSelection:
             assert _get_backend() == "tavily"
 
     def test_managed_gateway_only_falls_through_to_firecrawl(self):
-        """When no explicit-credential backend is configured, a Nous-managed
+        """When no explicit-credential backend is configured, a Neptune-managed
         gateway token still selects firecrawl — the convenience path is
         preserved, just no longer pre-empts."""
         from tools.web_tools import _get_backend
@@ -606,7 +606,7 @@ class TestCheckWebApiKey:
             assert check_web_api_key() is True
 
     def test_tool_gateway_returns_true(self):
-        with patch("tools.web_tools._peek_nous_access_token", return_value="nous-token"):
+        with patch("tools.web_tools._peek_nous_access_token", return_value="neptune-token"):
             from tools.web_tools import check_web_api_key
             assert check_web_api_key() is True
 
@@ -616,11 +616,11 @@ class TestCheckWebApiKey:
         monkeypatch,
     ):
         monkeypatch.delenv("TOOL_GATEWAY_USER_TOKEN", raising=False)
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
         expired_at = "2000-01-01T00:00:00+00:00"
         (tmp_path / "auth.json").write_text(json.dumps({
             "providers": {
-                "nous": {
+                "neptune": {
                     "access_token": "expired-token",
                     "refresh_token": "refresh-token",
                     "expires_at": expired_at,
@@ -634,7 +634,7 @@ class TestCheckWebApiKey:
             return "fresh-token"
 
         monkeypatch.setattr(
-            "lucifer_cli.auth.resolve_nous_access_token",
+            "neptune_cli.auth.resolve_nous_access_token",
             _record_refresh,
         )
 
@@ -651,14 +651,14 @@ class TestCheckWebApiKey:
 
     def test_configured_backend_must_match_available_provider(self):
         with patch("tools.web_tools._load_web_config", return_value={"backend": "parallel"}):
-            with patch("tools.web_tools._read_nous_access_token", return_value="nous-token"):
+            with patch("tools.web_tools._read_nous_access_token", return_value="neptune-token"):
                 with patch.dict(os.environ, {"FIRECRAWL_GATEWAY_URL": "http://127.0.0.1:3002"}, clear=False):
                     from tools.web_tools import check_web_api_key
                     assert check_web_api_key() is False
 
     def test_configured_firecrawl_backend_accepts_managed_gateway(self):
         with patch("tools.web_tools._load_web_config", return_value={"backend": "firecrawl"}):
-            with patch("tools.web_tools._peek_nous_access_token", return_value="nous-token"):
+            with patch("tools.web_tools._peek_nous_access_token", return_value="neptune-token"):
                 with patch.dict(os.environ, {"FIRECRAWL_GATEWAY_URL": "http://127.0.0.1:3002"}, clear=False):
                     from tools.web_tools import check_web_api_key
                     assert check_web_api_key() is True

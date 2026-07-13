@@ -1,7 +1,7 @@
 """Regression test: set_runtime_main() must pass base_url/api_key/api_mode
 so that _resolve_auto() can route custom: providers in Step 1.
 
-Fixes https://github.com/NousResearch/lucifer-agent/issues/34777
+Fixes https://github.com/NousResearch/neptune-agent/issues/34777
 """
 import pytest
 from unittest.mock import patch, MagicMock
@@ -159,15 +159,15 @@ class TestResolveAutoCustomEndToEnd:
         for var in ("OPENROUTER_API_KEY", "NOUS_API_KEY", "OPENAI_API_KEY",
                     "OPENAI_BASE_URL"):
             monkeypatch.delenv(var, raising=False)
-        lucifer_home = tmp_path / ".lucifer"
-        lucifer_home.mkdir()
-        (lucifer_home / "config.yaml").write_text(
+        neptune_home = tmp_path / ".neptune"
+        neptune_home.mkdir()
+        (neptune_home / "config.yaml").write_text(
             "model:\n"
             "  default: glm-5.1\n"
             "  provider: 'custom:ephemeral'\n"
             "  base_url: ''\n"
         )
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
         mod.clear_runtime_main()
         try:
@@ -198,9 +198,9 @@ class TestResolveAutoCustomEndToEnd:
         for var in ("OPENROUTER_API_KEY", "NOUS_API_KEY", "OPENAI_API_KEY",
                     "OPENAI_BASE_URL"):
             monkeypatch.delenv(var, raising=False)
-        lucifer_home = tmp_path / ".lucifer"
-        lucifer_home.mkdir()
-        (lucifer_home / "config.yaml").write_text(
+        neptune_home = tmp_path / ".neptune"
+        neptune_home.mkdir()
+        (neptune_home / "config.yaml").write_text(
             "model:\n"
             "  default: glm-5.1\n"
             "  provider: 'custom:openclaw'\n"
@@ -211,7 +211,7 @@ class TestResolveAutoCustomEndToEnd:
             "    model: glm-5.1\n"
             "    api_key: cfg-key\n"
         )
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
         # No live base_url carried — resolution must come from config alone,
         # via the named-custom branch in resolve_provider_client.

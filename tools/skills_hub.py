@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Skills Hub — Source adapters and hub state management for the Lucifer Skills Hub.
+Skills Hub — Source adapters and hub state management for the Neptune Skills Hub.
 
 This is a library module (not an agent tool). It provides:
   - GitHubAuth: Shared GitHub API authentication (PAT, gh CLI, GitHub App)
@@ -10,7 +10,7 @@ This is a library module (not an agent tool). It provides:
   - HubLockFile: Track provenance of installed hub skills
   - Hub state directory management (quarantine, audit log, taps, index cache)
 
-Used by lucifer_cli/skills_hub.py for CLI commands and the /skills slash command.
+Used by neptune_cli/skills_hub.py for CLI commands and the /skills slash command.
 """
 
 import hashlib
@@ -25,8 +25,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from lucifer_constants import get_lucifer_home
-from lucifer_cli._subprocess_compat import windows_hide_flags
+from neptune_constants import get_neptune_home
+from neptune_cli._subprocess_compat import windows_hide_flags
 from agent.skill_utils import is_excluded_skill_path
 from typing import Any, Dict, List, Optional, Tuple, Union
 from urllib.parse import urljoin, urlparse, urlunparse
@@ -60,13 +60,13 @@ def _override(name: str):
     return globals().get(name)
 
 
-def _lucifer_home() -> Path:
-    return get_lucifer_home()
+def _neptune_home() -> Path:
+    return get_neptune_home()
 
 
 def _skills_dir() -> Path:
     forced = _override("SKILLS_DIR")
-    return Path(forced) if forced is not None else _lucifer_home() / "skills"
+    return Path(forced) if forced is not None else _neptune_home() / "skills"
 
 
 def _hub_dir() -> Path:
@@ -100,7 +100,7 @@ def _index_cache_dir() -> Path:
 
 
 _DYNAMIC_PATH_RESOLVERS = {
-    "LUCIFER_HOME": _lucifer_home,
+    "NEPTUNE_HOME": _neptune_home,
     "SKILLS_DIR": _skills_dir,
     "HUB_DIR": _hub_dir,
     "LOCK_FILE": _lock_file,
@@ -637,9 +637,9 @@ class GitHubSource(SkillSource):
         tags = []
         metadata = fm.get("metadata", {})
         if isinstance(metadata, dict):
-            lucifer_meta = metadata.get("lucifer", {})
-            if isinstance(lucifer_meta, dict):
-                tags = lucifer_meta.get("tags", [])
+            neptune_meta = metadata.get("neptune", {})
+            if isinstance(neptune_meta, dict):
+                tags = neptune_meta.get("tags", [])
         if not tags:
             raw_tags = fm.get("tags", [])
             tags = raw_tags if isinstance(raw_tags, list) else []
@@ -1376,9 +1376,9 @@ class UrlSource(SkillSource):
         tags: List[str] = []
         metadata = fm.get("metadata", {})
         if isinstance(metadata, dict):
-            lucifer_meta = metadata.get("lucifer", {})
-            if isinstance(lucifer_meta, dict):
-                raw_tags = lucifer_meta.get("tags", [])
+            neptune_meta = metadata.get("neptune", {})
+            if isinstance(neptune_meta, dict):
+                raw_tags = neptune_meta.get("tags", [])
                 if isinstance(raw_tags, list):
                     tags = [str(t) for t in raw_tags]
         return SkillMeta(
@@ -2844,7 +2844,7 @@ class LobeHubSource(SkillSource):
             f"name: {identifier}",
             f"description: {description[:500]}",
             "metadata:",
-            "  lucifer:",
+            "  neptune:",
             f"    tags: [{', '.join(str(t) for t in tag_list)}]",
             "  lobehub:",
             "    source: lobehub",
@@ -3047,16 +3047,16 @@ class OptionalSkillSource(SkillSource):
     """
     Fetch skills from the optional-skills/ directory shipped with the repo.
 
-    These skills are official (maintained by Nous Research) but not activated
+    These skills are official (maintained by Neptune) but not activated
     by default — they don't appear in the system prompt and aren't copied to
-    ~/.lucifer/skills/ during setup.  They are discoverable via the Skills Hub
+    ~/.neptune/skills/ during setup.  They are discoverable via the Skills Hub
     (search / install / inspect) and labelled "official" with "builtin" trust.
     """
 
-    OFFICIAL_REPO = "NousResearch/lucifer-agent"
+    OFFICIAL_REPO = "NousResearch/neptune-agent"
 
     def __init__(self):
-        from lucifer_constants import get_optional_skills_dir
+        from neptune_constants import get_optional_skills_dir
 
         self._optional_dir = get_optional_skills_dir(
             Path(__file__).parent.parent / "optional-skills"
@@ -3182,9 +3182,9 @@ class OptionalSkillSource(SkillSource):
             tags = []
             meta_block = fm.get("metadata", {})
             if isinstance(meta_block, dict):
-                lucifer_meta = meta_block.get("lucifer", {})
-                if isinstance(lucifer_meta, dict):
-                    tags = lucifer_meta.get("tags", [])
+                neptune_meta = meta_block.get("neptune", {})
+                if isinstance(neptune_meta, dict):
+                    tags = neptune_meta.get("tags", [])
 
             rel_path = parent.relative_to(self._optional_dir).as_posix()
 
@@ -3651,43 +3651,43 @@ def check_for_skill_updates(
 
 
 # ---------------------------------------------------------------------------
-# Lucifer centralized index source
+# Neptune centralized index source
 # ---------------------------------------------------------------------------
 
-LUCIFER_INDEX_URL = "https://lucifer-agent.nousresearch.com/docs/api/skills-index.json"
-LUCIFER_INDEX_TTL = 6 * 3600  # 6 hours
+NEPTUNE_INDEX_URL = "https://neptune-agent.nousresearch.com/docs/api/skills-index.json"
+NEPTUNE_INDEX_TTL = 6 * 3600  # 6 hours
 
 
-def _lucifer_index_cache_file() -> Path:
-    return _index_cache_dir() / "lucifer-index.json"
+def _neptune_index_cache_file() -> Path:
+    return _index_cache_dir() / "neptune-index.json"
 
 
-def _load_lucifer_index() -> Optional[dict]:
+def _load_neptune_index() -> Optional[dict]:
     """Fetch the centralized skills index, with local cache.
 
     The index is a JSON file hosted on the docs site, rebuilt daily by CI.
-    We cache it locally for LUCIFER_INDEX_TTL seconds to avoid repeated
+    We cache it locally for NEPTUNE_INDEX_TTL seconds to avoid repeated
     downloads within a session.
     """
     # Check local cache
-    lucifer_index_cache_file = _lucifer_index_cache_file()
-    if lucifer_index_cache_file.exists():
+    neptune_index_cache_file = _neptune_index_cache_file()
+    if neptune_index_cache_file.exists():
         try:
-            age = time.time() - lucifer_index_cache_file.stat().st_mtime
-            if age < LUCIFER_INDEX_TTL:
-                return json.loads(lucifer_index_cache_file.read_text())
+            age = time.time() - neptune_index_cache_file.stat().st_mtime
+            if age < NEPTUNE_INDEX_TTL:
+                return json.loads(neptune_index_cache_file.read_text())
         except (OSError, json.JSONDecodeError):
             pass
 
     # Fetch from docs site
     try:
-        resp = httpx.get(LUCIFER_INDEX_URL, timeout=15, follow_redirects=True)
+        resp = httpx.get(NEPTUNE_INDEX_URL, timeout=15, follow_redirects=True)
         if resp.status_code != 200:
-            logger.debug("Lucifer index fetch returned %d", resp.status_code)
+            logger.debug("Neptune index fetch returned %d", resp.status_code)
             return _load_stale_index_cache()
         data = resp.json()
     except (httpx.HTTPError, json.JSONDecodeError) as e:
-        logger.debug("Lucifer index fetch failed: %s", e)
+        logger.debug("Neptune index fetch failed: %s", e)
         return _load_stale_index_cache()
 
     # Validate structure
@@ -3696,8 +3696,8 @@ def _load_lucifer_index() -> Optional[dict]:
 
     # Cache locally
     try:
-        lucifer_index_cache_file.parent.mkdir(parents=True, exist_ok=True)
-        lucifer_index_cache_file.write_text(json.dumps(data))
+        neptune_index_cache_file.parent.mkdir(parents=True, exist_ok=True)
+        neptune_index_cache_file.write_text(json.dumps(data))
     except OSError:
         pass
 
@@ -3706,17 +3706,17 @@ def _load_lucifer_index() -> Optional[dict]:
 
 def _load_stale_index_cache() -> Optional[dict]:
     """Fall back to stale cache when the network fetch fails."""
-    lucifer_index_cache_file = _lucifer_index_cache_file()
-    if lucifer_index_cache_file.exists():
+    neptune_index_cache_file = _neptune_index_cache_file()
+    if neptune_index_cache_file.exists():
         try:
-            return json.loads(lucifer_index_cache_file.read_text())
+            return json.loads(neptune_index_cache_file.read_text())
         except (OSError, json.JSONDecodeError):
             pass
     return None
 
 
-class LuciferIndexSource(SkillSource):
-    """Skill source backed by the centralized Lucifer Skills Index.
+class NeptuneIndexSource(SkillSource):
+    """Skill source backed by the centralized Neptune Skills Index.
 
     The index is a JSON catalog published to the docs site and rebuilt
     daily by CI.  It contains metadata + resolved GitHub paths for every
@@ -3737,7 +3737,7 @@ class LuciferIndexSource(SkillSource):
 
     def _ensure_loaded(self) -> dict:
         if not self._loaded:
-            self._index = _load_lucifer_index()
+            self._index = _load_neptune_index()
             self._loaded = True
         return self._index or {}
 
@@ -3747,7 +3747,7 @@ class LuciferIndexSource(SkillSource):
         return self._github
 
     def source_id(self) -> str:
-        return "lucifer-index"
+        return "neptune-index"
 
     @property
     def is_available(self) -> bool:
@@ -3834,7 +3834,7 @@ class LuciferIndexSource(SkillSource):
         if resolved:
             bundle = self._get_github().fetch(resolved)
             if bundle:
-                bundle.source = entry.get("source", "lucifer-index")
+                bundle.source = entry.get("source", "neptune-index")
                 bundle.identifier = identifier
                 return bundle
 
@@ -3845,7 +3845,7 @@ class LuciferIndexSource(SkillSource):
             github_id = f"{repo}/{path}"
             bundle = self._get_github().fetch(github_id)
             if bundle:
-                bundle.source = entry.get("source", "lucifer-index")
+                bundle.source = entry.get("source", "neptune-index")
                 bundle.identifier = identifier
                 return bundle
 
@@ -3894,7 +3894,7 @@ class LuciferIndexSource(SkillSource):
         return SkillMeta(
             name=entry.get("name", ""),
             description=entry.get("description", ""),
-            source=entry.get("source", "lucifer-index"),
+            source=entry.get("source", "neptune-index"),
             identifier=entry.get("identifier", ""),
             trust_level=entry.get("trust_level", "community"),
             repo=entry.get("repo"),
@@ -3917,7 +3917,7 @@ def create_source_router(auth: Optional[GitHubAuth] = None) -> List[SkillSource]
 
     sources: List[SkillSource] = [
         OptionalSkillSource(),        # Official optional skills (highest priority)
-        LuciferIndexSource(auth=auth), # Centralized index (search + resolved install paths)
+        NeptuneIndexSource(auth=auth), # Centralized index (search + resolved install paths)
         SkillsShSource(auth=auth),
         WellKnownSkillSource(),
         UrlSource(),                  # Direct HTTP(S) URL to a SKILL.md file
@@ -3980,7 +3980,7 @@ def parallel_search_sources(
                                   "claude-marketplace", "lobehub", "well-known"})
     if _effective_filter == "all":
         for src in sources:
-            if (src.source_id() == "lucifer-index"
+            if (src.source_id() == "neptune-index"
                     and getattr(src, "is_available", False)):
                 _index_available = True
                 break

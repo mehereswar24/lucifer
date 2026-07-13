@@ -16,7 +16,7 @@ Built-in TTS providers:
 
 Custom command providers:
 - Users can declare any number of named providers with ``type: command``
-  under ``tts.providers.<name>`` in ``~/.lucifer/config.yaml``. Lucifer
+  under ``tts.providers.<name>`` in ``~/.neptune/config.yaml``. Neptune
   writes the input text to a temp file and runs the configured shell
   command, which must produce the audio file at the expected path.
   See the Local Command section of ``website/docs/user-guide/features/tts.md``.
@@ -25,7 +25,7 @@ Output formats:
 - Opus (.ogg) for Telegram voice bubbles (requires ffmpeg for Edge TTS)
 - MP3 (.mp3) for everything else (CLI, Discord, WhatsApp)
 
-Configuration is loaded from ~/.lucifer/config.yaml under the 'tts:' key.
+Configuration is loaded from ~/.neptune/config.yaml under the 'tts:' key.
 The user chooses the provider and voice; the model just sends text.
 
 Usage:
@@ -52,19 +52,19 @@ from pathlib import Path
 from typing import Callable, Dict, Any, Optional
 from urllib.parse import urljoin
 
-from lucifer_cli._subprocess_compat import windows_hide_flags
-from lucifer_constants import display_lucifer_home
+from neptune_cli._subprocess_compat import windows_hide_flags
+from neptune_constants import display_neptune_home
 
 logger = logging.getLogger(__name__)
 def get_env_value(name, default=None):
     """Read env values through the live config module.
 
-    Tests may monkeypatch and later restore ``lucifer_cli.config.get_env_value``
+    Tests may monkeypatch and later restore ``neptune_cli.config.get_env_value``
     before this module is imported. Resolve the helper at call time so TTS does
     not keep a stale imported function for the rest of the test process.
     """
     try:
-        from lucifer_cli.config import get_env_value as _get_env_value
+        from neptune_cli.config import get_env_value as _get_env_value
     except ImportError:
         return os.getenv(name, default)
     value = _get_env_value(name)
@@ -72,11 +72,11 @@ def get_env_value(name, default=None):
 from tools.managed_tool_gateway import resolve_managed_tool_gateway
 from tools.tool_backend_helpers import (
     managed_nous_tools_enabled,
-    nous_tool_gateway_unavailable_message,
+    neptune_tool_gateway_unavailable_message,
     prefers_gateway,
     resolve_openai_audio_api_key,
 )
-from tools.xai_http import lucifer_xai_user_agent
+from tools.xai_http import neptune_xai_user_agent
 
 # ---------------------------------------------------------------------------
 # Lazy imports -- providers are imported only when actually used to avoid
@@ -172,7 +172,7 @@ DEFAULT_ELEVENLABS_VOICE_ID = "pNInz6obpgDQGcFmaJgB"  # Adam
 DEFAULT_ELEVENLABS_MODEL_ID = "eleven_multilingual_v2"
 DEFAULT_ELEVENLABS_STREAMING_MODEL_ID = "eleven_flash_v2_5"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini-tts"
-# The managed OpenAI audio gateway (Nous portal proxy) only proxies these speech
+# The managed OpenAI audio gateway (Neptune portal proxy) only proxies these speech
 # models. A user's tts.openai.model set for *direct* OpenAI (e.g. "tts-1-hd")
 # is rejected with a 400 "Unsupported managed OpenAI speech model", so it must be
 # coerced to a supported model when routing through the gateway.
@@ -211,8 +211,8 @@ GEMINI_TTS_CHANNELS = 1
 GEMINI_TTS_SAMPLE_WIDTH = 2  # 16-bit PCM (L16)
 
 def _get_default_output_dir() -> str:
-    from lucifer_constants import get_lucifer_dir
-    return str(get_lucifer_dir("cache/audio", "audio_cache"))
+    from neptune_constants import get_neptune_dir
+    return str(get_neptune_dir("cache/audio", "audio_cache"))
 
 DEFAULT_OUTPUT_DIR = _get_default_output_dir()
 
@@ -329,21 +329,21 @@ def _resolve_max_text_length(
 
 
 # ===========================================================================
-# Config loader -- reads tts: section from ~/.lucifer/config.yaml
+# Config loader -- reads tts: section from ~/.neptune/config.yaml
 # ===========================================================================
 def _load_tts_config() -> Dict[str, Any]:
     """
-    Load TTS configuration from ~/.lucifer/config.yaml.
+    Load TTS configuration from ~/.neptune/config.yaml.
 
     Returns a dict with provider settings. Falls back to defaults
     for any missing fields.
     """
     try:
-        from lucifer_cli.config import load_config
+        from neptune_cli.config import load_config
         config = load_config()
         return config.get("tts", {})
     except ImportError:
-        logger.debug("lucifer_cli.config not available, using default TTS config")
+        logger.debug("neptune_cli.config not available, using default TTS config")
         return {}
     except Exception as e:
         logger.warning("Failed to load TTS config: %s", e, exc_info=True)
@@ -361,7 +361,7 @@ def _get_provider(tts_config: Dict[str, Any]) -> str:
 #
 # Users can declare any number of command-type providers alongside the
 # built-ins so they can plug any local CLI (Piper, VoxCPM, Kokoro CLIs,
-# custom voice-cloning scripts, etc.) into Lucifer without any Python code
+# custom voice-cloning scripts, etc.) into Neptune without any Python code
 # changes. The config shape is::
 #
 #     tts:
@@ -372,7 +372,7 @@ def _get_provider(tts_config: Dict[str, Any]) -> str:
 #           command: "piper -m ~/model.onnx -f {output_path} < {input_path}"
 #           output_format: wav
 #
-# Lucifer writes the input text to a temp UTF-8 file, runs the command with
+# Neptune writes the input text to a temp UTF-8 file, runs the command with
 # placeholder substitution, and reads the audio file the command wrote to
 # ``{output_path}``. Supported placeholders: ``{input_path}``,
 # ``{text_path}`` (alias for input_path), ``{output_path}``, ``{format}``,
@@ -512,7 +512,7 @@ def _dispatch_to_plugin_provider(
         return None
     try:
         from agent.tts_registry import get_provider
-        from lucifer_cli.plugins import _ensure_plugins_discovered
+        from neptune_cli.plugins import _ensure_plugins_discovered
 
         _ensure_plugins_discovered()
         plugin_provider = get_provider(key)
@@ -696,7 +696,7 @@ def _render_command_tts_template(
 
     def replace_match(match: re.Match[str]) -> str:
         name = match.group("double") or match.group("single")
-        token = f"__LUCIFER_TTS_PLACEHOLDER_{len(replacements)}__"
+        token = f"__NEPTUNE_TTS_PLACEHOLDER_{len(replacements)}__"
         replacements.append((
             token,
             _quote_command_tts_placeholder(
@@ -1202,7 +1202,7 @@ def _generate_xai_tts(text: str, output_path: str, tts_config: Dict[str, Any]) -
     creds = resolve_xai_http_credentials()
     api_key = str(creds.get("api_key") or "").strip()
     if not api_key:
-        raise ValueError("No xAI credentials found. Configure xAI OAuth in `lucifer model` or set XAI_API_KEY.")
+        raise ValueError("No xAI credentials found. Configure xAI OAuth in `neptune model` or set XAI_API_KEY.")
 
     xai_config = tts_config.get("xai", {})
     voice_id = str(xai_config.get("voice_id", DEFAULT_XAI_VOICE_ID)).strip() or DEFAULT_XAI_VOICE_ID
@@ -1248,7 +1248,7 @@ def _generate_xai_tts(text: str, output_path: str, tts_config: Dict[str, Any]) -
     ).strip().rstrip("/")
 
     # Match the documented minimal POST /v1/tts shape by default. Only send
-    # output_format when Lucifer actually needs a non-default format/override.
+    # output_format when Neptune actually needs a non-default format/override.
     codec = "wav" if output_path.endswith(".wav") else "mp3"
     payload: Dict[str, Any] = {
         "text": text,
@@ -1284,7 +1284,7 @@ def _generate_xai_tts(text: str, output_path: str, tts_config: Dict[str, Any]) -
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "User-Agent": lucifer_xai_user_agent(),
+            "User-Agent": neptune_xai_user_agent(),
         },
         json=payload,
         timeout=60,
@@ -1525,8 +1525,8 @@ def _resolve_gemini_persona_prompt_path(gemini_config: Dict[str, Any]) -> Option
     path = Path(expanded).expanduser()
     if not path.is_absolute():
         try:
-            from lucifer_constants import get_lucifer_home
-            path = get_lucifer_home() / path
+            from neptune_constants import get_neptune_home
+            path = get_neptune_home() / path
         except Exception:
             path = Path.cwd() / path
     return path
@@ -1922,13 +1922,13 @@ def _check_piper_available() -> bool:
 
 
 def _get_piper_voices_dir() -> Path:
-    """Return the directory where Lucifer caches Piper voice models.
+    """Return the directory where Neptune caches Piper voice models.
 
-    Resolves to ``~/.lucifer/cache/piper-voices/`` under the active
-    LUCIFER_HOME so voice downloads follow profile boundaries.
+    Resolves to ``~/.neptune/cache/piper-voices/`` under the active
+    NEPTUNE_HOME so voice downloads follow profile boundaries.
     """
-    from lucifer_constants import get_lucifer_dir
-    root = Path(get_lucifer_dir("cache/piper-voices", "piper_voices_cache"))
+    from neptune_constants import get_neptune_dir
+    root = Path(get_neptune_dir("cache/piper-voices", "piper_voices_cache"))
     root.mkdir(parents=True, exist_ok=True)
     return root
 
@@ -2157,7 +2157,7 @@ def text_to_speech_tool(
     """
     Convert text to speech audio.
 
-    Reads provider/voice config from ~/.lucifer/config.yaml (tts: section).
+    Reads provider/voice config from ~/.neptune/config.yaml (tts: section).
     The model sends text; the user configures voice and provider.
 
     On messaging platforms, the returned MEDIA:<path> tag is intercepted
@@ -2198,7 +2198,7 @@ def text_to_speech_tool(
     # produce Opus natively (no ffmpeg needed).  Edge TTS always outputs MP3
     # and needs ffmpeg for conversion.
     from gateway.session_context import get_session_env
-    platform = get_session_env("LUCIFER_SESSION_PLATFORM", "").lower()
+    platform = get_session_env("NEPTUNE_SESSION_PLATFORM", "").lower()
     want_opus = (platform == "telegram")
 
     # Determine output path
@@ -2309,7 +2309,7 @@ def text_to_speech_tool(
                 return json.dumps({
                     "success": False,
                     "error": "Mistral provider selected but 'mistralai' package not installed. "
-                             "Run: pip install 'lucifer-agent[mistral]'"
+                             "Run: pip install 'neptune-agent[mistral]'"
                 }, ensure_ascii=False)
             logger.info("Generating speech with Mistral Voxtral TTS...")
             _generate_mistral_tts(text, file_str, tts_config)
@@ -2323,7 +2323,7 @@ def text_to_speech_tool(
                 return json.dumps({
                     "success": False,
                     "error": "NeuTTS provider selected but neutts is not installed. "
-                             "Run lucifer setup and choose NeuTTS, or install espeak-ng and run python -m pip install -U neutts[all]."
+                             "Run neptune setup and choose NeuTTS, or install espeak-ng and run python -m pip install -U neutts[all]."
                 }, ensure_ascii=False)
             logger.info("Generating speech with NeuTTS (local)...")
             _generate_neutts(text, file_str, tts_config)
@@ -2335,7 +2335,7 @@ def text_to_speech_tool(
                 return json.dumps({
                     "success": False,
                     "error": "KittenTTS provider selected but 'kittentts' package not installed. "
-                             "Run 'lucifer setup tts' and choose KittenTTS, or install manually: "
+                             "Run 'neptune setup tts' and choose KittenTTS, or install manually: "
                              "pip install https://github.com/KittenML/KittenTTS/releases/download/0.8.1/kittentts-0.8.1-py3-none-any.whl"
                 }, ensure_ascii=False)
             logger.info("Generating speech with KittenTTS (local, ~25MB)...")
@@ -2348,7 +2348,7 @@ def text_to_speech_tool(
                 return json.dumps({
                     "success": False,
                     "error": "Piper provider selected but 'piper-tts' package not installed. "
-                             "Run 'lucifer tools' and select Piper under TTS, or install manually: "
+                             "Run 'neptune tools' and select Piper under TTS, or install manually: "
                              "pip install piper-tts",
                 }, ensure_ascii=False)
             logger.info("Generating speech with Piper (local)...")
@@ -2525,7 +2525,7 @@ def check_tts_requirements() -> bool:
 def _resolve_openai_audio_client_config() -> tuple[str, str, bool]:
     """Return ``(api_key, base_url, is_managed)`` for the OpenAI audio client.
 
-    ``is_managed`` is True when the config resolves to the Nous managed audio
+    ``is_managed`` is True when the config resolves to the Neptune managed audio
     gateway (a restricted proxy), so callers can coerce the request to what the
     gateway supports. When ``tts.use_gateway`` is set the gateway is preferred
     even if direct OpenAI credentials are present.
@@ -2540,14 +2540,14 @@ def _resolve_openai_audio_client_config() -> tuple[str, str, bool]:
         if managed_nous_tools_enabled() or prefers_gateway("tts"):
             message += (
                 ". "
-                + nous_tool_gateway_unavailable_message(
+                + neptune_tool_gateway_unavailable_message(
                     "managed OpenAI audio for TTS",
                 )
             )
         raise ValueError(message)
 
     return (
-        managed_gateway.nous_user_token,
+        managed_gateway.neptune_user_token,
         urljoin(f"{managed_gateway.gateway_origin.rstrip('/')}/", "v1"),
         True,
     )
@@ -2851,7 +2851,7 @@ TTS_SCHEMA = {
             },
             "output_path": {
                 "type": "string",
-                "description": f"Optional custom file path to save the audio. Defaults to {display_lucifer_home()}/audio_cache/<timestamp>.mp3"
+                "description": f"Optional custom file path to save the audio. Defaults to {display_neptune_home()}/audio_cache/<timestamp>.mp3"
             }
         },
         "required": ["text"]

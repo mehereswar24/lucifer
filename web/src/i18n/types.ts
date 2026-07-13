@@ -148,11 +148,11 @@ export interface Translations {
     starting: string;
     startedInBackground: string;
     stopped: string;
-    updateLucifer: string;
-    updateLuciferConfirmMessage?: string;
-    updateLuciferConfirmNow?: string;
-    updateLuciferConfirmTitle?: string;
-    updatingLucifer: string;
+    updateNeptune: string;
+    updateNeptuneConfirmMessage?: string;
+    updateNeptuneConfirmNow?: string;
+    updateNeptuneConfirmTitle?: string;
+    updatingNeptune: string;
     waitingForOutput: string;
   };
 
@@ -574,7 +574,7 @@ export interface Translations {
     fontMono?: string;
   };
 
-  // ── Achievements plugin (plugins/lucifer-achievements) ──
+  // ── Achievements plugin (plugins/neptune-achievements) ──
   achievements: {
     hero: {
       kicker: string;

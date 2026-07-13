@@ -18,22 +18,22 @@ from plugins.memory.mem0._setup import (
 )
 
 
-def _inject_fake_lucifer_cli(monkeypatch):
-    """Inject fake lucifer_cli modules so yaml/curses aren't required."""
-    fake_config_mod = types.ModuleType("lucifer_cli.config")
+def _inject_fake_neptune_cli(monkeypatch):
+    """Inject fake neptune_cli modules so yaml/curses aren't required."""
+    fake_config_mod = types.ModuleType("neptune_cli.config")
     fake_config_mod.save_config = lambda c: None
 
-    fake_setup_mod = types.ModuleType("lucifer_cli.memory_setup")
+    fake_setup_mod = types.ModuleType("neptune_cli.memory_setup")
     fake_setup_mod._curses_select = lambda *a, **kw: 0
     fake_setup_mod._prompt = lambda label, default=None, secret=False: default or ""
 
-    fake_lucifer_cli = types.ModuleType("lucifer_cli")
-    fake_lucifer_cli.config = fake_config_mod
-    fake_lucifer_cli.memory_setup = fake_setup_mod
+    fake_neptune_cli = types.ModuleType("neptune_cli")
+    fake_neptune_cli.config = fake_config_mod
+    fake_neptune_cli.memory_setup = fake_setup_mod
 
-    monkeypatch.setitem(sys.modules, "lucifer_cli", fake_lucifer_cli)
-    monkeypatch.setitem(sys.modules, "lucifer_cli.config", fake_config_mod)
-    monkeypatch.setitem(sys.modules, "lucifer_cli.memory_setup", fake_setup_mod)
+    monkeypatch.setitem(sys.modules, "neptune_cli", fake_neptune_cli)
+    monkeypatch.setitem(sys.modules, "neptune_cli.config", fake_config_mod)
+    monkeypatch.setitem(sys.modules, "neptune_cli.memory_setup", fake_setup_mod)
 
     monkeypatch.setattr("plugins.memory.mem0._setup._curses_select", lambda *a, **kw: 0)
     monkeypatch.setattr("plugins.memory.mem0._setup._prompt", lambda label, default=None, secret=False: default or "")
@@ -168,9 +168,9 @@ class TestWriteEnv:
 class TestPostSetup:
 
     def test_platform_flag_mode(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("sys.argv", ["lucifer", "--mode", "platform", "--api-key", "sk-test"])
-        monkeypatch.setattr("plugins.memory.mem0._setup.get_lucifer_home", lambda: tmp_path)
-        _inject_fake_lucifer_cli(monkeypatch)
+        monkeypatch.setattr("sys.argv", ["neptune", "--mode", "platform", "--api-key", "sk-test"])
+        monkeypatch.setattr("plugins.memory.mem0._setup.get_neptune_home", lambda: tmp_path)
+        _inject_fake_neptune_cli(monkeypatch)
         config = {"memory": {}}
         post_setup(str(tmp_path), config)
         assert config["memory"]["provider"] == "mem0"
@@ -181,10 +181,10 @@ class TestPostSetup:
 
     def test_oss_flag_mode(self, tmp_path, monkeypatch):
         monkeypatch.setattr("sys.argv", [
-            "lucifer", "--mode", "oss", "--oss-llm-key", "sk-oai",
+            "neptune", "--mode", "oss", "--oss-llm-key", "sk-oai",
         ])
-        monkeypatch.setattr("plugins.memory.mem0._setup.get_lucifer_home", lambda: tmp_path)
-        _inject_fake_lucifer_cli(monkeypatch)
+        monkeypatch.setattr("plugins.memory.mem0._setup.get_neptune_home", lambda: tmp_path)
+        _inject_fake_neptune_cli(monkeypatch)
         monkeypatch.setattr("plugins.memory.mem0._setup._install_provider_deps", lambda l, e, v: None)
         config = {"memory": {}}
         post_setup(str(tmp_path), config)
@@ -205,9 +205,9 @@ class TestDryRun:
         assert flags["dry_run"] is False
 
     def test_dry_run_platform_no_files(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("sys.argv", ["lucifer", "--mode", "platform", "--api-key", "sk-test", "--dry-run"])
-        monkeypatch.setattr("plugins.memory.mem0._setup.get_lucifer_home", lambda: tmp_path)
-        _inject_fake_lucifer_cli(monkeypatch)
+        monkeypatch.setattr("sys.argv", ["neptune", "--mode", "platform", "--api-key", "sk-test", "--dry-run"])
+        monkeypatch.setattr("plugins.memory.mem0._setup.get_neptune_home", lambda: tmp_path)
+        _inject_fake_neptune_cli(monkeypatch)
         config = {"memory": {}}
         post_setup(str(tmp_path), config)
         assert not (tmp_path / ".env").exists()
@@ -216,10 +216,10 @@ class TestDryRun:
 
     def test_dry_run_oss_no_files(self, tmp_path, monkeypatch):
         monkeypatch.setattr("sys.argv", [
-            "lucifer", "--mode", "oss", "--oss-llm-key", "sk-oai", "--dry-run",
+            "neptune", "--mode", "oss", "--oss-llm-key", "sk-oai", "--dry-run",
         ])
-        monkeypatch.setattr("plugins.memory.mem0._setup.get_lucifer_home", lambda: tmp_path)
-        _inject_fake_lucifer_cli(monkeypatch)
+        monkeypatch.setattr("plugins.memory.mem0._setup.get_neptune_home", lambda: tmp_path)
+        _inject_fake_neptune_cli(monkeypatch)
         monkeypatch.setattr("plugins.memory.mem0._setup._install_provider_deps", lambda l, e, v: None)
         config = {"memory": {}}
         post_setup(str(tmp_path), config)

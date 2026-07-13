@@ -6,25 +6,25 @@ const { expandWindowsEnvRefs, parseRegQueryValue, readWindowsUserEnvVar } = requ
 // ── parseRegQueryValue ─────────────────────────────────────────────────────
 
 test('parseRegQueryValue extracts a REG_SZ value', () => {
-  const out = ['', 'HKEY_CURRENT_USER\\Environment', '    LUCIFER_HOME    REG_SZ    F:\\Lucifer\\data', ''].join('\r\n')
-  assert.equal(parseRegQueryValue(out, 'LUCIFER_HOME'), 'F:\\Lucifer\\data')
+  const out = ['', 'HKEY_CURRENT_USER\\Environment', '    NEPTUNE_HOME    REG_SZ    F:\\Neptune\\data', ''].join('\r\n')
+  assert.equal(parseRegQueryValue(out, 'NEPTUNE_HOME'), 'F:\\Neptune\\data')
 })
 
 test('parseRegQueryValue matches the name case-insensitively', () => {
-  const out = 'HKEY_CURRENT_USER\\Environment\r\n    Lucifer_Home    REG_EXPAND_SZ    %USERPROFILE%\\h\r\n'
-  assert.equal(parseRegQueryValue(out, 'LUCIFER_HOME'), '%USERPROFILE%\\h')
+  const out = 'HKEY_CURRENT_USER\\Environment\r\n    Neptune_Home    REG_EXPAND_SZ    %USERPROFILE%\\h\r\n'
+  assert.equal(parseRegQueryValue(out, 'NEPTUNE_HOME'), '%USERPROFILE%\\h')
 })
 
 test('parseRegQueryValue preserves spaces inside the value', () => {
-  const out = '    LUCIFER_HOME    REG_SZ    C:\\Program Files\\Lucifer\r\n'
-  assert.equal(parseRegQueryValue(out, 'LUCIFER_HOME'), 'C:\\Program Files\\Lucifer')
+  const out = '    NEPTUNE_HOME    REG_SZ    C:\\Program Files\\Neptune\r\n'
+  assert.equal(parseRegQueryValue(out, 'NEPTUNE_HOME'), 'C:\\Program Files\\Neptune')
 })
 
 test('parseRegQueryValue returns null when the value line is absent', () => {
   const out = 'HKEY_CURRENT_USER\\Environment\r\n    Path    REG_SZ    C:\\x\r\n'
-  assert.equal(parseRegQueryValue(out, 'LUCIFER_HOME'), null)
-  assert.equal(parseRegQueryValue('', 'LUCIFER_HOME'), null)
-  assert.equal(parseRegQueryValue('garbage', 'LUCIFER_HOME'), null)
+  assert.equal(parseRegQueryValue(out, 'NEPTUNE_HOME'), null)
+  assert.equal(parseRegQueryValue('', 'NEPTUNE_HOME'), null)
+  assert.equal(parseRegQueryValue('garbage', 'NEPTUNE_HOME'), null)
 })
 
 // ── expandWindowsEnvRefs ───────────────────────────────────────────────────
@@ -34,7 +34,7 @@ test('expandWindowsEnvRefs expands %VAR% case-insensitively', () => {
 })
 
 test('expandWindowsEnvRefs leaves literal paths and unknown refs intact', () => {
-  assert.equal(expandWindowsEnvRefs('F:\\Lucifer\\data', {}), 'F:\\Lucifer\\data')
+  assert.equal(expandWindowsEnvRefs('F:\\Neptune\\data', {}), 'F:\\Neptune\\data')
   assert.equal(expandWindowsEnvRefs('%NOPE%\\x', {}), '%NOPE%\\x')
 })
 
@@ -46,7 +46,7 @@ test('readWindowsUserEnvVar returns null off Windows without spawning', () => {
     spawned = true
     return ''
   }
-  assert.equal(readWindowsUserEnvVar('LUCIFER_HOME', { platform: 'linux', exec }), null)
+  assert.equal(readWindowsUserEnvVar('NEPTUNE_HOME', { platform: 'linux', exec }), null)
   assert.equal(spawned, false)
 })
 
@@ -54,25 +54,25 @@ test('readWindowsUserEnvVar queries HKCU\\Environment and expands the value', ()
   const calls = []
   const exec = (cmd, args) => {
     calls.push([cmd, args])
-    return 'HKEY_CURRENT_USER\\Environment\r\n    LUCIFER_HOME    REG_EXPAND_SZ    %DRIVE%\\Lucifer\r\n'
+    return 'HKEY_CURRENT_USER\\Environment\r\n    NEPTUNE_HOME    REG_EXPAND_SZ    %DRIVE%\\Neptune\r\n'
   }
-  const value = readWindowsUserEnvVar('LUCIFER_HOME', {
+  const value = readWindowsUserEnvVar('NEPTUNE_HOME', {
     platform: 'win32',
     env: { DRIVE: 'F:' },
     exec
   })
-  assert.equal(value, 'F:\\Lucifer')
-  assert.deepEqual(calls, [['reg', ['query', 'HKCU\\Environment', '/v', 'LUCIFER_HOME']]])
+  assert.equal(value, 'F:\\Neptune')
+  assert.deepEqual(calls, [['reg', ['query', 'HKCU\\Environment', '/v', 'NEPTUNE_HOME']]])
 })
 
 test('readWindowsUserEnvVar returns null when reg exits non-zero (value missing)', () => {
   const exec = () => {
     throw new Error('reg exited 1')
   }
-  assert.equal(readWindowsUserEnvVar('LUCIFER_HOME', { platform: 'win32', exec }), null)
+  assert.equal(readWindowsUserEnvVar('NEPTUNE_HOME', { platform: 'win32', exec }), null)
 })
 
 test('readWindowsUserEnvVar returns null for an empty value', () => {
-  const exec = () => '    LUCIFER_HOME    REG_SZ    \r\n'
-  assert.equal(readWindowsUserEnvVar('LUCIFER_HOME', { platform: 'win32', exec }), null)
+  const exec = () => '    NEPTUNE_HOME    REG_SZ    \r\n'
+  assert.equal(readWindowsUserEnvVar('NEPTUNE_HOME', { platform: 'win32', exec }), null)
 })

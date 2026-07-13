@@ -6,7 +6,7 @@ import contextlib
 import io
 from pathlib import Path
 
-from lucifer_state import SessionDB
+from neptune_state import SessionDB
 from run_agent import AIAgent
 
 
@@ -29,7 +29,7 @@ def _config(*, show_notice: bool) -> dict:
 
 def _make_codex_agent(monkeypatch, tmp_path: Path, *, show_notice: bool):
     """Construct a real Codex gpt-5.5 agent under an isolated config."""
-    from lucifer_cli import config as config_mod
+    from neptune_cli import config as config_mod
 
     monkeypatch.setattr(config_mod, "load_config", lambda: _config(show_notice=show_notice))
     db = SessionDB(db_path=tmp_path / "state.db")

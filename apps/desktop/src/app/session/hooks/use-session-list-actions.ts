@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 
-import { getCronJobs, listAllProfileSessions, type SessionInfo } from '@/lucifer'
+import { getCronJobs, listAllProfileSessions, type SessionInfo } from '@/neptune'
 import {
   isMessagingSource,
   LOCAL_SESSION_SOURCE_IDS,

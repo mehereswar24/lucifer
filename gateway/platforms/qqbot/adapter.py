@@ -255,7 +255,7 @@ class QQAdapter(BasePlatformAdapter):
 
         # Default interaction dispatcher: routes approval-button clicks to
         # tools.approval.resolve_gateway_approval() and update-prompt clicks
-        # to ~/.lucifer/.update_response. Set here so the cross-adapter gateway
+        # to ~/.neptune/.update_response. Set here so the cross-adapter gateway
         # contract (send_exec_approval / send_update_prompt) works out of the
         # box; callers can override with set_interaction_callback(None) or
         # register a custom handler.
@@ -455,7 +455,7 @@ class QQAdapter(BasePlatformAdapter):
             await self._session.close()
         self._session = None
 
-        # Honor WSL proxy env for QQ WebSocket. Lucifer upgrades overwrite this
+        # Honor WSL proxy env for QQ WebSocket. Neptune upgrades overwrite this
         # local patch, so QQ can regress to direct-connect timeouts after update.
         self._session = aiohttp.ClientSession(trust_env=True)
         ws_proxy = (
@@ -742,8 +742,8 @@ class QQAdapter(BasePlatformAdapter):
                 "shard": [0, 1],
                 "properties": {
                     "$os": "macOS",
-                    "$browser": "lucifer-agent",
-                    "$device": "lucifer-agent",
+                    "$browser": "neptune-agent",
+                    "$device": "neptune-agent",
                 },
             },
         }
@@ -1114,8 +1114,8 @@ class QQAdapter(BasePlatformAdapter):
           :func:`tools.approval.resolve_gateway_approval`
           (unblocks the agent thread waiting on a dangerous-command approval).
         - ``update_prompt:<answer>`` →
-          writes the answer to ``~/.lucifer/.update_response`` for the
-          detached ``lucifer update --gateway`` process to consume.
+          writes the answer to ``~/.neptune/.update_response`` for the
+          detached ``neptune update --gateway`` process to consume.
         - Anything else is logged at DEBUG and ignored.
 
         Installed as the adapter's default interaction callback in
@@ -1184,13 +1184,13 @@ class QQAdapter(BasePlatformAdapter):
         """Atomically write the update-prompt answer to ``.update_response``.
 
         Mirrors the Discord / Telegram / Feishu adapters: the detached
-        ``lucifer update --gateway`` watcher polls this file for a ``y``/``n``
+        ``neptune update --gateway`` watcher polls this file for a ``y``/``n``
         response to its interactive prompts (stash-restore, config migration).
         Writes via ``tmp + rename`` so a partial write can't fool the reader.
         """
         try:
-            from lucifer_constants import get_lucifer_home
-            home = get_lucifer_home()
+            from neptune_constants import get_neptune_home
+            home = get_neptune_home()
             response_path = home / ".update_response"
             tmp = response_path.with_suffix(".tmp")
             tmp.write_text(answer)
@@ -2186,7 +2186,7 @@ class QQAdapter(BasePlatformAdapter):
                                  or ("glm-asr" if provider in {"zai", "glm"} else "whisper-1"),
                     }
 
-        # 2. QQ-specific env vars (set by `lucifer setup gateway` / `lucifer gateway`)
+        # 2. QQ-specific env vars (set by `neptune setup gateway` / `neptune gateway`)
         qq_stt_key = os.getenv("QQ_STT_API_KEY", "")
         if qq_stt_key:
             base_url = os.getenv(
@@ -2699,11 +2699,11 @@ class QQAdapter(BasePlatformAdapter):
         """Send a Yes/No update-confirmation prompt with inline buttons.
 
         Matches the cross-adapter contract used by
-        ``gateway/run.py``'s ``lucifer update --gateway`` watcher. Button
+        ``gateway/run.py``'s ``neptune update --gateway`` watcher. Button
         clicks surface as ``INTERACTION_CREATE`` with
         ``button_data = 'update_prompt:y'`` or ``'update_prompt:n'``;
         the adapter's interaction callback writes the answer to
-        ``~/.lucifer/.update_response`` so the detached update process
+        ``~/.neptune/.update_response`` so the detached update process
         can read it.
         """
         del session_key, metadata  # present for contract parity only.

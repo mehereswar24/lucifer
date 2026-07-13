@@ -19,7 +19,7 @@ def stage2_text() -> str:
     return STAGE2_HOOK.read_text()
 
 
-def _chown_lucifer_tree_function(text: str) -> str:
+def _chown_neptune_tree_function(text: str) -> str:
     start = text.index("path_has_symlink_component() {")
     end = text.index("\n\nneeds_chown=false", start)
     return text[start:end]
@@ -30,18 +30,18 @@ def _run_helper(
     target: Path,
     log_path: Path,
     *,
-    lucifer_home: Path | None = None,
+    neptune_home: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     shell = shutil.which("sh")
     if shell is None:
         pytest.skip("sh not available")
-    lucifer_home = target if lucifer_home is None else lucifer_home
+    neptune_home = target if neptune_home is None else neptune_home
     script = (
         "set -eu\n"
-        f'LUCIFER_HOME="{lucifer_home}"\n'
-        f"{_chown_lucifer_tree_function(text)}\n"
+        f'NEPTUNE_HOME="{neptune_home}"\n'
+        f"{_chown_neptune_tree_function(text)}\n"
         f'chown() {{ printf "%s\\n" "$*" >> "{log_path}"; }}\n'
-        f'chown_lucifer_tree "{target}"\n'
+        f'chown_neptune_tree "{target}"\n'
     )
     return subprocess.run([shell, "-c", script], capture_output=True, text=True)
 
@@ -55,14 +55,14 @@ def test_chown_helper_repairs_real_directories(stage2_text: str, tmp_path: Path)
 
     assert proc.returncode == 0, proc.stderr
     assert log_path.read_text().splitlines() == [
-        f"-R lucifer:lucifer {target}",
+        f"-R neptune:neptune {target}",
     ]
 
 
 def test_chown_helper_refuses_symlinked_directories(stage2_text: str, tmp_path: Path) -> None:
     real_home = tmp_path / "real-home"
     real_home.mkdir()
-    symlinked_home = tmp_path / "lucifer-home"
+    symlinked_home = tmp_path / "neptune-home"
     try:
         symlinked_home.symlink_to(real_home, target_is_directory=True)
     except (NotImplementedError, OSError):
@@ -93,11 +93,11 @@ def test_chown_helper_refuses_target_under_symlinked_home(
         stage2_text,
         linked_home / "cron",
         log_path,
-        lucifer_home=linked_home,
+        neptune_home=linked_home,
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert not log_path.exists(), "must not chown through a symlinked LUCIFER_HOME"
+    assert not log_path.exists(), "must not chown through a symlinked NEPTUNE_HOME"
     assert "refusing recursive chown through symlinked path" in proc.stdout
 
 
@@ -122,7 +122,7 @@ def test_chown_helper_refuses_target_with_symlinked_ancestor(
         stage2_text,
         home / "platforms" / "pairing",
         log_path,
-        lucifer_home=home,
+        neptune_home=home,
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -130,16 +130,16 @@ def test_chown_helper_refuses_target_with_symlinked_ancestor(
     assert "refusing recursive chown through symlinked path" in proc.stdout
 
 
-def test_stage2_uses_symlink_safe_helper_for_lucifer_home_trees(stage2_text: str) -> None:
-    assert 'chown_lucifer_tree "$LUCIFER_HOME/$sub"' in stage2_text
-    assert 'chown_lucifer_tree "$LUCIFER_HOME/profiles"' in stage2_text
-    assert 'chown_lucifer_tree "$LUCIFER_HOME/cron"' in stage2_text
-    assert 'chown -R lucifer:lucifer "$LUCIFER_HOME/$sub"' not in stage2_text
-    assert 'chown -R lucifer:lucifer "$LUCIFER_HOME/profiles"' not in stage2_text
-    assert 'chown -R lucifer:lucifer "$LUCIFER_HOME/cron"' not in stage2_text
+def test_stage2_uses_symlink_safe_helper_for_neptune_home_trees(stage2_text: str) -> None:
+    assert 'chown_neptune_tree "$NEPTUNE_HOME/$sub"' in stage2_text
+    assert 'chown_neptune_tree "$NEPTUNE_HOME/profiles"' in stage2_text
+    assert 'chown_neptune_tree "$NEPTUNE_HOME/cron"' in stage2_text
+    assert 'chown -R neptune:neptune "$NEPTUNE_HOME/$sub"' not in stage2_text
+    assert 'chown -R neptune:neptune "$NEPTUNE_HOME/profiles"' not in stage2_text
+    assert 'chown -R neptune:neptune "$NEPTUNE_HOME/cron"' not in stage2_text
 
 
-def test_stage2_skips_top_level_chown_for_symlinked_lucifer_home(
+def test_stage2_skips_top_level_chown_for_symlinked_neptune_home(
     stage2_text: str,
 ) -> None:
-    assert 'refuse_symlinked_path "chown" "$LUCIFER_HOME"' in stage2_text
+    assert 'refuse_symlinked_path "chown" "$NEPTUNE_HOME"' in stage2_text

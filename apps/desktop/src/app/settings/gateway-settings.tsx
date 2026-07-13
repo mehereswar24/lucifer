@@ -124,7 +124,7 @@ export function GatewaySettings() {
 
   useEffect(() => {
     let cancelled = false
-    const desktop = window.luciferDesktop
+    const desktop = window.neptuneDesktop
 
     if (!desktop?.getConnectionConfig) {
       setLoading(false)
@@ -171,7 +171,7 @@ export function GatewaySettings() {
       return
     }
 
-    const desktop = window.luciferDesktop
+    const desktop = window.neptuneDesktop
 
     if (!desktop?.probeConnectionConfig) {
       return
@@ -303,8 +303,8 @@ export function GatewaySettings() {
 
     try {
       const next = apply
-        ? await window.luciferDesktop.applyConnectionConfig(payload())
-        : await window.luciferDesktop.saveConnectionConfig(payload())
+        ? await window.neptuneDesktop.applyConnectionConfig(payload())
+        : await window.neptuneDesktop.saveConnectionConfig(payload())
 
       setState(next)
       setRemoteToken('')
@@ -335,7 +335,7 @@ export function GatewaySettings() {
     try {
       // Save (don't apply/restart) so the login window has a URL to use and the
       // oauth mode is persisted, without yet flipping the live connection.
-      const saved = await window.luciferDesktop.saveConnectionConfig({
+      const saved = await window.neptuneDesktop.saveConnectionConfig({
         mode: state.mode,
         profile: scope ?? undefined,
         remoteAuthMode: 'oauth',
@@ -344,10 +344,10 @@ export function GatewaySettings() {
 
       setState(saved)
 
-      const result = await window.luciferDesktop.oauthLoginConnectionConfig(trimmedUrl)
+      const result = await window.neptuneDesktop.oauthLoginConnectionConfig(trimmedUrl)
 
       if (result.connected) {
-        const refreshed = await window.luciferDesktop.getConnectionConfig(scope)
+        const refreshed = await window.neptuneDesktop.getConnectionConfig(scope)
         setState(refreshed)
         notify({ kind: 'success', title: g.signedIn, message: g.connectedTo(providerLabel) })
       } else {
@@ -368,8 +368,8 @@ export function GatewaySettings() {
     setSigningIn(true)
 
     try {
-      await window.luciferDesktop.oauthLogoutConnectionConfig(trimmedUrl || undefined)
-      const refreshed = await window.luciferDesktop.getConnectionConfig(scope)
+      await window.neptuneDesktop.oauthLogoutConnectionConfig(trimmedUrl || undefined)
+      const refreshed = await window.neptuneDesktop.getConnectionConfig(scope)
       setState(refreshed)
       notify({ kind: 'success', title: g.signedOutTitle, message: g.signedOutMessage })
     } catch (err) {
@@ -394,7 +394,7 @@ export function GatewaySettings() {
     setLastTest(null)
 
     try {
-      const result = await window.luciferDesktop.testConnectionConfig({
+      const result = await window.neptuneDesktop.testConnectionConfig({
         mode: 'remote',
         profile: scope ?? undefined,
         remoteAuthMode: authMode,
@@ -416,7 +416,7 @@ export function GatewaySettings() {
     return <LoadingState label={g.loading} />
   }
 
-  if (!window.luciferDesktop?.getConnectionConfig) {
+  if (!window.neptuneDesktop?.getConnectionConfig) {
     return <EmptyState description={g.unavailableDesc} title={g.unavailableTitle} />
   }
 
@@ -491,7 +491,7 @@ export function GatewaySettings() {
               className={cn('h-8', CONTROL_TEXT)}
               disabled={state.envOverride}
               onChange={event => setState(current => ({ ...current, remoteUrl: event.target.value }))}
-              placeholder="https://gateway.example.com/lucifer"
+              placeholder="https://gateway.example.com/neptune"
               value={state.remoteUrl}
             />
           }
@@ -594,7 +594,7 @@ export function GatewaySettings() {
       <div className="mt-6 grid gap-1">
         <ListRow
           action={
-            <Button onClick={() => void window.luciferDesktop?.revealLogs()} size="sm" variant="textStrong">
+            <Button onClick={() => void window.neptuneDesktop?.revealLogs()} size="sm" variant="textStrong">
               <FileText />
               {g.openLogs}
             </Button>

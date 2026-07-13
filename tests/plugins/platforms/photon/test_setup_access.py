@@ -1,8 +1,8 @@
-"""Tests for `lucifer photon setup`'s access auto-configuration.
+"""Tests for `neptune photon setup`'s access auto-configuration.
 
 `_autoconfigure_access` allowlists the operator and points the cron home
-channel at their DM, writing to the per-test ~/.lucifer/.env (the hermetic
-LUCIFER_HOME fixture isolates this). It must fill only unset keys so a re-run
+channel at their DM, writing to the per-test ~/.neptune/.env (the hermetic
+NEPTUNE_HOME fixture isolates this). It must fill only unset keys so a re-run
 never clobbers a hand-tuned allowlist.
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ import argparse
 
 import pytest
 
-from lucifer_cli.config import get_env_value, save_env_value
+from neptune_cli.config import get_env_value, save_env_value
 from plugins.platforms.photon.adapter import _env_enablement
 from plugins.platforms.photon import cli
 
@@ -106,5 +106,5 @@ def test_setup_hint_uses_gateway_service_command(monkeypatch: pytest.MonkeyPatch
 
     assert rc == 0
     out = capsys.readouterr().out
-    assert "Start the gateway:  lucifer gateway start" in out
+    assert "Start the gateway:  neptune gateway start" in out
     assert "--platform photon" not in out

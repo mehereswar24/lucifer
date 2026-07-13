@@ -2,14 +2,14 @@
  * backend-probes.cjs
  *
  * Cheap "does this candidate backend actually work" checks used by
- * resolveLuciferBackend (main.cjs). The resolver walks a ladder of
- * candidates -- bootstrap marker, `lucifer` on PATH, system Python with
- * lucifer_cli installed -- and historically returned the first candidate
+ * resolveNeptuneBackend (main.cjs). The resolver walks a ladder of
+ * candidates -- bootstrap marker, `neptune` on PATH, system Python with
+ * neptune_cli installed -- and historically returned the first candidate
  * whose binary existed on disk. That assumption breaks when a user has
  * a pre-installed Python 3.11-3.13 (so findSystemPython() returns a
- * path) but no lucifer_cli in its site-packages: the resolver hands back
+ * path) but no neptune_cli in its site-packages: the resolver hands back
  * a backend the spawn step can't actually run, and the user gets a
- * dead-on-arrival "ModuleNotFoundError: No module named 'lucifer_cli'"
+ * dead-on-arrival "ModuleNotFoundError: No module named 'neptune_cli'"
  * instead of the first-launch installer.
  *
  * These probes give the resolver a way to verify a candidate before
@@ -23,7 +23,7 @@
  *   - 5s timeout (a hung interpreter beats forever, but we still give
  *     slow disks / cold caches room to breathe)
  *   - stdio ignored (we only care about exit code; stdout/stderr are
- *     not surfaced to the user, just to recentLuciferLog for forensics
+ *     not surfaced to the user, just to recentNeptuneLog for forensics
  *     via the caller's catch block if it chooses)
  *   - any throw -> false (never propagate -- resolver wants a boolean)
  *
@@ -37,27 +37,27 @@ const { execFileSync } = require('node:child_process')
 const PROBE_TIMEOUT_MS = 5000
 
 /**
- * Return the Python snippet used to verify Lucifer can import far enough to
+ * Return the Python snippet used to verify Neptune can import far enough to
  * launch the CLI. Kept exported for tests so dependency regressions are
  * caught without needing a real broken venv fixture.
  *
  * @returns {string}
  */
-function luciferRuntimeImportProbe() {
-  return 'import yaml; import lucifer_cli.config'
+function neptuneRuntimeImportProbe() {
+  return 'import yaml; import neptune_cli.config'
 }
 
 /**
- * Return true iff the Lucifer runtime import probe exits 0.
+ * Return true iff the Neptune runtime import probe exits 0.
  *
- * Used to gate the "fallback to system Python with lucifer_cli installed"
- * rung of resolveLuciferBackend. Without this, a system Python 3.11-3.13
+ * Used to gate the "fallback to system Python with neptune_cli installed"
+ * rung of resolveNeptuneBackend. Without this, a system Python 3.11-3.13
  * registered in PEP 514 makes findSystemPython() succeed regardless of
- * whether lucifer_cli has actually been pip-installed into its
+ * whether neptune_cli has actually been pip-installed into its
  * site-packages -- and the resolver returns a backend that immediately
  * dies on spawn.
  *
- * The probe intentionally imports lucifer_cli.config, not just the top-level
+ * The probe intentionally imports neptune_cli.config, not just the top-level
  * package: a broken/empty Windows launcher venv can still see the source tree
  * through PYTHONPATH but lack PyYAML, then die on the first real CLI import.
  *
@@ -66,10 +66,10 @@ function luciferRuntimeImportProbe() {
  * @param {object} [opts.env] - Additional environment for the probe.
  * @returns {boolean}
  */
-function canImportLuciferCli(pythonPath, opts = {}) {
+function canImportNeptuneCli(pythonPath, opts = {}) {
   if (!pythonPath) return false
   try {
-    execFileSync(pythonPath, ['-c', luciferRuntimeImportProbe()], {
+    execFileSync(pythonPath, ['-c', neptuneRuntimeImportProbe()], {
       env: { ...process.env, ...(opts.env || {}) },
       stdio: 'ignore',
       timeout: PROBE_TIMEOUT_MS,
@@ -82,30 +82,30 @@ function canImportLuciferCli(pythonPath, opts = {}) {
 }
 
 /**
- * Return true iff `<luciferCommand> --version` exits 0.
+ * Return true iff `<neptuneCommand> --version` exits 0.
  *
- * Used to gate the "existing `lucifer` on PATH" rung. Without this, a
- * stale lucifer.cmd shim left behind by an uninstalled pip install (or
- * a half-built venv whose `lucifer` entry-point points at a deleted
+ * Used to gate the "existing `neptune` on PATH" rung. Without this, a
+ * stale neptune.cmd shim left behind by an uninstalled pip install (or
+ * a half-built venv whose `neptune` entry-point points at a deleted
  * Python) survives findOnPath() and gets selected as the backend.
  *
  * We intentionally avoid invoking the command with the dashboard args
  * here -- `--version` is the cheapest "is this binary alive" smoke
- * test that every lucifer_cli entry-point has supported since 0.1.
+ * test that every neptune_cli entry-point has supported since 0.1.
  *
- * @param {string} luciferCommand - Resolved absolute path to a lucifer
+ * @param {string} neptuneCommand - Resolved absolute path to a neptune
  *   executable (or an interpreter+script wrapper).
  * @param {object} [opts]
  * @param {boolean} [opts.shell] - Whether to run through a shell. For
  *   .cmd/.bat shims on Windows execFileSync needs shell:true to find
  *   the cmd interpreter; mirrors the same flag isCommandScript() drives
- *   in resolveLuciferBackend.
+ *   in resolveNeptuneBackend.
  * @returns {boolean}
  */
-function verifyLuciferCli(luciferCommand, opts = {}) {
-  if (!luciferCommand) return false
+function verifyNeptuneCli(neptuneCommand, opts = {}) {
+  if (!neptuneCommand) return false
   try {
-    execFileSync(luciferCommand, ['--version'], {
+    execFileSync(neptuneCommand, ['--version'], {
       stdio: 'ignore',
       timeout: PROBE_TIMEOUT_MS,
       shell: Boolean(opts.shell),
@@ -118,8 +118,8 @@ function verifyLuciferCli(luciferCommand, opts = {}) {
 }
 
 module.exports = {
-  canImportLuciferCli,
-  luciferRuntimeImportProbe,
-  verifyLuciferCli,
+  canImportNeptuneCli,
+  neptuneRuntimeImportProbe,
+  verifyNeptuneCli,
   PROBE_TIMEOUT_MS
 }

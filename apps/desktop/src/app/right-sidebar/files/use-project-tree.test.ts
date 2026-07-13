@@ -1,29 +1,29 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { LuciferReadDirResult } from '@/global'
+import type { NeptuneReadDirResult } from '@/global'
 import { $connection } from '@/store/session'
 
 import { clearProjectDirCache, readProjectDir } from './ipc'
 import { resetProjectTreeState, useProjectTree } from './use-project-tree'
 
-const readDir = vi.fn<(path: string) => Promise<LuciferReadDirResult>>()
+const readDir = vi.fn<(path: string) => Promise<NeptuneReadDirResult>>()
 
 beforeEach(() => {
   $connection.set(null)
   resetProjectTreeState()
   readDir.mockReset()
-  ;(window as unknown as { luciferDesktop: { readDir: typeof readDir } }).luciferDesktop = { readDir }
+  ;(window as unknown as { neptuneDesktop: { readDir: typeof readDir } }).neptuneDesktop = { readDir }
 })
 
 afterEach(() => {
   cleanup()
   $connection.set(null)
   resetProjectTreeState()
-  delete (window as unknown as { luciferDesktop?: unknown }).luciferDesktop
+  delete (window as unknown as { neptuneDesktop?: unknown }).neptuneDesktop
 })
 
-function ok(entries: { name: string; path: string; isDirectory: boolean }[]): LuciferReadDirResult {
+function ok(entries: { name: string; path: string; isDirectory: boolean }[]): NeptuneReadDirResult {
   return { entries }
 }
 
@@ -128,7 +128,7 @@ describe('useProjectTree', () => {
 
       throw new Error(`unexpected path ${path}`)
     })
-    ;(window as unknown as { luciferDesktop: unknown }).luciferDesktop = { gitRoot, readDir, readFileDataUrl }
+    ;(window as unknown as { neptuneDesktop: unknown }).neptuneDesktop = { gitRoot, readDir, readFileDataUrl }
 
     $connection.set({ baseUrl: 'local-a', mode: 'local' } as never)
     await expect(readProjectDir('/repo/src', '/repo')).resolves.toMatchObject({
@@ -171,10 +171,10 @@ describe('useProjectTree', () => {
   it('dedupes concurrent loadChildren calls for the same id', async () => {
     readDir.mockResolvedValueOnce(ok([{ name: 'src', path: '/p/src', isDirectory: true }]))
 
-    let resolveChildren: ((value: LuciferReadDirResult) => void) | undefined
+    let resolveChildren: ((value: NeptuneReadDirResult) => void) | undefined
     readDir.mockImplementationOnce(
       () =>
-        new Promise<LuciferReadDirResult>(resolve => {
+        new Promise<NeptuneReadDirResult>(resolve => {
           resolveChildren = resolve
         })
     )
@@ -238,7 +238,7 @@ describe('useProjectTree', () => {
 
       throw new Error(`unexpected path ${path}`)
     })
-    ;(window as unknown as { luciferDesktop: unknown }).luciferDesktop = { readDir, sanitizeWorkspaceCwd }
+    ;(window as unknown as { neptuneDesktop: unknown }).neptuneDesktop = { readDir, sanitizeWorkspaceCwd }
 
     const { result } = renderHook(() => useProjectTree('/deleted/worktree'))
 
@@ -253,7 +253,7 @@ describe('useProjectTree', () => {
   it('keeps the root error when sanitize offers no usable fallback', async () => {
     const sanitizeWorkspaceCwd = vi.fn(async () => ({ cwd: '/deleted/worktree', sanitized: false }))
     readDir.mockResolvedValue({ entries: [], error: 'ENOENT' })
-    ;(window as unknown as { luciferDesktop: unknown }).luciferDesktop = { readDir, sanitizeWorkspaceCwd }
+    ;(window as unknown as { neptuneDesktop: unknown }).neptuneDesktop = { readDir, sanitizeWorkspaceCwd }
 
     const { result } = renderHook(() => useProjectTree('/deleted/worktree'))
 
@@ -261,8 +261,8 @@ describe('useProjectTree', () => {
     expect(result.current.effectiveCwd).toBe('/deleted/worktree')
   })
 
-  it('returns no-bridge gracefully when window.luciferDesktop is missing', async () => {
-    delete (window as unknown as { luciferDesktop?: unknown }).luciferDesktop
+  it('returns no-bridge gracefully when window.neptuneDesktop is missing', async () => {
+    delete (window as unknown as { neptuneDesktop?: unknown }).neptuneDesktop
 
     const { result } = renderHook(() => useProjectTree('/p'))
 

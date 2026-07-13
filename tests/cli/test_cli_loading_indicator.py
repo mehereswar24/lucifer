@@ -2,12 +2,12 @@
 
 from unittest.mock import patch
 
-from cli import LuciferCLI
+from cli import NeptuneCLI
 
 
 class TestCLILoadingIndicator:
     def _make_cli(self):
-        cli_obj = LuciferCLI.__new__(LuciferCLI)
+        cli_obj = NeptuneCLI.__new__(NeptuneCLI)
         cli_obj._app = None
         cli_obj._last_invalidate = 0.0
         cli_obj._command_running = False

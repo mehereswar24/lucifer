@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any, Optional
 import httpx
 
 from agent.anthropic_adapter import _is_oauth_token, resolve_anthropic_token
-from lucifer_cli.auth import _read_codex_tokens, resolve_codex_runtime_credentials
-from lucifer_cli.runtime_provider import resolve_runtime_provider
+from neptune_cli.auth import _read_codex_tokens, resolve_codex_runtime_credentials
+from neptune_cli.runtime_provider import resolve_runtime_provider
 
 if TYPE_CHECKING:
     from typing import TypeGuard
@@ -145,7 +145,7 @@ def build_nous_credits_snapshot(account_info) -> Optional[AccountUsageSnapshot]:
     account info to show (fail-open: caller just shows nothing).
     """
     try:
-        from lucifer_cli.nous_account import nous_portal_topup_url
+        from neptune_cli.neptune_account import neptune_portal_topup_url
 
         if account_info is None or not getattr(account_info, "logged_in", False):
             return None
@@ -213,15 +213,15 @@ def build_nous_credits_snapshot(account_info) -> Optional[AccountUsageSnapshot]:
         if not windows and not details:
             return None
 
-        details.append(f"Top up: {nous_portal_topup_url(account_info)}")
+        details.append(f"Top up: {neptune_portal_topup_url(account_info)}")
         details.append("(or run /credits)")
 
         plan = getattr(sub, "plan", None) if sub is not None else None
         return AccountUsageSnapshot(
-            provider="nous",
+            provider="neptune",
             source="portal-account",
             fetched_at=_utc_now(),
-            title="Nous credits",
+            title="Neptune credits",
             plan=plan,
             windows=tuple(windows),
             details=tuple(details),
@@ -230,16 +230,16 @@ def build_nous_credits_snapshot(account_info) -> Optional[AccountUsageSnapshot]:
         return None
 
 
-def nous_credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list[str]:
-    """Return rendered Nous-credits /usage lines, or [] when there's nothing to show.
+def neptune_credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list[str]:
+    """Return rendered Neptune-credits /usage lines, or [] when there's nothing to show.
 
-    Account-independent of any live agent: gated on "a Nous account is logged in"
+    Account-independent of any live agent: gated on "a Neptune account is logged in"
     (a cheap local auth-state check), then a wall-clock-bounded portal fetch. Shared
     by the CLI ``_show_usage`` and the TUI ``session.usage`` RPC so both surfaces show
     the same block regardless of session API-call count or resume state. Fail-open:
     any auth/portal hiccup or timeout returns [] (the caller shows nothing).
 
-    Dev override: when LUCIFER_DEV_CREDITS_FIXTURE selects a fixture state, /usage
+    Dev override: when NEPTUNE_DEV_CREDITS_FIXTURE selects a fixture state, /usage
     renders from that fixture instead of the real portal (so the block + gauge are
     testable without a live account). Throwaway scaffolding.
     """
@@ -255,9 +255,9 @@ def nous_credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list
         return render_account_usage_lines(snapshot, markdown=markdown)
 
     try:
-        from lucifer_cli.auth import get_provider_auth_state
+        from neptune_cli.auth import get_provider_auth_state
 
-        tok = (get_provider_auth_state("nous") or {}).get("access_token")
+        tok = (get_provider_auth_state("neptune") or {}).get("access_token")
         if not (isinstance(tok, str) and tok.strip()):
             return []
     except Exception:
@@ -265,7 +265,7 @@ def nous_credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list
     try:
         import concurrent.futures
 
-        from lucifer_cli.nous_account import get_nous_portal_account_info
+        from neptune_cli.neptune_account import get_nous_portal_account_info
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             account = pool.submit(
@@ -284,7 +284,7 @@ def _snapshot_from_credits_state(state) -> Optional[AccountUsageSnapshot]:
     """Map a header-shaped CreditsState (e.g. a dev fixture) to the /usage snapshot.
 
     Renders the same magnitudes + monthly-grant % window the portal path produces,
-    so LUCIFER_DEV_CREDITS_FIXTURE can exercise /usage without a live account. The
+    so NEPTUNE_DEV_CREDITS_FIXTURE can exercise /usage without a live account. The
     *_usd strings are mock display values here (not server balance to compute on);
     the % comes from CreditsState.used_fraction (micros math). Fail-open → None.
     """
@@ -325,12 +325,12 @@ def _snapshot_from_credits_state(state) -> Optional[AccountUsageSnapshot]:
         if not windows and not details:
             return None
 
-        details.append("(dev fixture — LUCIFER_DEV_CREDITS_FIXTURE)")
+        details.append("(dev fixture — NEPTUNE_DEV_CREDITS_FIXTURE)")
         return AccountUsageSnapshot(
-            provider="nous",
+            provider="neptune",
             source="dev-fixture",
             fetched_at=_utc_now(),
-            title="Nous credits",
+            title="Neptune credits",
             windows=tuple(windows),
             details=tuple(details),
         )
@@ -365,9 +365,9 @@ def build_credits_view(*, markdown: bool = False, timeout: float = 10.0) -> Cred
     """
     not_logged_in = CreditsView(logged_in=False)
     try:
-        from lucifer_cli.auth import get_provider_auth_state
+        from neptune_cli.auth import get_provider_auth_state
 
-        tok = (get_provider_auth_state("nous") or {}).get("access_token")
+        tok = (get_provider_auth_state("neptune") or {}).get("access_token")
         if not (isinstance(tok, str) and tok.strip()):
             return not_logged_in
     except Exception:
@@ -376,9 +376,9 @@ def build_credits_view(*, markdown: bool = False, timeout: float = 10.0) -> Cred
     try:
         import concurrent.futures
 
-        from lucifer_cli.nous_account import (
+        from neptune_cli.neptune_account import (
             get_nous_portal_account_info,
-            nous_portal_topup_url,
+            neptune_portal_topup_url,
         )
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
@@ -420,7 +420,7 @@ def build_credits_view(*, markdown: bool = False, timeout: float = 10.0) -> Cred
         logged_in=True,
         balance_lines=tuple(balance_lines),
         identity_line=identity_line,
-        topup_url=nous_portal_topup_url(account),
+        topup_url=neptune_portal_topup_url(account),
         depleted=getattr(account, "paid_service_access", None) is False,
     )
 

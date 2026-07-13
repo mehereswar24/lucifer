@@ -1,6 +1,6 @@
 import { PassThrough } from 'stream'
 
-import { renderSync } from '@lucifer/ink'
+import { renderSync } from '@neptune/ink'
 import React from 'react'
 import { describe, expect, it } from 'vitest'
 

@@ -1,12 +1,12 @@
 ---
 sidebar_position: 2
 title: "Installation"
-description: "Install Lucifer Agent on Linux, macOS, WSL2, native Windows, or Android via Termux"
+description: "Install Neptune Agent on Linux, macOS, WSL2, native Windows, or Android via Termux"
 ---
 
 # Installation
 
-Get Lucifer Agent up and running in under two minutes!
+Get Neptune Agent up and running in under two minutes!
 
 :::tip Platform Support
 For the full platform support matrix (which OSes, distribution methods, and
@@ -14,43 +14,43 @@ platform-gated features are supported), see **[Platform Support](./platform-supp
 :::
 
 ## Quick Install
-### With the Lucifer Desktop installer on macOS or Windows (recommended)
-To easily install the command-line and desktop applications, [download the Lucifer Desktop installer](https://lucifer-agent.nousresearch.com/) from our website and run it.
+### With the Neptune Desktop installer on macOS or Windows (recommended)
+To easily install the command-line and desktop applications, [download the Neptune Desktop installer](https://neptune-agent.nousresearch.com/) from our website and run it.
 
-### Without Lucifer Desktop:
-For a command-line only install without Lucifer Desktop, run:
+### Without Neptune Desktop:
+For a command-line only install without Neptune Desktop, run:
 
 #### Linux / macOS / WSL2 / Android (Termux)
 ```bash
-curl -fsSL https://lucifer-agent.nousresearch.com/install.sh | bash
+curl -fsSL https://neptune-agent.nousresearch.com/install.sh | bash
 ```
 
 #### Windows (native)
 
 Run in powershell:
 ```powershell
-iex (irm https://lucifer-agent.nousresearch.com/install.ps1) 
+iex (irm https://neptune-agent.nousresearch.com/install.ps1) 
 ```
 
-If you want to install & run Lucifer Desktop after a command-line only install, simply run
+If you want to install & run Neptune Desktop after a command-line only install, simply run
 ```bash
-lucifer desktop
+neptune desktop
 ```
 
 ### What the Installer Does
 
-The installer handles everything automatically — all dependencies (Python, Node.js, ripgrep, ffmpeg), the repo clone, virtual environment, global `lucifer` command setup, and LLM provider configuration. By the end, you're ready to chat.
+The installer handles everything automatically — all dependencies (Python, Node.js, ripgrep, ffmpeg), the repo clone, virtual environment, global `neptune` command setup, and LLM provider configuration. By the end, you're ready to chat.
 
 #### Install Layout
 
 Where the installer puts things depends on whether you're installing as a normal user or as root:
 
-| Installer                              | Code lives at                  | `lucifer` binary                         | Data directory                       |
+| Installer                              | Code lives at                  | `neptune` binary                         | Data directory                       |
 | -------------------------------------- | ------------------------------ | --------------------------------------- | ------------------------------------ |
-| Per-user (git installer)               | `~/.lucifer/lucifer-agent/`      | `~/.local/bin/lucifer` (symlink)         | `~/.lucifer/`                         |
-| Root-mode (`sudo curl … \| sudo bash`) | `/usr/local/lib/lucifer-agent/` | `/usr/local/bin/lucifer`                 | `/root/.lucifer/` (or `$LUCIFER_HOME`) |
+| Per-user (git installer)               | `~/.neptune/neptune-agent/`      | `~/.local/bin/neptune` (symlink)         | `~/.neptune/`                         |
+| Root-mode (`sudo curl … \| sudo bash`) | `/usr/local/lib/neptune-agent/` | `/usr/local/bin/neptune`                 | `/root/.neptune/` (or `$NEPTUNE_HOME`) |
 
-The root-mode **FHS layout** (`/usr/local/lib/…`, `/usr/local/bin/lucifer`) matches where other system-wide developer tools land on Linux. It's useful for shared-machine deployments where one system install should serve every user. Per-user config (auth, skills, sessions) still lives under each user's `~/.lucifer/` or explicit `LUCIFER_HOME`.
+The root-mode **FHS layout** (`/usr/local/lib/…`, `/usr/local/bin/neptune`) matches where other system-wide developer tools land on Linux. It's useful for shared-machine deployments where one system install should serve every user. Per-user config (auth, skills, sessions) still lives under each user's `~/.neptune/` or explicit `NEPTUNE_HOME`.
 
 ### After Installation
 
@@ -58,27 +58,27 @@ Reload your shell and start chatting:
 
 ```bash
 source ~/.bashrc   # or: source ~/.zshrc
-lucifer             # Start chatting!
+neptune             # Start chatting!
 ```
 
 To reconfigure individual settings later, use the dedicated commands:
 
 ```bash
-lucifer model          # Choose your LLM provider and model
-lucifer tools          # Configure which tools are enabled
-lucifer gateway setup  # Set up messaging platforms
-lucifer config set     # Set individual config values
-lucifer setup          # Or run the full setup wizard to configure everything at once
+neptune model          # Choose your LLM provider and model
+neptune tools          # Configure which tools are enabled
+neptune gateway setup  # Set up messaging platforms
+neptune config set     # Set individual config values
+neptune setup          # Or run the full setup wizard to configure everything at once
 ```
 
-:::tip Fastest path: Nous Portal
+:::tip Fastest path: Neptune Portal
 One subscription covers 300+ models plus the [Tool Gateway](/user-guide/features/tool-gateway) (web search, image generation, TTS, cloud browser). Skip the per-tool key juggling:
 
 ```bash
-lucifer setup --portal
+neptune setup --portal
 ```
 
-That logs you in, sets Nous as your provider, and turns on the Tool Gateway in one command.
+That logs you in, sets Neptune as your provider, and turns on the Tool Gateway in one command.
 :::
 
 ---
@@ -111,7 +111,7 @@ If you want to clone the repo and install from source — for contributing, runn
 
 ## Non-Sudo / System Service User Installs
 
-Running Lucifer as a dedicated unprivileged user (e.g. a `lucifer` systemd service account, or any user without `sudo` access) is supported. The only thing on the install path that genuinely needs root is Playwright's `--with-deps` step, which `apt`-installs shared libraries (`libnss3`, `libxkbcommon`, etc.) used by Chromium. The installer detects whether sudo is available and gracefully degrades when it isn't — it will install the Chromium binary into the service user's own Playwright cache and print the exact command an administrator needs to run separately.
+Running Neptune as a dedicated unprivileged user (e.g. a `neptune` systemd service account, or any user without `sudo` access) is supported. The only thing on the install path that genuinely needs root is Playwright's `--with-deps` step, which `apt`-installs shared libraries (`libnss3`, `libxkbcommon`, etc.) used by Chromium. The installer detects whether sudo is available and gracefully degrades when it isn't — it will install the Chromium binary into the service user's own Playwright cache and print the exact command an administrator needs to run separately.
 
 **Recommended split (Debian/Ubuntu):**
 
@@ -123,24 +123,24 @@ Running Lucifer as a dedicated unprivileged user (e.g. a `lucifer` systemd servi
 
 2. **As the unprivileged service user**, run the regular installer. It will detect the missing sudo, skip `--with-deps`, and install Chromium into the user's local Playwright cache:
    ```bash
-   curl -fsSL https://lucifer-agent.nousresearch.com/install.sh | bash
+   curl -fsSL https://neptune-agent.nousresearch.com/install.sh | bash
    ```
 
    If you want to skip the Playwright step entirely — for example because you're running headless and don't need browser automation — pass `--skip-browser`:
    ```bash
-   curl -fsSL https://lucifer-agent.nousresearch.com/install.sh | bash -s -- --skip-browser
+   curl -fsSL https://neptune-agent.nousresearch.com/install.sh | bash -s -- --skip-browser
    ```
 
-3. **Make `lucifer` available to the service user's shells.** The installer writes the launcher to `~/.local/bin/lucifer`. System service accounts often have a minimal PATH that doesn't include `~/.local/bin`. Either add it to the user's environment, or symlink the launcher into a system location:
+3. **Make `neptune` available to the service user's shells.** The installer writes the launcher to `~/.local/bin/neptune`. System service accounts often have a minimal PATH that doesn't include `~/.local/bin`. Either add it to the user's environment, or symlink the launcher into a system location:
    ```bash
    # Option A — add to the service user's profile
    echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 
    # Option B — symlink system-wide (run as an admin)
-   sudo ln -s /home/lucifer/.lucifer/lucifer-agent/venv/bin/lucifer /usr/local/bin/lucifer
+   sudo ln -s /home/neptune/.neptune/neptune-agent/venv/bin/neptune /usr/local/bin/neptune
    ```
 
-4. **Verify:** `lucifer doctor` should now run cleanly. If you get `ModuleNotFoundError: No module named 'dotenv'`, you're invoking the repo source `lucifer` file (`~/.lucifer/lucifer-agent/lucifer`) with system Python instead of the venv launcher (`~/.lucifer/lucifer-agent/venv/bin/lucifer`) — fix step 3.
+4. **Verify:** `neptune doctor` should now run cleanly. If you get `ModuleNotFoundError: No module named 'dotenv'`, you're invoking the repo source `neptune` file (`~/.neptune/neptune-agent/neptune`) with system Python instead of the venv launcher (`~/.neptune/neptune-agent/venv/bin/neptune`) — fix step 3.
 
 The same pattern works on Arch (the installer uses pacman with the same sudo-detection logic), Fedora/RHEL, and openSUSE — those distros don't support `--with-deps` at all, so an administrator always installs the system libraries separately. The relevant `dnf`/`zypper` commands are printed by the installer.
 
@@ -150,12 +150,12 @@ The same pattern works on Arch (the installer uses pacman with the same sudo-det
 
 | Problem | Solution |
 |---------|----------|
-| `lucifer: command not found` | Reload your shell (`source ~/.bashrc`) or check PATH |
-| `API key not set` | Run `lucifer model` to configure your provider, or `lucifer config set OPENROUTER_API_KEY your_key` |
-| Missing config after update | Run `lucifer config check` then `lucifer config migrate` |
+| `neptune: command not found` | Reload your shell (`source ~/.bashrc`) or check PATH |
+| `API key not set` | Run `neptune model` to configure your provider, or `neptune config set OPENROUTER_API_KEY your_key` |
+| Missing config after update | Run `neptune config check` then `neptune config migrate` |
 
-For more diagnostics, run `lucifer doctor` — it will tell you exactly what's missing and how to fix it.
+For more diagnostics, run `neptune doctor` — it will tell you exactly what's missing and how to fix it.
 
 ## Install method auto-detection
 
-Lucifer auto-detects whether it was installed via `pip`, the git installer, Homebrew, or NixOS, and `lucifer update` prints the matching update command for that path. There's no env var to set — the detection is based on the install layout (Python site-packages, `~/.lucifer/lucifer-agent/`, Homebrew prefix, or Nix store path). `lucifer doctor` also surfaces the detected method under its environment summary.
+Neptune auto-detects whether it was installed via `pip`, the git installer, Homebrew, or NixOS, and `neptune update` prints the matching update command for that path. There's no env var to set — the detection is based on the install layout (Python site-packages, `~/.neptune/neptune-agent/`, Homebrew prefix, or Nix store path). `neptune doctor` also surfaces the detected method under its environment summary.

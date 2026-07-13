@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { Button } from "@neptune-research/ui/ui/components/button";
+import { Input } from "@neptune-research/ui/ui/components/input";
+import { Label } from "@neptune-research/ui/ui/components/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@neptune-research/ui/ui/components/card";
+import { Spinner } from "@neptune-research/ui/ui/components/spinner";
+import { useToast } from "@neptune-research/ui/hooks/use-toast";
 import { Sparkles, Image as ImageIcon, Settings2, Download } from "lucide-react";
 
 export default function ImageGeneratorPage() {

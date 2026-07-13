@@ -169,7 +169,7 @@ def test_aiagent_reuses_existing_errors_log_handler():
     """Repeated AIAgent init should not accumulate duplicate errors.log handlers."""
     root_logger = logging.getLogger()
     original_handlers = list(root_logger.handlers)
-    error_log_path = (run_agent._lucifer_home / "logs" / "errors.log").resolve()
+    error_log_path = (run_agent._neptune_home / "logs" / "errors.log").resolve()
 
     try:
         for handler in list(root_logger.handlers):
@@ -671,7 +671,7 @@ class TestSessionJsonSnapshotOptIn:
 
     def test_traversal_session_id_cannot_escape_logs_dir(self, agent, tmp_path):
         # Security regression (#5958): a traversal-shaped session ID (which can
-        # originate from the untrusted X-Lucifer-Session-Id API header) must not
+        # originate from the untrusted X-Neptune-Session-Id API header) must not
         # redirect the session snapshot outside the sessions directory.
         agent._session_json_enabled = True
         agent.logs_dir = tmp_path
@@ -703,11 +703,11 @@ class TestSaveSessionLogRedactsSecrets:
 
     @pytest.fixture(autouse=True)
     def _ensure_redaction_enabled(self, monkeypatch):
-        """Force redaction on regardless of host LUCIFER_REDACT_SECRETS state.
+        """Force redaction on regardless of host NEPTUNE_REDACT_SECRETS state.
         The hermetic conftest blanks the env var; the module-level
         ``_REDACT_ENABLED`` constant is captured at import time, so we
         flip it directly for the duration of these tests."""
-        monkeypatch.delenv("LUCIFER_REDACT_SECRETS", raising=False)
+        monkeypatch.delenv("NEPTUNE_REDACT_SECRETS", raising=False)
         monkeypatch.setattr("agent.redact._REDACT_ENABLED", True)
 
     def test_redacts_api_key_in_tool_content(self, agent, tmp_path):
@@ -922,7 +922,7 @@ class TestInit:
             patch("run_agent.get_tool_definitions", return_value=[]),
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
-            patch("lucifer_cli.config.load_config", return_value={}),
+            patch("neptune_cli.config.load_config", return_value={}),
         ):
             a = AIAgent(
                 api_key="test-k...7890",
@@ -941,7 +941,7 @@ class TestInit:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"prompt_caching": {"cache_ttl": "1h"}},
             ),
         ):
@@ -962,7 +962,7 @@ class TestInit:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"model": {"max_tokens": 4096}},
             ),
         ):
@@ -988,7 +988,7 @@ class TestInit:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"model": {"max_tokens": 4096}},
             ),
         ):
@@ -1012,7 +1012,7 @@ class TestInit:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"prompt_caching": {"cache_ttl": "30m"}},
             ),
         ):
@@ -1295,9 +1295,9 @@ class TestBuildSystemPrompt:
             assert False, "Expected a 'Conversation started:' line in the system prompt"
 
     def test_includes_nous_subscription_prompt(self, agent, monkeypatch):
-        monkeypatch.setattr(run_agent, "build_nous_subscription_prompt", lambda tool_names: "NOUS SUBSCRIPTION BLOCK")
+        monkeypatch.setattr(run_agent, "build_nous_subscription_prompt", lambda tool_names: "NEPTUNE SUBSCRIPTION BLOCK")
         prompt = agent._build_system_prompt()
-        assert "NOUS SUBSCRIPTION BLOCK" in prompt
+        assert "NEPTUNE SUBSCRIPTION BLOCK" in prompt
 
     def test_skills_prompt_derives_available_toolsets_from_loaded_tools(self):
         tools = _make_tool_defs("web_search", "skills_list", "skill_view", "skill_manage")
@@ -1346,7 +1346,7 @@ class TestToolUseEnforcementConfig:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"agent": {"tool_use_enforcement": tool_use_enforcement}},
             ),
         ):
@@ -1492,7 +1492,7 @@ class TestToolUseEnforcementConfig:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"agent": {"tool_use_enforcement": True}},
             ),
         ):
@@ -1529,7 +1529,7 @@ class TestTaskCompletionGuidance:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"agent": agent_cfg},
             ),
         ):
@@ -1586,7 +1586,7 @@ class TestTaskCompletionGuidance:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"agent": {"task_completion_guidance": True}},
             ),
         ):
@@ -1618,7 +1618,7 @@ class TestEnvironmentProbeIntegration:
             patch("run_agent.check_toolset_requirements", return_value={}),
             patch("run_agent.OpenAI"),
             patch(
-                "lucifer_cli.config.load_config",
+                "neptune_cli.config.load_config",
                 return_value={"agent": {"environment_probe": environment_probe}},
             ),
         ):
@@ -1876,7 +1876,7 @@ class TestBuildApiKwargs:
         assert kwargs["extra_body"]["reasoning"]["effort"] == "medium"
 
     def test_reasoning_sent_for_nous_route(self, agent):
-        agent.provider = "nous"
+        agent.provider = "neptune"
         agent.base_url = "https://inference-api.nousresearch.com/v1"
         agent.model = "minimax/minimax-m2.5"
         messages = [{"role": "user", "content": "hi"}]
@@ -2295,8 +2295,8 @@ class TestExecuteToolCalls:
             hook_calls.append((hook_name, kwargs))
             return []
 
-        monkeypatch.setattr("lucifer_cli.plugins.invoke_hook", _capture_hook)
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", lambda name: True)
+        monkeypatch.setattr("neptune_cli.plugins.invoke_hook", _capture_hook)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", lambda name: True)
 
         with (
             patch("run_agent.handle_function_call", side_effect=KeyboardInterrupt),
@@ -2350,8 +2350,8 @@ class TestExecuteToolCalls:
         assert messages[0]["tool_call_id"] == "c1"
 
     def test_result_truncation_over_100k(self, agent, tmp_path, monkeypatch):
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path / ".lucifer"))
-        (tmp_path / ".lucifer").mkdir()
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path / ".neptune"))
+        (tmp_path / ".neptune").mkdir()
         tc = _mock_tool_call(name="web_search", arguments="{}", call_id="c1")
         mock_msg = _mock_assistant_msg(content="", tool_calls=[tc])
         messages = []
@@ -2744,7 +2744,7 @@ class TestConcurrentToolExecution:
         import threading
         import time as _time
 
-        monkeypatch.setenv("LUCIFER_CONCURRENT_TOOL_TIMEOUT_S", "0.1")
+        monkeypatch.setenv("NEPTUNE_CONCURRENT_TOOL_TIMEOUT_S", "0.1")
         blocker = threading.Event()
         tc1 = _mock_tool_call(name="web_search", arguments='{"q": "fast"}', call_id="c1")
         tc2 = _mock_tool_call(name="web_search", arguments='{"q": "slow"}', call_id="c2")
@@ -2786,7 +2786,7 @@ class TestConcurrentToolExecution:
         a fabricated 'timed out' message (late-completion race)."""
         import concurrent.futures as _cf
 
-        monkeypatch.setenv("LUCIFER_CONCURRENT_TOOL_TIMEOUT_S", "0.1")
+        monkeypatch.setenv("NEPTUNE_CONCURRENT_TOOL_TIMEOUT_S", "0.1")
         tc1 = _mock_tool_call(name="web_search", arguments='{"q": "a"}', call_id="c1")
         tc2 = _mock_tool_call(name="web_search", arguments='{"q": "b"}', call_id="c2")
         mock_msg = _mock_assistant_msg(content="", tool_calls=[tc1, tc2])
@@ -2836,8 +2836,8 @@ class TestConcurrentToolExecution:
 
     def test_concurrent_truncates_large_results(self, agent, tmp_path, monkeypatch):
         """Concurrent path should save oversized results to file."""
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path / ".lucifer"))
-        (tmp_path / ".lucifer").mkdir()
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path / ".neptune"))
+        (tmp_path / ".neptune").mkdir()
         tc1 = _mock_tool_call(name="web_search", arguments='{}', call_id="c1")
         tc2 = _mock_tool_call(name="web_search", arguments='{}', call_id="c2")
         mock_msg = _mock_assistant_msg(content="", tool_calls=[tc1, tc2])
@@ -2966,14 +2966,14 @@ class TestConcurrentToolExecution:
         """Agent-owned tool paths should close observer tool spans."""
         hook_calls = []
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: None,
         )
         monkeypatch.setattr(
-            "lucifer_cli.plugins.invoke_hook",
+            "neptune_cli.plugins.invoke_hook",
             lambda hook_name, **kwargs: hook_calls.append((hook_name, kwargs)) or [],
         )
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", lambda name: True)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", lambda name: True)
 
         with patch("tools.todo_tool.todo_tool", return_value='{"ok":true}') as mock_todo:
             result = agent._invoke_tool("todo", {"todos": []}, "task-1", tool_call_id="todo-1")
@@ -2990,7 +2990,7 @@ class TestConcurrentToolExecution:
     def test_invoke_tool_blocked_returns_error_and_skips_execution(self, agent, monkeypatch):
         """_invoke_tool should return error JSON when a plugin blocks the tool."""
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked by test policy",
         )
         with patch("tools.todo_tool.todo_tool", side_effect=AssertionError("should not run")) as mock_todo:
@@ -3002,7 +3002,7 @@ class TestConcurrentToolExecution:
     def test_invoke_tool_blocked_skips_handle_function_call(self, agent, monkeypatch):
         """Blocked registry tools should not reach handle_function_call."""
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked",
         )
         with patch("run_agent.handle_function_call", side_effect=AssertionError("should not run")):
@@ -3019,7 +3019,7 @@ class TestConcurrentToolExecution:
         messages = []
 
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked by policy",
         )
         agent._checkpoint_mgr.enabled = True
@@ -3049,14 +3049,14 @@ class TestConcurrentToolExecution:
         hook_calls = []
 
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked by policy",
         )
         monkeypatch.setattr(
-            "lucifer_cli.plugins.invoke_hook",
+            "neptune_cli.plugins.invoke_hook",
             lambda hook_name, **kwargs: hook_calls.append((hook_name, kwargs)) or [],
         )
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", lambda name: True)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", lambda name: True)
 
         with patch("run_agent.handle_function_call", side_effect=AssertionError("should not run")):
             agent._execute_tool_calls_sequential(mock_msg, messages, "task-1")
@@ -3076,14 +3076,14 @@ class TestConcurrentToolExecution:
         hook_calls = []
 
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: None,
         )
         monkeypatch.setattr(
-            "lucifer_cli.plugins.invoke_hook",
+            "neptune_cli.plugins.invoke_hook",
             lambda hook_name, **kwargs: hook_calls.append((hook_name, kwargs)) or [],
         )
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", lambda name: True)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", lambda name: True)
 
         with patch("tools.todo_tool.todo_tool", return_value='{"ok":true}') as mock_todo:
             agent._execute_tool_calls_sequential(mock_msg, messages, "task-1")
@@ -3117,20 +3117,20 @@ class TestConcurrentToolExecution:
             "tool_request": [request_middleware],
             "tool_execution": [execution_middleware],
         })
-        monkeypatch.setattr("lucifer_cli.plugins.get_plugin_manager", lambda: manager)
+        monkeypatch.setattr("neptune_cli.plugins.get_plugin_manager", lambda: manager)
         monkeypatch.setattr(
-            "lucifer_cli.plugins.invoke_middleware",
+            "neptune_cli.plugins.invoke_middleware",
             lambda kind, **kwargs: [request_middleware(**kwargs)] if kind == "tool_request" else [],
         )
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: None,
         )
         monkeypatch.setattr(
-            "lucifer_cli.plugins.invoke_hook",
+            "neptune_cli.plugins.invoke_hook",
             lambda hook_name, **kwargs: hook_calls.append((hook_name, kwargs)) or [],
         )
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", lambda name: True)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", lambda name: True)
 
         with patch("tools.todo_tool.todo_tool", return_value='{"ok":true}') as mock_todo:
             agent._execute_tool_calls_sequential(mock_msg, messages, "task-1")
@@ -3155,20 +3155,20 @@ class TestConcurrentToolExecution:
             }
 
         manager = SimpleNamespace(_middleware={"tool_request": [request_middleware], "tool_execution": []})
-        monkeypatch.setattr("lucifer_cli.plugins.get_plugin_manager", lambda: manager)
+        monkeypatch.setattr("neptune_cli.plugins.get_plugin_manager", lambda: manager)
         monkeypatch.setattr(
-            "lucifer_cli.plugins.invoke_middleware",
+            "neptune_cli.plugins.invoke_middleware",
             lambda kind, **kwargs: [request_middleware(**kwargs)] if kind == "tool_request" else [],
         )
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: None,
         )
         monkeypatch.setattr(
-            "lucifer_cli.plugins.invoke_hook",
+            "neptune_cli.plugins.invoke_hook",
             lambda hook_name, **kwargs: hook_calls.append((hook_name, kwargs)) or [],
         )
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", lambda name: True)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", lambda name: True)
 
         with patch("tools.todo_tool.todo_tool", return_value='{"ok":true}'):
             agent._execute_tool_calls_concurrent(mock_msg, messages, "task-1")
@@ -3196,7 +3196,7 @@ class TestConcurrentToolExecution:
         """Blocked memory tool should not reset the nudge counter."""
         agent._turns_since_memory = 5
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked",
         )
         with patch("tools.memory_tool.memory_tool", side_effect=AssertionError("should not run")):
@@ -3209,7 +3209,7 @@ class TestConcurrentToolExecution:
 
     def test_invoke_tool_memory_remove_notifies_provider_with_old_text(self, agent, monkeypatch):
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: None,
         )
         calls = []
@@ -3241,7 +3241,7 @@ class TestConcurrentToolExecution:
 
     def test_invoke_tool_memory_failed_remove_skips_provider_notification(self, agent, monkeypatch):
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: None,
         )
         notify = MagicMock(side_effect=AssertionError("should not notify"))
@@ -3281,7 +3281,7 @@ class TestConcurrentToolExecution:
         messages = []
 
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked" if args[0] == "write_file" else None,
         )
 
@@ -3308,7 +3308,7 @@ class TestConcurrentToolExecution:
         messages = []
 
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked" if args[0] == "patch" else None,
         )
 
@@ -3335,7 +3335,7 @@ class TestConcurrentToolExecution:
         messages = []
 
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             lambda *args, **kwargs: "Blocked" if args[0] == "terminal" else None,
         )
 
@@ -3369,7 +3369,7 @@ class TestConcurrentToolExecution:
             return "Blocked" if call_count["n"] == 1 else None
 
         monkeypatch.setattr(
-            "lucifer_cli.plugins.get_pre_tool_call_block_message",
+            "neptune_cli.plugins.get_pre_tool_call_block_message",
             block_first_only,
         )
 
@@ -3877,7 +3877,7 @@ class TestHandleMaxIterations:
         output ...'. The sanitizer renames the blank name to a non-empty
         sentinel so the call and its result stay PAIRED (no orphaned output,
         no 400) while the result content is preserved — it must NOT drop the
-        call, because lucifer' dispatch loop keeps empty-name calls paired with
+        call, because neptune' dispatch loop keeps empty-name calls paired with
         an anti-priming result for self-correction (#47967). (#12807)"""
         messages = [
             {
@@ -3963,7 +3963,7 @@ class TestRunConversation:
         assert "Ollama loaded `qwen3.5:9b` with only 4,096 tokens" in result["final_response"]
         assert "model.ollama_num_ctx: 65536" in result["final_response"]
         assert not agent.client.chat.completions.create.called
-        assert "Ollama runtime context too small for Lucifer tool use" in caplog.text
+        assert "Ollama runtime context too small for Neptune tool use" in caplog.text
         assert "runtime_context=4096" in caplog.text
 
     def test_tool_calls_then_stop(self, agent):
@@ -4000,10 +4000,10 @@ class TestRunConversation:
         with (
             patch("run_agent.handle_function_call", return_value="search result"),
             patch(
-                "lucifer_cli.plugins.has_hook",
+                "neptune_cli.plugins.has_hook",
                 side_effect=lambda name: name in {"pre_api_request", "post_api_request"},
             ),
-            patch("lucifer_cli.plugins.invoke_hook", side_effect=_record_hook),
+            patch("neptune_cli.plugins.invoke_hook", side_effect=_record_hook),
             patch.object(agent, "_persist_session"),
             patch.object(agent, "_save_trajectory"),
             patch.object(agent, "_cleanup_task_resources"),
@@ -4042,8 +4042,8 @@ class TestRunConversation:
             hook_called = True
             return []
 
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", lambda name: False)
-        monkeypatch.setattr("lucifer_cli.plugins.invoke_hook", _invoke_hook)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", lambda name: False)
+        monkeypatch.setattr("neptune_cli.plugins.invoke_hook", _invoke_hook)
         monkeypatch.setattr(agent, "_api_request_payload_for_hook", _payload_for_hook)
 
         agent._invoke_api_request_error_hook(
@@ -4082,12 +4082,12 @@ class TestRunConversation:
             payload_counts["response"] += 1
             return {}
 
-        monkeypatch.setattr("lucifer_cli.plugins.has_hook", _has_hook)
+        monkeypatch.setattr("neptune_cli.plugins.has_hook", _has_hook)
         monkeypatch.setattr(agent, "_api_request_payload_for_hook", _request_payload)
         monkeypatch.setattr(agent, "_api_response_payload_for_hook", _response_payload)
 
         with (
-            patch("lucifer_cli.plugins.invoke_hook", return_value=[]),
+            patch("neptune_cli.plugins.invoke_hook", return_value=[]),
             patch.object(agent, "_persist_session"),
             patch.object(agent, "_save_trajectory"),
             patch.object(agent, "_cleanup_task_resources"),
@@ -4532,7 +4532,7 @@ class TestRunConversation:
 
     def test_nous_401_refreshes_after_remint_and_retries(self, agent):
         self._setup_agent(agent)
-        agent.provider = "nous"
+        agent.provider = "neptune"
         agent.api_mode = "chat_completions"
 
         calls = {"api": 0, "refresh": 0}
@@ -5149,7 +5149,7 @@ class TestRunConversation:
         retry up to 3 times rather than hard-failing after one — and recover
         if a retry produces a complete tool call. Regression for the false
         'model hit max output tokens' on Opus when the stream simply dropped."""
-        from lucifer_constants import PARTIAL_STREAM_STUB_ID
+        from neptune_constants import PARTIAL_STREAM_STUB_ID
 
         self._setup_agent(agent)
         agent.valid_tool_names.add("write_file")
@@ -5231,7 +5231,7 @@ class TestRunConversation:
         self._setup_agent(agent)
         agent.max_iterations = 2
 
-        monkeypatch.setenv("LUCIFER_KANBAN_TASK", "t_test_task_123")
+        monkeypatch.setenv("NEPTUNE_KANBAN_TASK", "t_test_task_123")
 
         # Return a tool call for every iteration to exhaust the budget.
         tc = _mock_tool_call(name="web_search", arguments="{}", call_id="c1")
@@ -5251,9 +5251,9 @@ class TestRunConversation:
 
         with (
             patch("run_agent.handle_function_call", return_value="ok"),
-            patch("lucifer_cli.kanban_db._record_task_failure",
+            patch("neptune_cli.kanban_db._record_task_failure",
                   mock_record_failure),
-            patch("lucifer_cli.kanban_db.connect", mock_connect),
+            patch("neptune_cli.kanban_db.connect", mock_connect),
             patch.object(agent, "_persist_session"),
             patch.object(agent, "_save_trajectory"),
             patch.object(agent, "_cleanup_task_resources"),
@@ -5279,12 +5279,12 @@ class TestRunConversation:
         assert "Iteration budget exhausted" in call.kwargs.get("error", "")
 
     def test_no_kanban_block_when_not_in_kanban_mode(self, agent, monkeypatch):
-        """The exhaustion bridge must NOT fire when LUCIFER_KANBAN_TASK
+        """The exhaustion bridge must NOT fire when NEPTUNE_KANBAN_TASK
         is unset (non-kanban runs are unaffected by #29747 gap 2)."""
         self._setup_agent(agent)
         agent.max_iterations = 2
 
-        monkeypatch.delenv("LUCIFER_KANBAN_TASK", raising=False)
+        monkeypatch.delenv("NEPTUNE_KANBAN_TASK", raising=False)
 
         tc = _mock_tool_call(name="web_search", arguments="{}", call_id="c1")
         tool_resp = _mock_response(
@@ -5301,7 +5301,7 @@ class TestRunConversation:
 
         with (
             patch("run_agent.handle_function_call", return_value="ok"),
-            patch("lucifer_cli.kanban_db._record_task_failure",
+            patch("neptune_cli.kanban_db._record_task_failure",
                   mock_record_failure),
             patch.object(agent, "_persist_session"),
             patch.object(agent, "_save_trajectory"),
@@ -5427,7 +5427,7 @@ class TestRetryExhaustion:
         content after retries".
 
         Regression: running a Claude refusal through an OpenAI-compatible
-        portal (Nous Portal fronting Anthropic) returns ``message.refusal``
+        portal (Neptune Portal fronting Anthropic) returns ``message.refusal``
         with empty content. The transport now promotes that to a
         ``content_filter`` finish reason and the loop surfaces it as a terminal
         ``content_policy_blocked`` result instead of retrying a deterministic
@@ -5546,12 +5546,12 @@ class TestConversationHistoryNotMutated:
 
 
 class TestNousCredentialRefresh:
-    """Verify Nous credential refresh rebuilds the runtime client."""
+    """Verify Neptune credential refresh rebuilds the runtime client."""
 
     def test_try_refresh_nous_client_credentials_rebuilds_client(
         self, agent, monkeypatch
     ):
-        agent.provider = "nous"
+        agent.provider = "neptune"
         agent.api_mode = "chat_completions"
 
         closed = {"value": False}
@@ -5568,7 +5568,7 @@ class TestNousCredentialRefresh:
         def _fake_resolve(**kwargs):
             captured.update(kwargs)
             return {
-                "api_key": "new-nous-key",
+                "api_key": "new-neptune-key",
                 "base_url": "https://inference-api.nousresearch.com/v1",
             }
 
@@ -5577,7 +5577,7 @@ class TestNousCredentialRefresh:
             return _RebuiltClient()
 
         monkeypatch.setattr(
-            "lucifer_cli.auth.resolve_nous_runtime_credentials", _fake_resolve
+            "neptune_cli.auth.resolve_nous_runtime_credentials", _fake_resolve
         )
 
         agent.client = _ExistingClient()
@@ -5587,7 +5587,7 @@ class TestNousCredentialRefresh:
         assert ok is True
         assert closed["value"] is True
         assert captured["force_refresh"] is True
-        assert rebuilt["kwargs"]["api_key"] == "new-nous-key"
+        assert rebuilt["kwargs"]["api_key"] == "new-neptune-key"
         assert (
             rebuilt["kwargs"]["base_url"] == "https://inference-api.nousresearch.com/v1"
         )
@@ -6002,8 +6002,8 @@ class TestGpt5ApiModeRouting:
         assert agent.api_mode == "codex_responses"
 
     def test_nous_gpt5_stays_on_chat_completions(self, agent):
-        """Nous serves gpt-5.x on /chat/completions — must not upgrade to codex_responses."""
-        agent.provider = "nous"
+        """Neptune serves gpt-5.x on /chat/completions — must not upgrade to codex_responses."""
+        agent.provider = "neptune"
         agent.base_url = "https://inference-api.nousresearch.com/v1"
         agent.api_mode = "chat_completions"
         agent.model = "openai/gpt-5.5"
@@ -6099,7 +6099,7 @@ class TestSystemPromptStability:
         # Should have built fresh, not queried the DB
         mock_db.get_session.assert_not_called()
         assert agent._cached_system_prompt is not None
-        assert "Lucifer" in agent._cached_system_prompt
+        assert "Neptune" in agent._cached_system_prompt
 
     def test_fresh_build_when_db_has_no_prompt(self, agent):
         """If the session DB has no stored prompt, build fresh even with history."""
@@ -6126,7 +6126,7 @@ class TestSystemPromptStability:
                 agent._cached_system_prompt = agent._build_system_prompt()
 
         # Empty string is falsy, so should fall through to fresh build
-        assert "Lucifer" in agent._cached_system_prompt
+        assert "Neptune" in agent._cached_system_prompt
 
 class TestBudgetPressure:
     """Budget exhaustion grace call system."""
@@ -6814,7 +6814,7 @@ class TestStreamingApiCall:
         # (id=PARTIAL_STREAM_STUB_ID, tool_calls=None so it can't execute,
         # finish_reason=length so the loop's continuation machinery fires with
         # chunking guidance) rather than stamping a normal 'length' truncation.
-        from lucifer_constants import PARTIAL_STREAM_STUB_ID
+        from neptune_constants import PARTIAL_STREAM_STUB_ID
         chunks = [
             _make_chunk(tool_calls=[_make_tc_delta(0, "call_1", "write_file", '{"path":"x.txt","content":"hel')]),
         ]

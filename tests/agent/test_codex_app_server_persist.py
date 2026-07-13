@@ -29,7 +29,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from agent.codex_runtime import run_codex_app_server_turn
-from lucifer_state import SessionDB
+from neptune_state import SessionDB
 from run_agent import AIAgent
 
 

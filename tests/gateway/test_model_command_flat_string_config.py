@@ -39,7 +39,7 @@ def _make_event(text):
 
 def _fake_switch_result():
     """Build a successful ModelSwitchResult that bypasses real provider resolution."""
-    from lucifer_cli.model_switch import ModelSwitchResult
+    from neptune_cli.model_switch import ModelSwitchResult
 
     return ModelSwitchResult(
         success=True,
@@ -58,23 +58,23 @@ def _setup_isolated_home(tmp_path, monkeypatch, model_yaml_value):
     """Write a config.yaml with the given ``model:`` value and stub the heavy bits."""
     import gateway.run as gateway_run
 
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    cfg_path = lucifer_home / "config.yaml"
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    cfg_path = neptune_home / "config.yaml"
     cfg_path.write_text(
         yaml.safe_dump({"model": model_yaml_value, "providers": {}}),
         encoding="utf-8",
     )
 
-    monkeypatch.setattr(gateway_run, "_lucifer_home", lucifer_home)
+    monkeypatch.setattr(gateway_run, "_neptune_home", neptune_home)
     monkeypatch.setattr("agent.models_dev.fetch_models_dev", lambda: {})
     monkeypatch.setattr(
-        "lucifer_cli.model_switch.switch_model",
+        "neptune_cli.model_switch.switch_model",
         lambda **kw: _fake_switch_result(),
     )
-    # save_config writes to ``get_lucifer_home() / config.yaml`` — point it here.
-    monkeypatch.setattr("lucifer_constants.get_lucifer_home", lambda: lucifer_home)
-    monkeypatch.setattr("lucifer_cli.config.get_lucifer_home", lambda: lucifer_home)
+    # save_config writes to ``get_neptune_home() / config.yaml`` — point it here.
+    monkeypatch.setattr("neptune_constants.get_neptune_home", lambda: neptune_home)
+    monkeypatch.setattr("neptune_cli.config.get_neptune_home", lambda: neptune_home)
     return cfg_path
 
 
@@ -112,19 +112,19 @@ async def test_model_global_persists_when_config_has_missing_model(tmp_path, mon
     """
     import gateway.run as gateway_run
 
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    cfg_path = lucifer_home / "config.yaml"
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    cfg_path = neptune_home / "config.yaml"
     cfg_path.write_text(yaml.safe_dump({"providers": {}}), encoding="utf-8")
 
-    monkeypatch.setattr(gateway_run, "_lucifer_home", lucifer_home)
+    monkeypatch.setattr(gateway_run, "_neptune_home", neptune_home)
     monkeypatch.setattr("agent.models_dev.fetch_models_dev", lambda: {})
     monkeypatch.setattr(
-        "lucifer_cli.model_switch.switch_model",
+        "neptune_cli.model_switch.switch_model",
         lambda **kw: _fake_switch_result(),
     )
-    monkeypatch.setattr("lucifer_constants.get_lucifer_home", lambda: lucifer_home)
-    monkeypatch.setattr("lucifer_cli.config.get_lucifer_home", lambda: lucifer_home)
+    monkeypatch.setattr("neptune_constants.get_neptune_home", lambda: neptune_home)
+    monkeypatch.setattr("neptune_cli.config.get_neptune_home", lambda: neptune_home)
 
     result = await _make_runner()._handle_model_command(
         _make_event("/model gpt-5.5 --global")

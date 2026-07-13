@@ -1,5 +1,5 @@
 """
-Cron job scheduling system for Lucifer.
+Cron job scheduling system for Neptune.
 
 This module provides scheduled task execution, allowing the agent to:
 - Run automated tasks on schedules (cron expressions, intervals, one-shot)
@@ -7,9 +7,9 @@ This module provides scheduled task execution, allowing the agent to:
 - Execute tasks in isolated sessions (no prior context)
 
 Cron jobs are executed automatically by the gateway daemon:
-    lucifer gateway install    # Install as a user service
-    sudo lucifer gateway install --system  # Linux servers: boot-time system service
-    lucifer gateway            # Or run in foreground
+    neptune gateway install    # Install as a user service
+    sudo neptune gateway install --system  # Linux servers: boot-time system service
+    neptune gateway            # Or run in foreground
 
 The gateway ticks the scheduler every 60 seconds. A file lock prevents
 duplicate execution if multiple processes overlap.

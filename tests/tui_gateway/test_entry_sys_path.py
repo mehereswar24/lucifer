@@ -1,9 +1,9 @@
 """Tests for tui_gateway/entry.py sys.path hardening (issues #15989, #51286).
 
 When the TUI backend is spawned by Node.js, the launch directory may shadow
-Lucifer's own top-level modules (``utils``, ``proxy``, ``ui``).  entry.py must
+Neptune's own top-level modules (``utils``, ``proxy``, ``ui``).  entry.py must
 neutralize this before any non-stdlib import is resolved, by delegating to the
-shared ``lucifer_bootstrap.harden_import_path`` guard.
+shared ``neptune_bootstrap.harden_import_path`` guard.
 
 These tests assert the entry point wires up the real guard (rather than
 re-implementing it inline) and that the guard's behavior covers both the
@@ -14,7 +14,7 @@ failure.
 import ast
 import pathlib
 
-import lucifer_bootstrap
+import neptune_bootstrap
 
 
 def _entry_source() -> str:
@@ -24,7 +24,7 @@ def _entry_source() -> str:
 
 
 def test_entry_calls_shared_harden_guard_before_heavy_imports():
-    """entry.py must call lucifer_bootstrap.harden_import_path() before it
+    """entry.py must call neptune_bootstrap.harden_import_path() before it
     imports tui_gateway.server (which pulls ``from utils import ...``)."""
     source = _entry_source()
     tree = ast.parse(source)
@@ -45,7 +45,7 @@ def test_entry_calls_shared_harden_guard_before_heavy_imports():
                 server_import_line = node.lineno
 
     assert harden_call_line is not None, (
-        "entry.py must call lucifer_bootstrap.harden_import_path()"
+        "entry.py must call neptune_bootstrap.harden_import_path()"
     )
     assert server_import_line is not None, "entry.py must import from tui_gateway"
     assert harden_call_line < server_import_line, (
@@ -58,23 +58,23 @@ def test_entry_does_not_reimplement_guard_inline():
     helper now owns it.  Guard against the inline logic creeping back."""
     source = _entry_source()
     assert '{"", "."}' not in source and "{'', '.'}" not in source, (
-        "entry.py should delegate to lucifer_bootstrap.harden_import_path, "
+        "entry.py should delegate to neptune_bootstrap.harden_import_path, "
         "not re-implement the sys.path strip inline"
     )
 
 
 def test_guard_handles_absolute_cwd_path():
     """The #51286 case: the launch dir is on sys.path as its own absolute
-    path, ahead of the Lucifer root.  harden_import_path must relocate the
-    Lucifer root to the front so ``from utils import ...`` resolves to Lucifer."""
+    path, ahead of the Neptune root.  harden_import_path must relocate the
+    Neptune root to the front so ``from utils import ...`` resolves to Neptune."""
     import sys
 
     original = sys.path[:]
     try:
-        sys.path[:] = ["/home/user/tg-ws-proxy", "/opt/lucifer", "/usr/lib"]
-        lucifer_bootstrap.harden_import_path(src_root="/opt/lucifer")
-        assert sys.path[0] == "/opt/lucifer"
-        assert sys.path.index("/opt/lucifer") < sys.path.index(
+        sys.path[:] = ["/home/user/tg-ws-proxy", "/opt/neptune", "/usr/lib"]
+        neptune_bootstrap.harden_import_path(src_root="/opt/neptune")
+        assert sys.path[0] == "/opt/neptune"
+        assert sys.path.index("/opt/neptune") < sys.path.index(
             "/home/user/tg-ws-proxy"
         )
     finally:

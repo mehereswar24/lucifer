@@ -7,18 +7,18 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
-    """Redirect LUCIFER_HOME and clear module caches."""
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    """Redirect NEPTUNE_HOME and clear module caches."""
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
     # Write a minimal config so load_config doesn't fail
-    (lucifer_home / "config.yaml").write_text("model:\n  default: test-model\n")
+    (neptune_home / "config.yaml").write_text("model:\n  default: test-model\n")
 
 
 def _write_config(tmp_path, config_dict):
-    """Write a config.yaml to the test LUCIFER_HOME."""
+    """Write a config.yaml to the test NEPTUNE_HOME."""
     import yaml
-    config_path = tmp_path / ".lucifer" / "config.yaml"
+    config_path = tmp_path / ".neptune" / "config.yaml"
     config_path.write_text(yaml.dump(config_dict))
 
 
@@ -104,7 +104,7 @@ class TestResolveProviderClientMainAlias:
             "model": {"default": "gpt-5.4", "provider": "github-copilot"},
         })
         with (
-            patch("lucifer_cli.auth.resolve_api_key_provider_credentials", return_value={
+            patch("neptune_cli.auth.resolve_api_key_provider_credentials", return_value={
                 "api_key": "ghu_test_token",
                 "base_url": "https://api.githubcopilot.com",
             }),
@@ -182,7 +182,7 @@ class TestResolveProviderClientModelNormalization:
             "model": {"default": "zai/glm-5.1", "provider": "zai"},
         })
         with (
-            patch("lucifer_cli.auth.resolve_api_key_provider_credentials", return_value={
+            patch("neptune_cli.auth.resolve_api_key_provider_credentials", return_value={
                 "api_key": "glm-key",
                 "base_url": "https://api.z.ai/api/paas/v4",
             }),
@@ -201,7 +201,7 @@ class TestResolveProviderClientModelNormalization:
             "model": {"default": "zai/glm-5.1", "provider": "zai"},
         })
         with (
-            patch("lucifer_cli.auth.resolve_api_key_provider_credentials", return_value={
+            patch("neptune_cli.auth.resolve_api_key_provider_credentials", return_value={
                 "api_key": "glm-key",
                 "base_url": "https://api.z.ai/api/paas/v4",
             }),
@@ -238,7 +238,7 @@ class TestResolveVisionProviderClientModelNormalization:
         })
         with (
             patch("agent.auxiliary_client._read_nous_auth", return_value=None),
-            patch("lucifer_cli.auth.resolve_api_key_provider_credentials", return_value={
+            patch("neptune_cli.auth.resolve_api_key_provider_credentials", return_value={
                 "api_key": "glm-key",
                 "base_url": "https://api.z.ai/api/paas/v4",
             }),
@@ -299,7 +299,7 @@ class TestProvidersDictApiModeAnthropicMessages:
                 },
             },
         })
-        from lucifer_cli.runtime_provider import _get_named_custom_provider
+        from neptune_cli.runtime_provider import _get_named_custom_provider
         entry = _get_named_custom_provider("myrelay")
         assert entry is not None
         assert entry.get("api_mode") == "anthropic_messages"
@@ -317,7 +317,7 @@ class TestProvidersDictApiModeAnthropicMessages:
                 },
             },
         })
-        from lucifer_cli.runtime_provider import _get_named_custom_provider
+        from neptune_cli.runtime_provider import _get_named_custom_provider
         entry = _get_named_custom_provider("weird")
         assert entry is not None
         assert "api_mode" not in entry
@@ -333,7 +333,7 @@ class TestProvidersDictApiModeAnthropicMessages:
                 },
             },
         })
-        from lucifer_cli.runtime_provider import _get_named_custom_provider
+        from neptune_cli.runtime_provider import _get_named_custom_provider
         entry = _get_named_custom_provider("localchat")
         assert entry is not None
         assert "api_mode" not in entry

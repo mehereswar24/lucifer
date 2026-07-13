@@ -14,11 +14,11 @@ import logging
 from datetime import datetime
 from typing import Optional
 
-from lucifer_cli.config import get_lucifer_home
+from neptune_cli.config import get_neptune_home
 
 logger = logging.getLogger(__name__)
 
-_SESSIONS_DIR = get_lucifer_home() / "sessions"
+_SESSIONS_DIR = get_neptune_home() / "sessions"
 _SESSIONS_INDEX = _SESSIONS_DIR / "sessions.json"
 
 
@@ -170,7 +170,7 @@ def _append_to_sqlite(session_id: str, message: dict) -> None:
     """Append a message to the SQLite session database."""
     db = None
     try:
-        from lucifer_state import SessionDB
+        from neptune_state import SessionDB
         db = SessionDB()
         db.append_message(
             session_id=session_id,

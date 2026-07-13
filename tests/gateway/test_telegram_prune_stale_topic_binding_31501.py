@@ -31,7 +31,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from lucifer_state import SessionDB
+from neptune_state import SessionDB
 
 
 # ---------------------------------------------------------------------------

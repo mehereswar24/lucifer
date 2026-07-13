@@ -136,7 +136,7 @@ export function useKeybinds(deps: KeybindRuntimeDeps): void {
       // selection from a prior action.
       $newChatProfile.set(null)
       deps.startFreshSession()
-      window.dispatchEvent(new CustomEvent('lucifer:new-session-shortcut'))
+      window.dispatchEvent(new CustomEvent('neptune:new-session-shortcut'))
     },
     'session.newWindow': () => void openNewSessionInNewWindow(),
     'session.next': () => stepSession(1),

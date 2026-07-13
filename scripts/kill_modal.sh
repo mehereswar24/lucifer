@@ -2,7 +2,7 @@
 # Kill all running Modal apps (sandboxes, deployments, etc.)
 #
 # Usage:
-#   bash scripts/kill_modal.sh          # Stop lucifer-agent sandboxes
+#   bash scripts/kill_modal.sh          # Stop neptune-agent sandboxes
 #   bash scripts/kill_modal.sh --all    # Stop ALL Modal apps
 
 set -uo pipefail
@@ -17,10 +17,10 @@ if [[ "${1:-}" == "--all" ]]; then
         modal app stop "$app_id" 2>/dev/null || true
     done
 else
-    echo "Stopping lucifer-agent sandboxes..."
-    APPS=$(echo "$APP_LIST" | grep 'lucifer-agent' | grep -oE 'ap-[A-Za-z0-9]+' || true)
+    echo "Stopping neptune-agent sandboxes..."
+    APPS=$(echo "$APP_LIST" | grep 'neptune-agent' | grep -oE 'ap-[A-Za-z0-9]+' || true)
     if [[ -z "$APPS" ]]; then
-        echo "  No lucifer-agent apps found."
+        echo "  No neptune-agent apps found."
     else
         echo "$APPS" | while read app_id; do
             echo "  Stopping $app_id"
@@ -30,5 +30,5 @@ else
 fi
 
 echo ""
-echo "Current lucifer-agent status:"
-modal app list 2>/dev/null | grep -E 'State|lucifer-agent' || echo "  (none)"
+echo "Current neptune-agent status:"
+modal app list 2>/dev/null | grep -E 'State|neptune-agent' || echo "  (none)"

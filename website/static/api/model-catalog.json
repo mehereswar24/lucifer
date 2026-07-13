@@ -2,8 +2,8 @@
   "version": 1,
   "updated_at": "2026-07-01T20:08:52Z",
   "metadata": {
-    "source": "lucifer-agent repo",
-    "docs": "https://lucifer-agent.nousresearch.com/docs/reference/model-catalog"
+    "source": "neptune-agent repo",
+    "docs": "https://neptune-agent.nousresearch.com/docs/reference/model-catalog"
   },
   "providers": {
     "openrouter": {
@@ -154,9 +154,9 @@
         }
       ]
     },
-    "nous": {
+    "neptune": {
       "metadata": {
-        "display_name": "Nous Portal",
+        "display_name": "Neptune Portal",
         "note": "Free-tier gating is determined live via Portal pricing (partition_nous_models_by_tier), not this manifest."
       },
       "models": [

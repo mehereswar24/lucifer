@@ -3,7 +3,7 @@
 /**
  * bootstrap-runner.cjs
  *
- * Drives apps/desktop's first-launch install of Lucifer Agent by spawning
+ * Drives apps/desktop's first-launch install of Neptune Agent by spawning
  * scripts/install.ps1 stage-by-stage and streaming progress events back to
  * the renderer.
  *
@@ -11,10 +11,10 @@
  *   const { runBootstrap } = require('./bootstrap-runner.cjs')
  *   const result = await runBootstrap({
  *     installStamp,        // INSTALL_STAMP from main.cjs (may be null in dev)
- *     activeRoot,          // ACTIVE_LUCIFER_ROOT
+ *     activeRoot,          // ACTIVE_NEPTUNE_ROOT
  *     sourceRepoRoot,      // SOURCE_REPO_ROOT (for dev install.ps1 lookup)
- *     luciferHome,          // LUCIFER_HOME
- *     logRoot,             // LUCIFER_HOME/logs
+ *     neptuneHome,          // NEPTUNE_HOME
+ *     logRoot,             // NEPTUNE_HOME/logs
  *     emit: ev => {...}    // event sink (sender.send or similar)
  *   })
  *
@@ -81,17 +81,17 @@ function resolveLocalInstallScript(sourceRepoRoot) {
   }
 }
 
-function bootstrapCacheDir(luciferHome) {
-  return path.join(luciferHome, 'bootstrap-cache')
+function bootstrapCacheDir(neptuneHome) {
+  return path.join(neptuneHome, 'bootstrap-cache')
 }
 
 // The install.sh / install.ps1 that ships inside the already-installed agent
-// checkout under ~/.lucifer/lucifer-agent. Used as a last-resort fallback when
+// checkout under ~/.neptune/neptune-agent. Used as a last-resort fallback when
 // the pinned commit can't be fetched from GitHub (e.g. a locally-built desktop
 // app stamped to an unpushed HEAD).
-function installedAgentInstallScript(luciferHome) {
-  if (!luciferHome) return null
-  const candidate = path.join(luciferHome, 'lucifer-agent', 'scripts', installScriptName())
+function installedAgentInstallScript(neptuneHome) {
+  if (!neptuneHome) return null
+  const candidate = path.join(neptuneHome, 'neptune-agent', 'scripts', installScriptName())
   try {
     fs.accessSync(candidate, fs.constants.R_OK)
     return candidate
@@ -100,8 +100,8 @@ function installedAgentInstallScript(luciferHome) {
   }
 }
 
-function cachedScriptPath(luciferHome, commit) {
-  return path.join(bootstrapCacheDir(luciferHome), `install-${commit}.${process.platform === 'win32' ? 'ps1' : 'sh'}`)
+function cachedScriptPath(neptuneHome, commit) {
+  return path.join(bootstrapCacheDir(neptuneHome), `install-${commit}.${process.platform === 'win32' ? 'ps1' : 'sh'}`)
 }
 
 function downloadInstallScript(commit, destPath) {
@@ -109,7 +109,7 @@ function downloadInstallScript(commit, destPath) {
   // is immutable (unlike a branch ref), so we don't need integrity
   // verification beyond "did the file we wrote pass a syntax probe."
   const scriptName = installScriptName()
-  const url = `https://raw.githubusercontent.com/NousResearch/lucifer-agent/${commit}/scripts/${scriptName}`
+  const url = `https://raw.githubusercontent.com/NousResearch/neptune-agent/${commit}/scripts/${scriptName}`
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(destPath), { recursive: true })
     const tmpPath = destPath + '.tmp'
@@ -182,7 +182,7 @@ function downloadInstallScript(commit, destPath) {
 async function resolveInstallScript({
   installStamp,
   sourceRepoRoot,
-  luciferHome,
+  neptuneHome,
   emit,
   _download = downloadInstallScript
 }) {
@@ -203,7 +203,7 @@ async function resolveInstallScript({
     )
   }
 
-  const cached = cachedScriptPath(luciferHome, installStamp.commit)
+  const cached = cachedScriptPath(neptuneHome, installStamp.commit)
   try {
     await fsp.access(cached, fs.constants.R_OK)
     emit({
@@ -229,7 +229,7 @@ async function resolveInstallScript({
     // write-build-stamp.cjs fromLocalGit). Fall back to the installer that
     // ships inside the already-installed agent checkout so dev/self-builds can
     // still bootstrap instead of dying with a fatal 404.
-    const installed = installedAgentInstallScript(luciferHome)
+    const installed = installedAgentInstallScript(neptuneHome)
     if (installed) {
       emit({
         type: 'log',
@@ -294,7 +294,7 @@ function resolveWindowsPowerShell() {
   return 'powershell.exe'
 }
 
-function spawnPowerShell(scriptPath, args, { emit, stageName, abortSignal, luciferHome } = {}) {
+function spawnPowerShell(scriptPath, args, { emit, stageName, abortSignal, neptuneHome } = {}) {
   return new Promise((resolve, reject) => {
     const ps = process.platform === 'win32' ? resolveWindowsPowerShell() : 'pwsh'
     const fullArgs = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, ...args]
@@ -306,9 +306,9 @@ function spawnPowerShell(scriptPath, args, { emit, stageName, abortSignal, lucif
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           ...process.env,
-          // Pass LUCIFER_HOME through so install.ps1 respects the caller's
+          // Pass NEPTUNE_HOME through so install.ps1 respects the caller's
           // choice rather than re-computing the default.
-          LUCIFER_HOME: luciferHome || process.env.LUCIFER_HOME || ''
+          NEPTUNE_HOME: neptuneHome || process.env.NEPTUNE_HOME || ''
         }
       })
     )
@@ -376,13 +376,13 @@ function spawnPowerShell(scriptPath, args, { emit, stageName, abortSignal, lucif
   })
 }
 
-function spawnBash(scriptPath, args, { emit, stageName, abortSignal, luciferHome } = {}) {
+function spawnBash(scriptPath, args, { emit, stageName, abortSignal, neptuneHome } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn('bash', [scriptPath, ...args], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         ...process.env,
-        LUCIFER_HOME: luciferHome || process.env.LUCIFER_HOME || ''
+        NEPTUNE_HOME: neptuneHome || process.env.NEPTUNE_HOME || ''
       }
     })
 
@@ -465,8 +465,8 @@ function buildPinArgs(installStamp) {
   return args
 }
 
-function buildPosixPinArgs({ installStamp, activeRoot, luciferHome }) {
-  const args = ['--dir', activeRoot, '--lucifer-home', luciferHome]
+function buildPosixPinArgs({ installStamp, activeRoot, neptuneHome }) {
+  const args = ['--dir', activeRoot, '--neptune-home', neptuneHome]
   if (installStamp && installStamp.branch) {
     args.push('--branch', installStamp.branch)
   }
@@ -476,15 +476,15 @@ function buildPosixPinArgs({ installStamp, activeRoot, luciferHome }) {
   return args
 }
 
-async function fetchManifest({ scriptPath, installerKind, emit, luciferHome, activeRoot, installStamp }) {
+async function fetchManifest({ scriptPath, installerKind, emit, neptuneHome, activeRoot, installStamp }) {
   const isPosix = installerKind === 'posix'
   const args = isPosix
-    ? ['--manifest', ...buildPosixPinArgs({ installStamp, activeRoot, luciferHome })]
+    ? ['--manifest', ...buildPosixPinArgs({ installStamp, activeRoot, neptuneHome })]
     : ['-Manifest', ...buildPinArgs(installStamp)]
   const result = await (isPosix ? spawnBash : spawnPowerShell)(scriptPath, args, {
     emit,
     stageName: '__manifest__',
-    luciferHome
+    neptuneHome
   })
   if (result.code !== 0) {
     throw new Error(
@@ -528,7 +528,7 @@ function parseStageResult(stdout) {
   return null
 }
 
-async function runStage({ scriptPath, installerKind, stage, emit, luciferHome, activeRoot, abortSignal, installStamp }) {
+async function runStage({ scriptPath, installerKind, stage, emit, neptuneHome, activeRoot, abortSignal, installStamp }) {
   const startedAt = Date.now()
   emit({ type: 'stage', name: stage.name, state: 'running' })
 
@@ -539,14 +539,14 @@ async function runStage({ scriptPath, installerKind, stage, emit, luciferHome, a
         stage.name,
         '--non-interactive',
         '--json',
-        ...buildPosixPinArgs({ installStamp, activeRoot, luciferHome })
+        ...buildPosixPinArgs({ installStamp, activeRoot, neptuneHome })
       ]
     : ['-Stage', stage.name, '-NonInteractive', '-Json', ...buildPinArgs(installStamp)]
   const result = await (isPosix ? spawnBash : spawnPowerShell)(scriptPath, args, {
     emit,
     stageName: stage.name,
     abortSignal,
-    luciferHome
+    neptuneHome
   })
 
   const durationMs = Date.now() - startedAt
@@ -615,7 +615,7 @@ async function runBootstrap(opts) {
     installStamp,
     activeRoot,
     sourceRepoRoot,
-    luciferHome,
+    neptuneHome,
     logRoot,
     onEvent,
     abortSignal,
@@ -636,7 +636,7 @@ async function runBootstrap(opts) {
     return { ok: false, cancelled: true }
   }
 
-  const runLog = openRunLog(logRoot || path.join(luciferHome, 'logs'))
+  const runLog = openRunLog(logRoot || path.join(neptuneHome, 'logs'))
 
   // Tee every event to the runLog AND the caller's onEvent. This gives us a
   // forensic trail per bootstrap run AND lets the renderer subscribe live.
@@ -665,7 +665,7 @@ async function runBootstrap(opts) {
 
   try {
     // 1. Resolve the platform installer.
-    const scriptInfo = await resolveInstallScript({ installStamp, sourceRepoRoot, luciferHome, emit })
+    const scriptInfo = await resolveInstallScript({ installStamp, sourceRepoRoot, neptuneHome, emit })
     const installerKind = scriptInfo.kind || 'powershell'
 
     // 2. Fetch manifest
@@ -673,7 +673,7 @@ async function runBootstrap(opts) {
       scriptPath: scriptInfo.path,
       installerKind,
       emit,
-      luciferHome,
+      neptuneHome,
       activeRoot,
       installStamp
     })
@@ -697,7 +697,7 @@ async function runBootstrap(opts) {
         installerKind,
         stage,
         emit,
-        luciferHome,
+        neptuneHome,
         activeRoot,
         abortSignal,
         installStamp

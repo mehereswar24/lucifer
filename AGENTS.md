@@ -1,12 +1,12 @@
-# Lucifer Agent - Development Guide
+# Neptune Agent - Development Guide
 
-Instructions for AI coding assistants and developers working on the lucifer-agent codebase.
+Instructions for AI coding assistants and developers working on the neptune-agent codebase.
 
 **Never give up on the right solution.**
 
-## What Lucifer Is
+## What Neptune Is
 
-Lucifer is a personal AI agent that runs the same agent core across a CLI, a
+Neptune is a personal AI agent that runs the same agent core across a CLI, a
 messaging gateway (Telegram, Discord, Slack, and ~20 other platforms), a TUI,
 and an Electron desktop app. It learns across sessions (memory + skills),
 delegates to subagents, runs scheduled jobs, and drives a real terminal and
@@ -40,7 +40,7 @@ This is the project's intent layer. Use it two ways:
    job here is to recognize design intent and *avoid wrongly closing a
    legitimate contribution*, not to make the won't-implement call itself.
 
-Read the balance right: Lucifer ships a **lot** — most merges are bug fixes to
+Read the balance right: Neptune ships a **lot** — most merges are bug fixes to
 real reported behavior, and the product surface (platforms, channels,
 providers, models, desktop/TUI features) expands aggressively and on purpose.
 The restraint below is aimed squarely at the **core agent + the model tool
@@ -60,7 +60,7 @@ conservative at the waist.
   including large ones (a new messaging channel, a session-cap feature, a
   Windows PTY bridge). Breadth in the product is a goal, not a footprint
   concern — as long as it integrates with the existing setup/config UX
-  (`lucifer tools`, `lucifer setup`, auto-install) rather than bolting on a raw
+  (`neptune tools`, `neptune setup`, auto-install) rather than bolting on a raw
   env var.
 - **Refactor god-files into clean modules.** Extracting a multi-thousand-line
   cluster out of `cli.py` / `run_agent.py` / `gateway/run.py` into a focused
@@ -84,7 +84,7 @@ conservative at the waist.
 - **E2E validation, not just green unit mocks.** For anything touching
   resolution chains, config propagation, security boundaries, remote
   backends, or file/network I/O, exercise the real path with real imports
-  against a temp `LUCIFER_HOME`. Mocks hide integration bugs.
+  against a temp `NEPTUNE_HOME`. Mocks hide integration bugs.
 - **Cache-, alternation-, and invariant-safe.** Preserve prompt caching, strict
   message role alternation (never two same-role messages in a row; never a
   synthetic user message injected mid-loop), and a system prompt that is
@@ -99,7 +99,7 @@ conservative at the waist.
   concrete consumer. Adding a hook is easy; removing one after plugins depend
   on it is hard. A hook is NOT speculative if a contributor has a real, stated
   use case — even if the consumer ships separately.
-- **New `LUCIFER_*` env vars for non-secret config.** `.env` is for secrets
+- **New `NEPTUNE_*` env vars for non-secret config.** `.env` is for secrets
   only (API keys, tokens, passwords). All behavioral settings — timeouts,
   thresholds, feature flags, display prefs — go in `config.yaml`. Bridge to an
   internal env var if the mechanism needs one, but user-facing docs point to
@@ -117,7 +117,7 @@ conservative at the waist.
   feature.
 - **Outbound telemetry / usage attribution without opt-in gating.** No new
   analytics, third-party identifier tagging, or attribution tags until a
-  generic user-facing opt-in (config gate + setup prompt + `lucifer tools`
+  generic user-facing opt-in (config gate + setup prompt + `neptune tools`
   toggle) exists. Park behind a label, do not merge.
 - **Change-detector tests, cache-breaking mid-conversation, dead code wired in
   without E2E proof, and plugins that touch core files.** Plugins live in their
@@ -128,8 +128,8 @@ conservative at the waist.
   and similar "someone else's product" plugins do NOT land under `plugins/` in
   this repo. They place an ongoing maintenance burden on us to keep them working
   against a fast-moving core, for a backend we don't own. Ship them as a
-  **standalone plugin repo** users install into `~/.lucifer/plugins/` (or via a
-  pip entry point), and promote them in the Nous Research Discord
+  **standalone plugin repo** users install into `~/.neptune/plugins/` (or via a
+  pip entry point), and promote them in the Neptune Discord
   (`#plugins-skills-and-skins`). This is a coupling-and-maintenance decision, not
   a quality bar — the plugin can be excellent and still be a close. PRs that add
   such a directory to the tree are closed with a pointer to publish it as its own
@@ -187,14 +187,14 @@ Each rung adds more permanent surface than the one above. Choose the highest
 1. **Extend existing code** — the capability is a variation of something that
    already exists. Zero new surface.
 2. **CLI command + skill** — manages config/state/infra expressible as shell
-   commands. The agent runs `lucifer <subcommand>` guided by a skill. Zero
+   commands. The agent runs `neptune <subcommand>` guided by a skill. Zero
    model-tool footprint. Default choice for subscriptions, scheduled tasks,
-   service setup. Examples: `lucifer webhook`, `lucifer cron`, `lucifer tools`.
+   service setup. Examples: `neptune webhook`, `neptune cron`, `neptune tools`.
 3. **Service-gated tool (`check_fn`)** — needs structured params/returns AND
    only appears when a prerequisite is configured. Zero footprint otherwise.
    Examples: Home Assistant tools (gated on token), memory-provider tools.
 4. **Plugin** — third-party/niche/user-specific capability that doesn't ship in
-   core. Lives in `~/.lucifer/plugins/` or a pip package, discovered at runtime.
+   core. Lives in `~/.neptune/plugins/` or a pip package, discovered at runtime.
 5. **MCP server (in the catalog)** — if the capability genuinely needs to be a
    tool (structured I/O the agent invokes) but isn't core-fundamental, prefer
    building it as an MCP server and adding it to the MCP catalog over growing
@@ -218,7 +218,7 @@ source .venv/bin/activate   # or: source venv/bin/activate
 ```
 
 `scripts/run_tests.sh` probes `.venv` first, then `venv`, then
-`$HOME/.lucifer/lucifer-agent/venv` (for worktrees that share a venv with the
+`$HOME/.neptune/neptune-agent/venv` (for worktrees that share a venv with the
 main checkout).
 
 ## Project Structure
@@ -228,17 +228,17 @@ The canonical source is the filesystem. The notes call out the load-bearing
 entry points you'll actually edit.
 
 ```
-lucifer-agent/
+neptune-agent/
 ├── run_agent.py          # AIAgent class — core conversation loop (~12k LOC)
 ├── model_tools.py        # Tool orchestration, discover_builtin_tools(), handle_function_call()
-├── toolsets.py           # Toolset definitions, _LUCIFER_CORE_TOOLS list
-├── cli.py                # LuciferCLI class — interactive CLI orchestrator (~11k LOC)
-├── lucifer_state.py       # SessionDB — SQLite session store (FTS5 search)
-├── lucifer_constants.py   # get_lucifer_home(), display_lucifer_home() — profile-aware paths
-├── lucifer_logging.py     # setup_logging() — agent.log / errors.log / gateway.log (profile-aware)
+├── toolsets.py           # Toolset definitions, _NEPTUNE_CORE_TOOLS list
+├── cli.py                # NeptuneCLI class — interactive CLI orchestrator (~11k LOC)
+├── neptune_state.py       # SessionDB — SQLite session store (FTS5 search)
+├── neptune_constants.py   # get_neptune_home(), display_neptune_home() — profile-aware paths
+├── neptune_logging.py     # setup_logging() — agent.log / errors.log / gateway.log (profile-aware)
 ├── batch_runner.py       # Parallel batch processing
 ├── agent/                # Agent internals (provider adapters, memory, caching, compression, etc.)
-├── lucifer_cli/           # CLI subcommands, setup wizard, plugins loader, skin engine
+├── neptune_cli/           # CLI subcommands, setup wizard, plugins loader, skin engine
 ├── tools/                # Tool implementations — auto-discovered via tools/registry.py
 │   └── environments/     # Terminal backends (local, docker, ssh, modal, daytona, singularity)
 ├── gateway/              # Messaging gateway — run.py + session.py + platforms/
@@ -252,14 +252,14 @@ lucifer-agent/
 │   ├── context_engine/   # Context-engine plugins
 │   ├── model-providers/  # Inference backend plugins (openrouter, anthropic, gmi, ...)
 │   ├── kanban/           # Multi-agent board dispatcher + worker plugin
-│   ├── lucifer-achievements/  # Gamified achievement tracking
+│   ├── neptune-achievements/  # Gamified achievement tracking
 │   ├── observability/    # Metrics / traces / logs plugin
 │   ├── image_gen/        # Image-generation providers
 │   └── <others>/         # disk-cleanup, google_meet, platforms, spotify,
 │                         #   strike-freedom-cockpit, ...
 ├── optional-skills/      # Heavier/niche skills shipped but NOT active by default
 ├── skills/               # Built-in skills bundled with the repo
-├── ui-tui/               # Ink (React) terminal UI — `lucifer --tui`
+├── ui-tui/               # Ink (React) terminal UI — `neptune --tui`
 │   └── src/              # entry.tsx, app.tsx, gatewayClient.ts + app/components/hooks/lib
 ├── tui_gateway/          # Python JSON-RPC backend for the TUI
 ├── acp_adapter/          # ACP server (VS Code / Zed / JetBrains integration)
@@ -269,14 +269,14 @@ lucifer-agent/
 └── tests/                # Pytest suite (~17k tests across ~900 files as of May 2026)
 ```
 
-**User config:** `~/.lucifer/config.yaml` (settings), `~/.lucifer/.env` (API keys only).
-**Logs:** `~/.lucifer/logs/` — `agent.log` (INFO+), `errors.log` (WARNING+),
-`gateway.log` when running the gateway. Profile-aware via `get_lucifer_home()`.
-Browse with `lucifer logs [--follow] [--level ...] [--session ...]`.
+**User config:** `~/.neptune/config.yaml` (settings), `~/.neptune/.env` (API keys only).
+**Logs:** `~/.neptune/logs/` — `agent.log` (INFO+), `errors.log` (WARNING+),
+`gateway.log` when running the gateway. Profile-aware via `get_neptune_home()`.
+Browse with `neptune logs [--follow] [--level ...] [--session ...]`.
 
 ## TypeScript Style
 
-Applies to TypeScript across Lucifer: desktop, TUI, website, and future TS packages.
+Applies to TypeScript across Neptune: desktop, TUI, website, and future TS packages.
 
 - Prefer small nanostores over component state when state is shared, reused, or read by distant UI.
 - Let each feature own its atoms. Chat state belongs near chat, shell state near shell, shared state in `src/store`.
@@ -376,11 +376,11 @@ Reasoning content is stored in `assistant_msg["reasoning"]`.
 - **Rich** for banner/panels, **prompt_toolkit** for input with autocomplete
 - **KawaiiSpinner** (`agent/display.py`) — animated faces during API calls, `┊` activity feed for tool results
 - `load_cli_config()` in cli.py merges hardcoded defaults + user config YAML
-- **Skin engine** (`lucifer_cli/skin_engine.py`) — data-driven CLI theming; initialized from `display.skin` config key at startup; skins customize banner colors, spinner faces/verbs/wings, tool prefix, response box, branding text
-- `process_command()` is a method on `LuciferCLI` — dispatches on canonical command name resolved via `resolve_command()` from the central registry
-- Skill slash commands: `agent/skill_commands.py` scans `~/.lucifer/skills/`, injects as **user message** (not system prompt) to preserve prompt caching
+- **Skin engine** (`neptune_cli/skin_engine.py`) — data-driven CLI theming; initialized from `display.skin` config key at startup; skins customize banner colors, spinner faces/verbs/wings, tool prefix, response box, branding text
+- `process_command()` is a method on `NeptuneCLI` — dispatches on canonical command name resolved via `resolve_command()` from the central registry
+- Skill slash commands: `agent/skill_commands.py` scans `~/.neptune/skills/`, injects as **user message** (not system prompt) to preserve prompt caching
 
-### Slash Command Registry (`lucifer_cli/commands.py`)
+### Slash Command Registry (`neptune_cli/commands.py`)
 
 All slash commands are defined in a central `COMMAND_REGISTRY` list of `CommandDef` objects. Every downstream consumer derives from this registry automatically:
 
@@ -388,18 +388,18 @@ All slash commands are defined in a central `COMMAND_REGISTRY` list of `CommandD
 - **Gateway** — `GATEWAY_KNOWN_COMMANDS` frozenset for hook emission, `resolve_command()` for dispatch
 - **Gateway help** — `gateway_help_lines()` generates `/help` output
 - **Telegram** — `telegram_bot_commands()` generates the BotCommand menu
-- **Slack** — `slack_subcommand_map()` generates `/lucifer` subcommand routing
+- **Slack** — `slack_subcommand_map()` generates `/neptune` subcommand routing
 - **Autocomplete** — `COMMANDS` flat dict feeds `SlashCommandCompleter`
 - **CLI help** — `COMMANDS_BY_CATEGORY` dict feeds `show_help()`
 
 ### Adding a Slash Command
 
-1. Add a `CommandDef` entry to `COMMAND_REGISTRY` in `lucifer_cli/commands.py`:
+1. Add a `CommandDef` entry to `COMMAND_REGISTRY` in `neptune_cli/commands.py`:
 ```python
 CommandDef("mycommand", "Description of what it does", "Session",
            aliases=("mc",), args_hint="[arg]"),
 ```
-2. Add handler in `LuciferCLI.process_command()` in `cli.py`:
+2. Add handler in `NeptuneCLI.process_command()` in `cli.py`:
 ```python
 elif canonical == "mycommand":
     self._handle_mycommand(cmd_original)
@@ -427,12 +427,12 @@ if canonical == "mycommand":
 
 ## TUI Architecture (ui-tui + tui_gateway)
 
-The TUI is a full replacement for the classic (prompt_toolkit) CLI, activated via `lucifer --tui` or `LUCIFER_TUI=1`.
+The TUI is a full replacement for the classic (prompt_toolkit) CLI, activated via `neptune --tui` or `NEPTUNE_TUI=1`.
 
 ### Process Model
 
 ```
-lucifer --tui
+neptune --tui
   └─ Node (Ink)  ──stdio JSON-RPC──  Python (tui_gateway)
        │                                  └─ AIAgent + tools + sessions
        └─ renders transcript, composer, prompts, activity
@@ -467,31 +467,31 @@ Newline-delimited JSON-RPC over stdio. Requests from Ink, events from Python. Se
 ```bash
 cd ui-tui
 npm install       # first time
-npm run dev       # watch mode (rebuilds lucifer-ink + tsx --watch)
+npm run dev       # watch mode (rebuilds neptune-ink + tsx --watch)
 npm start         # production
-npm run build     # full build (lucifer-ink + tsc)
+npm run build     # full build (neptune-ink + tsc)
 npm run typecheck # typecheck only (tsc --noEmit)
 npm run lint      # eslint
 npm run fmt       # prettier
 npm test          # vitest
 ```
 
-### TUI in the Dashboard (`lucifer dashboard` → `/chat`)
+### TUI in the Dashboard (`neptune dashboard` → `/chat`)
 
-The dashboard embeds the real `lucifer --tui` — **not** a rewrite.  See `lucifer_cli/pty_bridge.py` + the `@app.websocket("/api/pty")` endpoint in `lucifer_cli/web_server.py`.
+The dashboard embeds the real `neptune --tui` — **not** a rewrite.  See `neptune_cli/pty_bridge.py` + the `@app.websocket("/api/pty")` endpoint in `neptune_cli/web_server.py`.
 
 - Browser loads `web/src/pages/ChatPage.tsx`, which mounts xterm.js's `Terminal` with the WebGL renderer, `@xterm/addon-fit` for container-driven resize, and `@xterm/addon-unicode11` for modern wide-character widths.
 - `/api/pty?token=…` upgrades to a WebSocket; auth uses the same ephemeral `_SESSION_TOKEN` as REST, via query param (browsers can't set `Authorization` on WS upgrade).
-- The server spawns whatever `lucifer --tui` would spawn, through `ptyprocess` (POSIX PTY — WSL works, native Windows does not).
+- The server spawns whatever `neptune --tui` would spawn, through `ptyprocess` (POSIX PTY — WSL works, native Windows does not).
 - Frames: raw PTY bytes each direction; resize via `\x1b[RESIZE:<cols>;<rows>]` intercepted on the server and applied with `TIOCSWINSZ`.
 
-**Do not re-implement the primary chat experience in React.** The main transcript, composer/input flow (including slash-command behavior), and PTY-backed terminal belong to the embedded `lucifer --tui` — anything new you add to Ink shows up in the dashboard automatically. If you find yourself rebuilding the transcript or composer for the dashboard, stop and extend Ink instead.
+**Do not re-implement the primary chat experience in React.** The main transcript, composer/input flow (including slash-command behavior), and PTY-backed terminal belong to the embedded `neptune --tui` — anything new you add to Ink shows up in the dashboard automatically. If you find yourself rebuilding the transcript or composer for the dashboard, stop and extend Ink instead.
 
 **Structured React UI around the TUI is allowed when it is not a second chat surface.** Sidebar widgets, inspectors, summaries, status panels, and similar supporting views (e.g. `ChatSidebar`, `ModelPickerDialog`, `ToolCall`) are fine when they complement the embedded TUI rather than replacing the transcript / composer / terminal. Keep their state independent of the PTY child's session and surface their failures non-destructively so the terminal pane keeps working unimpaired.
 
 ### Electron Desktop Chat App (`apps/desktop/`)
 
-A **separate** chat surface from both the classic CLI and the dashboard's embedded TUI. It is an Electron + React + nanostore renderer (`@assistant-ui/react`) that talks to a `tui_gateway` backend over JSON-RPC (`requestGateway(method, params)`). The WebSocket/JSON-RPC transport lives in the framework-agnostic `apps/shared` package (`@lucifer/shared` — `JsonRpcGatewayClient` + WS URL helpers), which the web dashboard (`web/`) also consumes; **desktop has no build/runtime dependency on the dashboard frontend** — it spawns a headless `lucifer serve` backend server (the same gateway `dashboard` serves, minus the browser UI). `dashboard` and `serve` share `cmd_dashboard`/`start_server` but are independent surfaces — neither launches the other. The one exception is a backward-compat *fallback*: `serve` is newer, so the desktop spawn (`electron/backend-command.cjs` + `backendSupportsServe()` in `main.cjs`) detects whether the resolved runtime registers `serve` and, only when it does not (an older managed install / PATH `lucifer` the app hasn't updated yet), rewrites the argv to the legacy `dashboard --no-open`. Without that, a new app against an un-upgraded runtime would crash on an unknown subcommand and brick every mid-upgrade user. It does NOT embed `lucifer --tui` — it has its own composer, transcript, and slash-command pipeline. Route desktop bugs to the `lucifer-desktop-app-work` skill, not `lucifer-dashboard-work`.
+A **separate** chat surface from both the classic CLI and the dashboard's embedded TUI. It is an Electron + React + nanostore renderer (`@assistant-ui/react`) that talks to a `tui_gateway` backend over JSON-RPC (`requestGateway(method, params)`). The WebSocket/JSON-RPC transport lives in the framework-agnostic `apps/shared` package (`@neptune/shared` — `JsonRpcGatewayClient` + WS URL helpers), which the web dashboard (`web/`) also consumes; **desktop has no build/runtime dependency on the dashboard frontend** — it spawns a headless `neptune serve` backend server (the same gateway `dashboard` serves, minus the browser UI). `dashboard` and `serve` share `cmd_dashboard`/`start_server` but are independent surfaces — neither launches the other. The one exception is a backward-compat *fallback*: `serve` is newer, so the desktop spawn (`electron/backend-command.cjs` + `backendSupportsServe()` in `main.cjs`) detects whether the resolved runtime registers `serve` and, only when it does not (an older managed install / PATH `neptune` the app hasn't updated yet), rewrites the argv to the legacy `dashboard --no-open`. Without that, a new app against an un-upgraded runtime would crash on an unknown subcommand and brick every mid-upgrade user. It does NOT embed `neptune --tui` — it has its own composer, transcript, and slash-command pipeline. Route desktop bugs to the `neptune-desktop-app-work` skill, not `neptune-dashboard-work`.
 
 **Slash commands in the desktop app are curated client-side, then dispatched to the backend.** The pipeline:
 
@@ -499,7 +499,7 @@ A **separate** chat surface from both the classic CLI and the dashboard's embedd
 - **The renderer curates via `apps/desktop/src/lib/desktop-slash-commands.ts`.** This is the load-bearing file. It holds `DESKTOP_COMMANDS` (the ~19 built-ins shown in the palette) plus block-lists for terminal-only / messaging-only / picker-owned / settings-owned / advanced commands that should NOT clutter the desktop popover.
   - `isDesktopSlashCommand(name)` — gates **execution**. Returns true for built-ins AND for any non-built-in (skill / quick command), so typed extension commands run.
   - `isDesktopSlashSuggestion(name)` — gates **discovery/completion**. Used by BOTH completion paths in `app/chat/composer/hooks/use-slash-completions.ts` (empty-query catalog filter + typed-query `complete.slash` filter) and by `filterDesktopCommandsCatalog`.
-  - `isDesktopSlashExtensionCommand(name)` — true when the command is NOT a known Lucifer built-in (i.e. a skill or user quick command). Both suggestion and catalog-filter paths allow extensions through so skill commands surface in the palette. (Added when fixing "skill commands missing from the desktop slash palette" — the curated allow-list was silently dropping every skill/quick command from completions even though they executed fine when typed.)
+  - `isDesktopSlashExtensionCommand(name)` — true when the command is NOT a known Neptune built-in (i.e. a skill or user quick command). Both suggestion and catalog-filter paths allow extensions through so skill commands surface in the palette. (Added when fixing "skill commands missing from the desktop slash palette" — the curated allow-list was silently dropping every skill/quick command from completions even though they executed fine when typed.)
 - **Dispatch** lives in `app/session/hooks/use-prompt-actions.ts` (`runSlash`): built-ins that the desktop owns (`/skin`, `/help`, `/new`, …) are handled locally or via `commands.catalog`; everything else goes to `slash.exec`, falling back to `command.dispatch` (which the gateway resolves into skill / alias / exec directives). A skill command resolves to `{type: "skill", message}` and is submitted as a normal prompt.
 
 **Rule:** the desktop slash palette's curation is about hiding noise (terminal-only / messaging-only built-ins), NOT about hiding user-activated extensions. Skill commands and `quick_commands` are extensions the backend surfaces — they belong in completions. If you tighten `desktop-slash-commands.ts`, keep `isDesktopSlashExtensionCommand` flowing into both the suggestion and catalog-filter paths. Tests: `apps/desktop/src/lib/desktop-slash-commands.test.ts` (run via the repo-root `vitest`, since `apps/desktop` resolves deps from the root workspace install).
@@ -510,14 +510,14 @@ A **separate** chat surface from both the classic CLI and the dashboard's embedd
 
 Before adding any tool, settle the footprint question first (see "The
 Footprint Ladder" in the Contribution Rubric): most capabilities should NOT
-be core tools. For custom or local-only tools, do **not** edit Lucifer core.
-Use the plugin route instead: create `~/.lucifer/plugins/<name>/plugin.yaml`
-and `~/.lucifer/plugins/<name>/__init__.py`, then register tools with
+be core tools. For custom or local-only tools, do **not** edit Neptune core.
+Use the plugin route instead: create `~/.neptune/plugins/<name>/plugin.yaml`
+and `~/.neptune/plugins/<name>/__init__.py`, then register tools with
 `ctx.register_tool(...)`. Plugin toolsets are discovered automatically and can be
 enabled or disabled without touching `tools/` or `toolsets.py`.
 
 Use the built-in route below only when the user is explicitly contributing a new
-core Lucifer tool that should ship in the base system.
+core Neptune tool that should ship in the base system.
 
 Built-in/core tools require changes in **2 files**:
 
@@ -542,15 +542,15 @@ registry.register(
 )
 ```
 
-**2. Add to `toolsets.py`** — either `_LUCIFER_CORE_TOOLS` (all platforms) or a new toolset. **This step is required:** auto-discovery imports the tool and registers its schema, but the tool is only *exposed to an agent* if its name appears in a toolset. `_LUCIFER_CORE_TOOLS` is not dead code — it's the default bundle every platform's base toolset inherits from.
+**2. Add to `toolsets.py`** — either `_NEPTUNE_CORE_TOOLS` (all platforms) or a new toolset. **This step is required:** auto-discovery imports the tool and registers its schema, but the tool is only *exposed to an agent* if its name appears in a toolset. `_NEPTUNE_CORE_TOOLS` is not dead code — it's the default bundle every platform's base toolset inherits from.
 
 Auto-discovery: any `tools/*.py` file with a top-level `registry.register()` call is imported automatically — no manual import list to maintain. Wiring into a toolset is still a deliberate, manual step.
 
 The registry handles schema collection, dispatch, availability checking, and error wrapping. All handlers MUST return a JSON string.
 
-**Path references in tool schemas**: If the schema description mentions file paths (e.g. default output directories), use `display_lucifer_home()` to make them profile-aware. The schema is generated at import time, which is after `_apply_profile_override()` sets `LUCIFER_HOME`.
+**Path references in tool schemas**: If the schema description mentions file paths (e.g. default output directories), use `display_neptune_home()` to make them profile-aware. The schema is generated at import time, which is after `_apply_profile_override()` sets `NEPTUNE_HOME`.
 
-**State files**: If a tool stores persistent state (caches, logs, checkpoints), use `get_lucifer_home()` for the base directory — never `Path.home() / ".lucifer"`. This ensures each profile gets its own state.
+**State files**: If a tool stores persistent state (caches, logs, checkpoints), use `get_neptune_home()` for the base directory — never `Path.home() / ".neptune"`. This ensures each profile gets its own state.
 
 **Agent-level tools** (todo, memory): intercepted by `run_agent.py` before `handle_function_call()`. See `tools/todo_tool.py` for the pattern.
 
@@ -582,7 +582,7 @@ Reference: #2810 (bounds pass), #9801 (SHA pinning + audit CI).
 ## Adding Configuration
 
 ### config.yaml options:
-1. Add to `DEFAULT_CONFIG` in `lucifer_cli/config.py`
+1. Add to `DEFAULT_CONFIG` in `neptune_cli/config.py`
 2. Bump `_config_version` (check the current value at the top of `DEFAULT_CONFIG`)
    ONLY if you need to actively migrate/transform existing user config
    (renaming keys, changing structure). Adding a new key to an existing
@@ -606,7 +606,7 @@ its own provider/model/base_url/max_tokens/reasoning_effort. See
 `archive_after_days`, `backup` (nested).
 
 ### .env variables (SECRETS ONLY — API keys, tokens, passwords):
-1. Add to `OPTIONAL_ENV_VARS` in `lucifer_cli/config.py` with metadata:
+1. Add to `OPTIONAL_ENV_VARS` in `neptune_cli/config.py` with metadata:
 ```python
 "NEW_API_KEY": {
     "description": "What it's for",
@@ -627,7 +627,7 @@ the env var in code (see `gateway_timeout`, `terminal.cwd` → `TERMINAL_CWD`).
 | Loader | Used by | Location |
 |--------|---------|----------|
 | `load_cli_config()` | CLI mode | `cli.py` — merges CLI-specific defaults + user YAML |
-| `load_config()` | `lucifer tools`, `lucifer setup`, most CLI subcommands | `lucifer_cli/config.py` — merges `DEFAULT_CONFIG` + user YAML |
+| `load_config()` | `neptune tools`, `neptune setup`, most CLI subcommands | `neptune_cli/config.py` — merges `DEFAULT_CONFIG` + user YAML |
 | Direct YAML load | Gateway runtime | `gateway/run.py` + `gateway/config.py` — reads user YAML raw |
 
 If you add a new key and the CLI sees it but the gateway doesn't (or vice
@@ -645,13 +645,13 @@ versa), you're on the wrong loader. Check `DEFAULT_CONFIG` coverage.
 
 ## Skin/Theme System
 
-The skin engine (`lucifer_cli/skin_engine.py`) provides data-driven CLI visual customization. Skins are **pure data** — no code changes needed to add a new skin.
+The skin engine (`neptune_cli/skin_engine.py`) provides data-driven CLI visual customization. Skins are **pure data** — no code changes needed to add a new skin.
 
 ### Architecture
 
 ```
-lucifer_cli/skin_engine.py    # SkinConfig dataclass, built-in skins, YAML loader
-~/.lucifer/skins/*.yaml       # User-installed custom skins (drop-in)
+neptune_cli/skin_engine.py    # SkinConfig dataclass, built-in skins, YAML loader
+~/.neptune/skins/*.yaml       # User-installed custom skins (drop-in)
 ```
 
 - `init_skin_from_config()` — called at CLI startup, reads `display.skin` from config
@@ -683,14 +683,14 @@ lucifer_cli/skin_engine.py    # SkinConfig dataclass, built-in skins, YAML loade
 
 ### Built-in skins
 
-- `default` — Classic Lucifer gold/kawaii (the current look)
+- `default` — Classic Neptune gold/kawaii (the current look)
 - `ares` — Crimson/bronze war-god theme with custom spinner wings
 - `mono` — Clean grayscale monochrome
 - `slate` — Cool blue developer-focused theme
 
 ### Adding a built-in skin
 
-Add to `_BUILTIN_SKINS` dict in `lucifer_cli/skin_engine.py`:
+Add to `_BUILTIN_SKINS` dict in `neptune_cli/skin_engine.py`:
 
 ```python
 "mytheme": {
@@ -705,7 +705,7 @@ Add to `_BUILTIN_SKINS` dict in `lucifer_cli/skin_engine.py`:
 
 ### User skins (YAML)
 
-Users create `~/.lucifer/skins/<name>.yaml`:
+Users create `~/.neptune/skins/<name>.yaml`:
 
 ```yaml
 name: cyberpunk
@@ -734,13 +734,13 @@ Activate with `/skin cyberpunk` or `display.skin: cyberpunk` in config.yaml.
 
 ## Plugins
 
-Lucifer has two plugin surfaces. Both live under `plugins/` in the repo so
+Neptune has two plugin surfaces. Both live under `plugins/` in the repo so
 repo-shipped plugins can be discovered alongside user-installed ones in
-`~/.lucifer/plugins/` and pip-installed entry points.
+`~/.neptune/plugins/` and pip-installed entry points.
 
-### General plugins (`lucifer_cli/plugins.py` + `plugins/<name>/`)
+### General plugins (`neptune_cli/plugins.py` + `plugins/<name>/`)
 
-`PluginManager` discovers plugins from `~/.lucifer/plugins/`, `./.lucifer/plugins/`,
+`PluginManager` discovers plugins from `~/.neptune/plugins/`, `./.neptune/plugins/`,
 and pip entry points. Each plugin exposes a `register(ctx)` function that
 can:
 
@@ -749,8 +749,8 @@ can:
   `on_session_start`, `on_session_end`
 - Register new tools via `ctx.register_tool(...)`
 - Register CLI subcommands via `ctx.register_cli_command(...)` — the
-  plugin's argparse tree is wired into `lucifer` at startup so
-  `lucifer <pluginname> <subcmd>` works with no change to `main.py`
+  plugin's argparse tree is wired into `neptune` at startup so
+  `neptune <pluginname> <subcmd>` works with no change to `main.py`
 
 Hooks are invoked from `model_tools.py` (pre/post tool) and `run_agent.py`
 (lifecycle). **Discovery timing pitfall:** `discover_plugins()` only runs
@@ -767,17 +767,17 @@ holographic, openviking, retaindb**.
 Each provider implements the `MemoryProvider` ABC (see `agent/memory_provider.py`)
 and is orchestrated by `agent/memory_manager.py`. Lifecycle hooks include
 `sync_turn(turn_messages)`, `prefetch(query)`, `shutdown()`, and optional
-`post_setup(lucifer_home, config)` for setup-wizard integration.
+`post_setup(neptune_home, config)` for setup-wizard integration.
 
 **CLI commands via `plugins/memory/<name>/cli.py`:** if a memory plugin
 defines `register_cli(subparser)`, `discover_plugin_cli_commands()` finds
-it at argparse setup time and wires it into `lucifer <plugin>`. The
+it at argparse setup time and wires it into `neptune <plugin>`. The
 framework only exposes CLI commands for the **currently active** memory
 provider (read from `memory.provider` in config.yaml), so disabled
-providers don't clutter `lucifer --help`.
+providers don't clutter `neptune --help`.
 
 **Rule (Teknium, May 2026):** plugins MUST NOT modify core files
-(`run_agent.py`, `cli.py`, `gateway/run.py`, `lucifer_cli/main.py`, etc.).
+(`run_agent.py`, `cli.py`, `gateway/run.py`, `neptune_cli/main.py`, etc.).
 If a plugin needs a capability the framework doesn't expose, expand the
 generic plugin surface (new hook, new ctx method) — never hardcode
 plugin-specific logic into core. PR #5295 removed 95 lines of hardcoded
@@ -786,9 +786,9 @@ honcho argparse from `main.py` for exactly this reason.
 **No new in-tree memory providers (policy, May 2026):** the set of
 built-in memory providers under `plugins/memory/` is closed. New memory
 backends must ship as **standalone plugin repos** that users install
-into `~/.lucifer/plugins/` (or via pip entry points) — they implement
+into `~/.neptune/plugins/` (or via pip entry points) — they implement
 the same `MemoryProvider` ABC, register through the same discovery
-path, and integrate via `lucifer memory setup` / `post_setup()` without
+path, and integrate via `neptune memory setup` / `post_setup()` without
 landing in this tree. PRs that add a new directory under
 `plugins/memory/` will be closed with a pointer to publish the
 provider as its own repo. Existing in-tree providers stay; bug fixes
@@ -799,12 +799,12 @@ same rule applies beyond memory providers. Plugins that integrate
 someone else's product or project — observability/metrics backends,
 vendor SaaS connectors, analytics dashboards, paid-service tie-ins —
 must ship as **standalone plugin repos** that users install into
-`~/.lucifer/plugins/` (or via pip entry points). They register through
+`~/.neptune/plugins/` (or via pip entry points). They register through
 the existing plugin discovery path and use the ABCs/hooks/ctx surface
 we expose; nothing special is needed in core. The reason is
 maintenance load: every product we absorb into the tree becomes our
 burden to keep working against a fast-moving core, for a backend we
-don't own. Promote standalone plugins in the Nous Research Discord
+don't own. Promote standalone plugins in the Neptune Discord
 (`#plugins-skills-and-skins`). PRs that add such a directory under
 `plugins/` are closed with a pointer to publish it as its own repo —
 this is a coupling decision, not a quality judgment. (The
@@ -823,7 +823,7 @@ discovery system** — scanned on first `get_provider_profile()` or
 
 Scan order:
 1. Bundled: `<repo>/plugins/model-providers/<name>/`
-2. User: `$LUCIFER_HOME/plugins/model-providers/<name>/`
+2. User: `$NEPTUNE_HOME/plugins/model-providers/<name>/`
 3. Legacy: `<repo>/providers/<name>.py` (back-compat)
 
 User plugins of the same name override bundled ones — `register_provider()`
@@ -845,7 +845,7 @@ plug into `agent/context_engine.py`; image-gen providers into
 `agent/image_gen_provider.py`. Reference / docs-companion plugins
 (`example-dashboard`, `strike-freedom-cockpit`, `plugin-llm-example`,
 `plugin-llm-async-example`) live in the
-[`lucifer-example-plugins`](https://github.com/NousResearch/lucifer-example-plugins)
+[`neptune-example-plugins`](https://github.com/NousResearch/neptune-example-plugins)
 companion repo, not in this tree.
 
 ---
@@ -858,7 +858,7 @@ Two parallel surfaces:
   Organized by category directories (e.g. `skills/github/`, `skills/mlops/`).
 - **`optional-skills/`** — heavier or niche skills shipped with the repo but
   NOT active by default. Installed explicitly via
-  `lucifer skills install official/<category>/<skill>`. Adapter lives in
+  `neptune skills install official/<category>/<skill>`. Adapter lives in
   `tools/skills_hub.py` (`OptionalSkillSource`). Categories include
   `autonomous-ai-agents`, `blockchain`, `communication`, `creative`,
   `devops`, `email`, `health`, `mcp`, `migration`, `mlops`, `productivity`,
@@ -871,13 +871,13 @@ niche skills belong in `optional-skills/`.
 
 Standard fields: `name`, `description`, `version`, `author`, `license`,
 `platforms` (OS-gating list: `[macos]`, `[linux, macos]`, ...),
-`metadata.lucifer.tags`, `metadata.lucifer.category`,
-`metadata.lucifer.related_skills`, `metadata.lucifer.config` (config.yaml
+`metadata.neptune.tags`, `metadata.neptune.category`,
+`metadata.neptune.related_skills`, `metadata.neptune.config` (config.yaml
 settings the skill needs — stored under `skills.config.<key>`, prompted
 during setup, injected at load time).
 
 Top-level `tags:` and `category:` are also accepted and mirrored from
-`metadata.lucifer.*` by the loader.
+`metadata.neptune.*` by the loader.
 
 ### Skill authoring standards (HARDLINE)
 
@@ -899,7 +899,7 @@ violate them.
    assert len(m.group(1)) <= 60, len(m.group(1))
    ```
 
-2. **Tools referenced in SKILL.md prose must be native Lucifer tools or
+2. **Tools referenced in SKILL.md prose must be native Neptune tools or
    MCP servers the skill explicitly expects.** When the skill needs a
    capability, point at the proper tool by name in backticks
    (`` `terminal` ``, `` `web_extract` ``, `` `read_file` ``,
@@ -925,9 +925,9 @@ violate them.
 
 4. **`author` credits the human contributor first.** For external
    contributions, the contributor's real name + GitHub handle goes
-   first; "Lucifer Agent" is the secondary collaborator. If the
-   contributor's commit shows "Lucifer Agent" as author (because they
-   used Lucifer to draft the skill), replace it with their actual name
+   first; "Neptune Agent" is the secondary collaborator. If the
+   contributor's commit shows "Neptune Agent" as author (because they
+   used Neptune to draft the skill), replace it with their actual name
    — credit the human, not the tool.
 
 5. **SKILL.md body uses the modern section order.** `# <Skill> Skill`
@@ -955,7 +955,7 @@ violate them.
    skill's own block must be dropped during salvage.
 
 The full salvage / modernization checklist for external skill PRs
-lives in the `lucifer-agent-dev` skill at
+lives in the `neptune-agent-dev` skill at
 `references/new-skill-pr-salvage.md` — load it before polishing
 contributor skill PRs.
 
@@ -965,7 +965,7 @@ contributor skill PRs.
 
 All toolsets are defined in `toolsets.py` as a single `TOOLSETS` dict.
 Each platform's adapter picks a base toolset (e.g. Telegram uses
-`"messaging"`); `_LUCIFER_CORE_TOOLS` is the default bundle most
+`"messaging"`); `_NEPTUNE_CORE_TOOLS` is the default bundle most
 platforms inherit from.
 
 Current toolset keys: `browser`, `clarify`, `code_execution`, `cronjob`,
@@ -974,7 +974,7 @@ Current toolset keys: `browser`, `clarify`, `code_execution`, `cronjob`,
 `messaging`, `moa`, `rl`, `safe`, `search`, `session_search`, `skills`,
 `spotify`, `terminal`, `todo`, `tts`, `video`, `vision`, `web`, `yuanbao`.
 
-Enable/disable per platform via `lucifer tools` (the curses UI) or the
+Enable/disable per platform via `neptune tools` (the curses UI) or the
 `tools.<platform>.enabled` / `tools.<platform>.disabled` lists in
 `config.yaml`.
 
@@ -985,7 +985,7 @@ Enable/disable per platform via `lucifer tools` (the curses UI) or the
 `tools/delegate_tool.py` spawns a subagent with an isolated
 context + terminal session. By default the parent waits for the
 child's summary before continuing its own loop. With `background=true`,
-Lucifer returns a delegation id immediately and the result re-enters the
+Neptune returns a delegation id immediately and the result re-enters the
 conversation later through the async-delegation completion queue.
 
 Two shapes:
@@ -1018,15 +1018,15 @@ turn but still process-local. For work that must survive process restart, use
 
 Background skill-maintenance system that tracks usage on agent-created
 skills and auto-archives stale ones. Users never lose skills; archives
-go to `~/.lucifer/skills/.archive/` and are restorable.
+go to `~/.neptune/skills/.archive/` and are restorable.
 
 - **Core:** `agent/curator.py` (review loop, auto-transitions, LLM review
   prompt) + `agent/curator_backup.py` (pre-run tar.gz snapshots).
-- **CLI:** `lucifer_cli/curator.py` wires `lucifer curator <verb>` where
+- **CLI:** `neptune_cli/curator.py` wires `neptune curator <verb>` where
   verbs are: `status`, `run`, `pause`, `resume`, `pin`, `unpin`,
   `archive`, `restore`, `prune`, `backup`, `rollback`.
 - **Telemetry:** `tools/skill_usage.py` owns the sidecar
-  `~/.lucifer/skills/.usage.json` — per-skill `use_count`, `view_count`,
+  `~/.neptune/skills/.usage.json` — per-skill `use_count`, `view_count`,
   `patch_count`, `last_activity_at`, `state` (active / stale /
   archived), `pinned`.
 
@@ -1051,7 +1051,7 @@ Full user-facing docs: `website/docs/user-guide/features/curator.md`.
 ## Cron (scheduled jobs)
 
 `cron/jobs.py` (job store) + `cron/scheduler.py` (tick loop). Agents
-schedule jobs via the `cronjob` tool; users via `lucifer cron <verb>`
+schedule jobs via the `cronjob` tool; users via `neptune cron <verb>`
 (`list`, `add`, `edit`, `pause`, `resume`, `run`, `remove`) or the
 `/cron` slash command.
 
@@ -1073,7 +1073,7 @@ Hardening invariants:
   cannot monopolize the scheduler.
 - Catchup window: half the job's period, clamped to 120s–2h.
 - Grace window: 120s for one-shot jobs whose fire time was missed.
-- File lock at `~/.lucifer/cron/.tick.lock` prevents duplicate ticks
+- File lock at `~/.neptune/cron/.tick.lock` prevents duplicate ticks
   across processes.
 - Cron sessions pass `skip_memory=True` by default; memory providers
   intentionally do not run during cron.
@@ -1087,12 +1087,12 @@ main conversation's message-role alternation stays intact.
 ## Kanban (multi-agent work queue)
 
 Durable SQLite-backed board that lets multiple profiles / workers
-collaborate on shared tasks. Users drive it via `lucifer kanban <verb>`;
+collaborate on shared tasks. Users drive it via `neptune kanban <verb>`;
 workers spawned by the dispatcher drive it via a dedicated `kanban_*`
 toolset so their schema footprint is zero when they're not inside a
 kanban task.
 
-- **CLI:** `lucifer_cli/kanban.py` wires `lucifer kanban` with verbs
+- **CLI:** `neptune_cli/kanban.py` wires `neptune kanban` with verbs
   `init`, `create`, `list` (alias `ls`), `show`, `assign`, `link`,
   `unlink`, `comment`, `complete`, `block`, `unblock`, `archive`,
   `tail`, plus less-commonly-used `watch`, `stats`, `runs`, `log`,
@@ -1107,12 +1107,12 @@ kanban task.
   assigned profiles. Runs **inside the gateway** by default via
   `kanban.dispatch_in_gateway: true`.
 - **Plugin assets:** `plugins/kanban/dashboard/` (web UI) +
-  `plugins/kanban/systemd/` (`lucifer-kanban-dispatcher.service` for
+  `plugins/kanban/systemd/` (`neptune-kanban-dispatcher.service` for
   standalone dispatcher deployment).
 
 Isolation model:
 - **Board** is the hard boundary — workers are spawned with
-  `LUCIFER_KANBAN_BOARD` pinned in their env so they can't see other
+  `NEPTUNE_KANBAN_BOARD` pinned in their env so they can't see other
   boards.
 - **Tenant** is a soft namespace *within* a board — one specialist
   fleet can serve multiple businesses with workspace-path + memory-key
@@ -1129,7 +1129,7 @@ Full user-facing docs: `website/docs/user-guide/features/kanban.md`.
 
 ### Prompt Caching Must Not Break
 
-Lucifer-Agent ensures caching remains valid throughout a conversation. **Do NOT implement changes that would:**
+Neptune-Agent ensures caching remains valid throughout a conversation. **Do NOT implement changes that would:**
 - Alter past context mid-conversation
 - Change toolsets mid-conversation
 - Reload memories or rebuild system prompts mid-conversation
@@ -1146,7 +1146,7 @@ invalidation. See `/skills install --now` for the canonical pattern.
 When `terminal(background=true, notify_on_complete=true)` is used, the gateway runs a watcher that
 detects process completion and triggers a new agent turn. Control verbosity of background process
 messages with `display.background_process_notifications`
-in config.yaml (or `LUCIFER_BACKGROUND_NOTIFICATIONS` env var):
+in config.yaml (or `NEPTUNE_BACKGROUND_NOTIFICATIONS` env var):
 
 - `all` — running-output updates + final message (default)
 - `result` — only the final completion message
@@ -1157,46 +1157,46 @@ in config.yaml (or `LUCIFER_BACKGROUND_NOTIFICATIONS` env var):
 
 ## Profiles: Multi-Instance Support
 
-Lucifer supports **profiles** — multiple fully isolated instances, each with its own
-`LUCIFER_HOME` directory (config, API keys, memory, sessions, skills, gateway, etc.).
+Neptune supports **profiles** — multiple fully isolated instances, each with its own
+`NEPTUNE_HOME` directory (config, API keys, memory, sessions, skills, gateway, etc.).
 
-The core mechanism: `_apply_profile_override()` in `lucifer_cli/main.py` sets
-`LUCIFER_HOME` before any module imports. All `get_lucifer_home()` references
+The core mechanism: `_apply_profile_override()` in `neptune_cli/main.py` sets
+`NEPTUNE_HOME` before any module imports. All `get_neptune_home()` references
 automatically scope to the active profile.
 
 ### Rules for profile-safe code
 
-1. **Use `get_lucifer_home()` for all LUCIFER_HOME paths.** Import from `lucifer_constants`.
-   NEVER hardcode `~/.lucifer` or `Path.home() / ".lucifer"` in code that reads/writes state.
+1. **Use `get_neptune_home()` for all NEPTUNE_HOME paths.** Import from `neptune_constants`.
+   NEVER hardcode `~/.neptune` or `Path.home() / ".neptune"` in code that reads/writes state.
    ```python
    # GOOD
-   from lucifer_constants import get_lucifer_home
-   config_path = get_lucifer_home() / "config.yaml"
+   from neptune_constants import get_neptune_home
+   config_path = get_neptune_home() / "config.yaml"
 
    # BAD — breaks profiles
-   config_path = Path.home() / ".lucifer" / "config.yaml"
+   config_path = Path.home() / ".neptune" / "config.yaml"
    ```
 
-2. **Use `display_lucifer_home()` for user-facing messages.** Import from `lucifer_constants`.
-   This returns `~/.lucifer` for default or `~/.lucifer/profiles/<name>` for profiles.
+2. **Use `display_neptune_home()` for user-facing messages.** Import from `neptune_constants`.
+   This returns `~/.neptune` for default or `~/.neptune/profiles/<name>` for profiles.
    ```python
    # GOOD
-   from lucifer_constants import display_lucifer_home
-   print(f"Config saved to {display_lucifer_home()}/config.yaml")
+   from neptune_constants import display_neptune_home
+   print(f"Config saved to {display_neptune_home()}/config.yaml")
 
    # BAD — shows wrong path for profiles
-   print("Config saved to ~/.lucifer/config.yaml")
+   print("Config saved to ~/.neptune/config.yaml")
    ```
 
-3. **Module-level constants are fine** — they cache `get_lucifer_home()` at import time,
-   which is AFTER `_apply_profile_override()` sets the env var. Just use `get_lucifer_home()`,
-   not `Path.home() / ".lucifer"`.
+3. **Module-level constants are fine** — they cache `get_neptune_home()` at import time,
+   which is AFTER `_apply_profile_override()` sets the env var. Just use `get_neptune_home()`,
+   not `Path.home() / ".neptune"`.
 
-4. **Tests that mock `Path.home()` must also set `LUCIFER_HOME`** — since code now uses
-   `get_lucifer_home()` (reads env var), not `Path.home() / ".lucifer"`:
+4. **Tests that mock `Path.home()` must also set `NEPTUNE_HOME`** — since code now uses
+   `get_neptune_home()` (reads env var), not `Path.home() / ".neptune"`:
    ```python
    with patch.object(Path, "home", return_value=tmp_path), \
-        patch.dict(os.environ, {"LUCIFER_HOME": str(tmp_path / ".lucifer")}):
+        patch.dict(os.environ, {"NEPTUNE_HOME": str(tmp_path / ".neptune")}):
        ...
    ```
 
@@ -1206,24 +1206,24 @@ automatically scope to the active profile.
    `disconnect()`/`stop()`. This prevents two profiles from using the same credential.
    See `plugins/platforms/irc/adapter.py` for the canonical pattern.
 
-6. **Profile operations are HOME-anchored, not LUCIFER_HOME-anchored** — `_get_profiles_root()`
-   returns `Path.home() / ".lucifer" / "profiles"`, NOT `get_lucifer_home() / "profiles"`.
-   This is intentional — it lets `lucifer -p coder profile list` see all profiles regardless
+6. **Profile operations are HOME-anchored, not NEPTUNE_HOME-anchored** — `_get_profiles_root()`
+   returns `Path.home() / ".neptune" / "profiles"`, NOT `get_neptune_home() / "profiles"`.
+   This is intentional — it lets `neptune -p coder profile list` see all profiles regardless
    of which one is active.
 
 ## Known Pitfalls
 
-### DO NOT hardcode `~/.lucifer` paths
-Use `get_lucifer_home()` from `lucifer_constants` for code paths. Use `display_lucifer_home()`
-for user-facing print/log messages. Hardcoding `~/.lucifer` breaks profiles — each profile
-has its own `LUCIFER_HOME` directory. This was the source of 5 bugs fixed in PR #3575.
+### DO NOT hardcode `~/.neptune` paths
+Use `get_neptune_home()` from `neptune_constants` for code paths. Use `display_neptune_home()`
+for user-facing print/log messages. Hardcoding `~/.neptune` breaks profiles — each profile
+has its own `NEPTUNE_HOME` directory. This was the source of 5 bugs fixed in PR #3575.
 
 ### DO NOT introduce new `simple_term_menu` usage
-Existing call sites in `lucifer_cli/main.py` remain for legacy fallback only;
+Existing call sites in `neptune_cli/main.py` remain for legacy fallback only;
 the preferred UI is curses (stdlib) because `simple_term_menu` has
 ghost-duplication rendering bugs in tmux/iTerm2 with arrow keys. New
-interactive menus must use `lucifer_cli/curses_ui.py` — see
-`lucifer_cli/tools_config.py` for the canonical pattern.
+interactive menus must use `neptune_cli/curses_ui.py` — see
+`neptune_cli/tools_config.py` for the canonical pattern.
 
 ### DO NOT use `\033[K` (ANSI erase-to-EOL) in spinner/display code
 Leaks as literal `?[K` text under `prompt_toolkit`'s `patch_stdout`. Use space-padding: `f"\r{line}{' ' * pad}"`.
@@ -1256,21 +1256,21 @@ red flag.
 ### Don't wire in dead code without E2E validation
 Unused code that was never shipped was dead for a reason. Before wiring an
 unused module into a live code path, E2E test the real resolution chain
-with actual imports (not mocks) against a temp `LUCIFER_HOME`.
+with actual imports (not mocks) against a temp `NEPTUNE_HOME`.
 
-### Tests must not write to `~/.lucifer/`
-The `_isolate_lucifer_home` autouse fixture in `tests/conftest.py` redirects `LUCIFER_HOME` to a temp dir. Never hardcode `~/.lucifer/` paths in tests.
+### Tests must not write to `~/.neptune/`
+The `_isolate_neptune_home` autouse fixture in `tests/conftest.py` redirects `NEPTUNE_HOME` to a temp dir. Never hardcode `~/.neptune/` paths in tests.
 
 **Profile tests**: When testing profile features, also mock `Path.home()` so that
-`_get_profiles_root()` and `_get_default_lucifer_home()` resolve within the temp dir.
-Use the pattern from `tests/lucifer_cli/test_profiles.py`:
+`_get_profiles_root()` and `_get_default_neptune_home()` resolve within the temp dir.
+Use the pattern from `tests/neptune_cli/test_profiles.py`:
 ```python
 @pytest.fixture
 def profile_env(tmp_path, monkeypatch):
-    home = tmp_path / ".lucifer"
+    home = tmp_path / ".neptune"
     home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("LUCIFER_HOME", str(home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(home))
     return home
 ```
 
@@ -1301,7 +1301,7 @@ ContextVars from one test file cannot leak into the next.
 |                     | Without wrapper                             | With wrapper                              |
 | ------------------- | ------------------------------------------- | ----------------------------------------- |
 | Provider API keys   | Whatever is in your env (auto-detects pool) | All env vars except a specific few unset. |
-| HOME / `~/.lucifer/` | Your real config+auth.json                  | Temp dir per test                         |
+| HOME / `~/.neptune/` | Your real config+auth.json                  | Temp dir per test                         |
 | Timezone            | Local TZ (PDT etc.)                         | UTC                                       |
 | Locale              | Whatever is set                             | C.UTF-8                                   |
 

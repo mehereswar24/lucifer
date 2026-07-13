@@ -12,8 +12,8 @@ import {
 import { $approvalRequest, setApprovalRequest } from './prompts'
 import { $activeSessionId, setActiveSessionId } from './session'
 
-const desktopWindow = window as unknown as { luciferDesktop?: Window['luciferDesktop'] }
-const initialLuciferDesktop = desktopWindow.luciferDesktop
+const desktopWindow = window as unknown as { neptuneDesktop?: Window['neptuneDesktop'] }
+const initialNeptuneDesktop = desktopWindow.neptuneDesktop
 
 const notify = vi.fn().mockResolvedValue(true)
 
@@ -34,7 +34,7 @@ function freshSession(): string {
 
 beforeEach(() => {
   notify.mockClear()
-  desktopWindow.luciferDesktop = { notify } as unknown as Window['luciferDesktop']
+  desktopWindow.neptuneDesktop = { notify } as unknown as Window['neptuneDesktop']
   setNativeNotifyEnabled(true)
 
   for (const kind of NATIVE_NOTIFICATION_KINDS) {
@@ -46,10 +46,10 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (initialLuciferDesktop) {
-    desktopWindow.luciferDesktop = initialLuciferDesktop
+  if (initialNeptuneDesktop) {
+    desktopWindow.neptuneDesktop = initialNeptuneDesktop
   } else {
-    delete desktopWindow.luciferDesktop
+    delete desktopWindow.neptuneDesktop
   }
 })
 
@@ -153,7 +153,7 @@ describe('sendTestNativeNotification', () => {
   it('fires regardless of focus or active session', () => {
     setWindowState({ focused: true, hidden: false })
     setActiveSessionId('on-screen')
-    sendTestNativeNotification('Lucifer', 'works')
+    sendTestNativeNotification('Neptune', 'works')
     expect(notify).toHaveBeenCalledTimes(1)
   })
 })

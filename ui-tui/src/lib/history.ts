@@ -3,8 +3,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 const MAX = 1000
-const dir = process.env.LUCIFER_HOME ?? join(homedir(), '.lucifer')
-const file = join(dir, '.lucifer_history')
+const dir = process.env.NEPTUNE_HOME ?? join(homedir(), '.neptune')
+const file = join(dir, '.neptune_history')
 
 let cache: string[] | null = null
 

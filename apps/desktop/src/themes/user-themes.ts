@@ -15,7 +15,7 @@ import { atom, computed } from 'nanostores'
 import { BUILTIN_THEMES } from './presets'
 import type { DesktopTheme, DesktopThemeColors } from './types'
 
-const USER_THEMES_KEY = 'lucifer-desktop-user-themes-v1'
+const USER_THEMES_KEY = 'neptune-desktop-user-themes-v1'
 
 // Marketplace imports stamp their description "VS Code · <publisher.extension>"
 // (see `convertVscodeColorTheme`). This is the one place that convention is read

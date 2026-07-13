@@ -26,7 +26,7 @@ const api = vi.fn(async ({ path }: { path: string }) => {
 
 describe('desktop git facade', () => {
   beforeEach(() => {
-    vi.stubGlobal('window', { luciferDesktop: { api, git: localGit } })
+    vi.stubGlobal('window', { neptuneDesktop: { api, git: localGit } })
     $connection.set(null)
   })
 

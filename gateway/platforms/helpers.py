@@ -227,8 +227,8 @@ class ThreadParticipationTracker:
         }
 
     def _state_path(self) -> Path:
-        from lucifer_constants import get_lucifer_home
-        return get_lucifer_home() / f"{self._platform}_threads.json"
+        from neptune_constants import get_neptune_home
+        return get_neptune_home() / f"{self._platform}_threads.json"
 
     def _load(self) -> list[str]:
         path = self._state_path()

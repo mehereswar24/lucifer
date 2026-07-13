@@ -13,11 +13,11 @@ through a thin wrapper that mirrors the real dispatch shape.
 
 from unittest.mock import patch
 
-from cli import LuciferCLI
+from cli import NeptuneCLI
 
 
 def _make_cli():
-    cli = LuciferCLI.__new__(LuciferCLI)
+    cli = NeptuneCLI.__new__(NeptuneCLI)
     cli._should_exit = False
     cli.conversation_history = []
     cli.agent = None

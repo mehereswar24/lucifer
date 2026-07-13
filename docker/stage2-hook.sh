@@ -6,7 +6,7 @@
 # Per-service privilege drop happens inside each service's `run` script
 # (and in main-wrapper.sh) via s6-setuidgid, not here.
 #
-# Wired into the image as /etc/cont-init.d/01-lucifer-setup by the
+# Wired into the image as /etc/cont-init.d/01-neptune-setup by the
 # Dockerfile. The shim at docker/entrypoint.sh forwards to this script
 # so external references to docker/entrypoint.sh still work.
 #
@@ -17,11 +17,11 @@
 
 set -eu
 
-LUCIFER_HOME="${LUCIFER_HOME:-/opt/data}"
-INSTALL_DIR="/opt/lucifer"
+NEPTUNE_HOME="${NEPTUNE_HOME:-/opt/data}"
+INSTALL_DIR="/opt/neptune"
 
-# Drop to lucifer via s6-setuidgid, but skip it when already non-root.
-as_lucifer() { [ "$(id -u)" = 0 ] || { "$@"; return; }; s6-setuidgid lucifer "$@"; }
+# Drop to neptune via s6-setuidgid, but skip it when already non-root.
+as_neptune() { [ "$(id -u)" = 0 ] || { "$@"; return; }; s6-setuidgid neptune "$@"; }
 
 # --- Reject the unsupported `docker run --user <uid>:<gid>` start ---
 # Detect the case where the container was launched with `--user` pinned to an
@@ -30,60 +30,60 @@ as_lucifer() { [ "$(id -u)" = 0 ] || { "$@"; return; }; s6-setuidgid lucifer "$@
 #
 # Under s6-overlay this no longer works: the bootstrap (UID remap, data-volume
 # ownership, config seeding) requires root, and it is skipped when the container
-# starts non-root. The baked install tree under /opt/lucifer is intentionally
+# starts non-root. The baked install tree under /opt/neptune is intentionally
 # root-owned and non-writable; mutable runtime state must live under
-# $LUCIFER_HOME. An arbitrary `--user` UID therefore cannot repair or populate
+# $NEPTUNE_HOME. An arbitrary `--user` UID therefore cannot repair or populate
 # the data volume, and startup fails with EACCES. See #34837 for the
 # supervision-tree side of this.
 #
 # The supported way to match host-side ownership is to start as root (the image
-# default) and pass LUCIFER_UID/LUCIFER_GID — or the PUID/PGID aliases — which the
+# default) and pass NEPTUNE_UID/NEPTUNE_GID — or the PUID/PGID aliases — which the
 # remap block below consumes via usermod/groupmod + targeted chown. That gives
 # the exact same outcome (files owned by your host UID) without breaking s6.
 #
 # preinit runs setuid-root (euid=0) but cont-init.d hooks run with the real UID
 # the container was started as, so `id -u` here is the host UID (e.g. 1000), and
-# `id -u lucifer` is the unremapped build UID (10000) because no root-only remap
+# `id -u neptune` is the unremapped build UID (10000) because no root-only remap
 # could run. root starts (id -u = 0) and the normal supervised drop to the
-# lucifer UID are both unaffected.
+# neptune UID are both unaffected.
 cur_uid="$(id -u)"
-if [ "$cur_uid" != 0 ] && [ "$cur_uid" != "$(id -u lucifer)" ]; then
+if [ "$cur_uid" != 0 ] && [ "$cur_uid" != "$(id -u neptune)" ]; then
     cat >&2 <<EOF
-[stage2] ERROR: container started with --user $cur_uid (an arbitrary, non-lucifer UID).
+[stage2] ERROR: container started with --user $cur_uid (an arbitrary, non-neptune UID).
 
 This is not supported under the s6-overlay image. The container bootstrap
 (UID remap, data-volume ownership, config seeding) needs to start as root,
-and the baked /opt/lucifer install tree is intentionally root-owned and
+and the baked /opt/neptune install tree is intentionally root-owned and
 non-writable, so a pinned --user UID cannot repair startup state — startup
 will fail.
 
 To make container-written files match your HOST user, DON'T use --user.
 Start the container as root (the default) and pass your host UID/GID instead:
 
-    docker run -e LUCIFER_UID=\$(id -u) -e LUCIFER_GID=\$(id -g) ...
+    docker run -e NEPTUNE_UID=\$(id -u) -e NEPTUNE_GID=\$(id -g) ...
 
 NAS users (Synology / unRAID / UGOS) can use the PUID/PGID aliases:
 
     docker run -e PUID=\$(id -u) -e PGID=\$(id -g) ...
 
-The image remaps the lucifer user to that UID/GID at boot and chowns the data
+The image remaps the neptune user to that UID/GID at boot and chowns the data
 volume accordingly, so files land owned by your host user — the same outcome
 --user was being used for, without breaking the supervision tree.
 EOF
     exit 1
 fi
 
-# --- Bootstrap LUCIFER_HOME as root ---
+# --- Bootstrap NEPTUNE_HOME as root ---
 # Create the directory (and any missing parents) while we still have root
 # privileges so the chown checks below see real metadata and the later
-# `s6-setuidgid lucifer mkdir -p` block doesn't EACCES on root-owned
-# ancestors. Without this, custom LUCIFER_HOME paths whose parents only
-# root can create (e.g. `LUCIFER_HOME=/home/lucifer/.lucifer` in a Compose
+# `s6-setuidgid neptune mkdir -p` block doesn't EACCES on root-owned
+# ancestors. Without this, custom NEPTUNE_HOME paths whose parents only
+# root can create (e.g. `NEPTUNE_HOME=/home/neptune/.neptune` in a Compose
 # file, or any path under a fresh / not pre-populated by the image)
 # fail on first boot with `mkdir: cannot create directory '/...': Permission
 # denied` and the cont-init hook exits non-zero. Idempotent — `mkdir -p`
 # is a no-op if the dir already exists. (#18482, salvages #18488)
-mkdir -p "$LUCIFER_HOME"
+mkdir -p "$NEPTUNE_HOME"
 
 # Numeric UID/GID validation: must be digits only, non-root, 1-65534.
 # NAS hosts such as Unraid commonly use low non-root IDs (99:100).
@@ -95,31 +95,31 @@ validate_uid_gid() {
 }
 
 # --- UID/GID remap ---
-# Accept PUID/PGID as aliases for LUCIFER_UID/LUCIFER_GID.  NAS users (UGOS,
+# Accept PUID/PGID as aliases for NEPTUNE_UID/NEPTUNE_GID.  NAS users (UGOS,
 # Synology, unRAID) expect the LinuxServer.io PUID/PGID convention and
 # bind-mount /opt/data from a host directory owned by their own UID; without
 # this alias those vars are silently ignored and the s6-setuidgid drop to
-# UID 10000 leaves the runtime unable to read the volume.  LUCIFER_UID/
-# LUCIFER_GID still win when both are set.  See #15290, salvages #25872.
-LUCIFER_UID="${LUCIFER_UID:-${PUID:-}}"
-LUCIFER_GID="${LUCIFER_GID:-${PGID:-}}"
+# UID 10000 leaves the runtime unable to read the volume.  NEPTUNE_UID/
+# NEPTUNE_GID still win when both are set.  See #15290, salvages #25872.
+NEPTUNE_UID="${NEPTUNE_UID:-${PUID:-}}"
+NEPTUNE_GID="${NEPTUNE_GID:-${PGID:-}}"
 
-if [ -n "${LUCIFER_UID:-}" ] && validate_uid_gid "$LUCIFER_UID" && [ "$LUCIFER_UID" != "$(id -u lucifer)" ]; then
-    echo "[stage2] Changing lucifer UID to $LUCIFER_UID"
-    usermod -u "$LUCIFER_UID" lucifer
+if [ -n "${NEPTUNE_UID:-}" ] && validate_uid_gid "$NEPTUNE_UID" && [ "$NEPTUNE_UID" != "$(id -u neptune)" ]; then
+    echo "[stage2] Changing neptune UID to $NEPTUNE_UID"
+    usermod -u "$NEPTUNE_UID" neptune
 fi
-if [ -n "${LUCIFER_GID:-}" ] && validate_uid_gid "$LUCIFER_GID" && [ "$LUCIFER_GID" != "$(id -g lucifer)" ]; then
-    echo "[stage2] Changing lucifer GID to $LUCIFER_GID"
+if [ -n "${NEPTUNE_GID:-}" ] && validate_uid_gid "$NEPTUNE_GID" && [ "$NEPTUNE_GID" != "$(id -g neptune)" ]; then
+    echo "[stage2] Changing neptune GID to $NEPTUNE_GID"
     # -o allows non-unique GID (e.g. macOS GID 20 "staff" may already
     # exist as "dialout" in the Debian-based container image).
-    groupmod -o -g "$LUCIFER_GID" lucifer 2>/dev/null || true
+    groupmod -o -g "$NEPTUNE_GID" neptune 2>/dev/null || true
 fi
 
 # --- Docker socket group membership (docker-in-docker / DooD) ---
 # When the user bind-mounts the host Docker daemon socket
 # (`-v /var/run/docker.sock:/var/run/docker.sock`) to use the `docker`
 # terminal backend from inside the container, the socket is owned by the
-# host's `docker` group (or root). The supervised lucifer user (UID 10000)
+# host's `docker` group (or root). The supervised neptune user (UID 10000)
 # is not a member of any group that matches the socket's GID, so every
 # `docker` invocation EACCES'es and `check_terminal_requirements()` fails.
 # See #16703.
@@ -131,26 +131,26 @@ fi
 # /etc/group entry whose GID matches the socket, the kernel-granted
 # supp group is silently wiped between PID 1 and the dropped process.
 # Confirmed empirically: `--group-add 998` alone leaves the dropped
-# lucifer process with `Groups: 10000` (998 gone); after this hook adds
+# neptune process with `Groups: 10000` (998 gone); after this hook adds
 # the entry, the dropped process has `Groups: 998 10000` as expected.
 #
 # Fix: detect the socket's GID at boot and ensure /etc/group has a
-# matching entry that includes lucifer. Idempotent across container
+# matching entry that includes neptune. Idempotent across container
 # restarts. Skipped silently when no socket is bind-mounted.
 #
 # Handles the awkward corner cases:
 #   - socket owned by GID 0 (root) — some Podman setups; usermod -aG root
 #   - socket GID already used by a known container group (e.g. tty=5):
 #     reuse that group's name rather than creating a duplicate
-#   - lucifer is already a member of the right group (idempotent restart)
+#   - neptune is already a member of the right group (idempotent restart)
 #   - chown/groupadd failures under rootless containers — non-fatal
 for sock in /var/run/docker.sock /run/docker.sock; do
     [ -S "$sock" ] || continue
     sock_gid=$(stat -c '%g' "$sock" 2>/dev/null) || continue
     [ -n "$sock_gid" ] || continue
     # Already a member? Nothing to do.
-    if id -G lucifer 2>/dev/null | tr ' ' '\n' | grep -qx "$sock_gid"; then
-        echo "[stage2] lucifer already in group $sock_gid for $sock"
+    if id -G neptune 2>/dev/null | tr ' ' '\n' | grep -qx "$sock_gid"; then
+        echo "[stage2] neptune already in group $sock_gid for $sock"
         break
     fi
     # Resolve or create a group name for this GID.
@@ -163,28 +163,28 @@ for sock in /var/run/docker.sock /run/docker.sock; do
         fi
         echo "[stage2] Created group $sock_group (GID $sock_gid) for Docker socket"
     fi
-    if usermod -aG "$sock_group" lucifer 2>/dev/null; then
-        echo "[stage2] Added lucifer to group $sock_group (GID $sock_gid) for $sock"
+    if usermod -aG "$sock_group" neptune 2>/dev/null; then
+        echo "[stage2] Added neptune to group $sock_group (GID $sock_gid) for $sock"
     else
-        echo "[stage2] Warning: usermod -aG $sock_group lucifer failed; docker backend may fail with EACCES"
+        echo "[stage2] Warning: usermod -aG $sock_group neptune failed; docker backend may fail with EACCES"
     fi
     break
 done
 
 # --- Fix ownership of data volume ---
-# When LUCIFER_UID is remapped or the top-level $LUCIFER_HOME isn't owned by
-# the runtime lucifer UID, restore ownership to lucifer — but ONLY for the
-# directories lucifer actually writes to. The full $LUCIFER_HOME may be a
+# When NEPTUNE_UID is remapped or the top-level $NEPTUNE_HOME isn't owned by
+# the runtime neptune UID, restore ownership to neptune — but ONLY for the
+# directories neptune actually writes to. The full $NEPTUNE_HOME may be a
 # host-mounted bind containing unrelated user files; `chown -R` would
 # silently destroy host ownership of those (see issue #19788).
 #
-# The canonical list of lucifer-owned subdirs is the same one the s6-setuidgid
+# The canonical list of neptune-owned subdirs is the same one the s6-setuidgid
 # mkdir -p block below seeds. Keep them in sync if the seed list changes.
-actual_lucifer_uid=$(id -u lucifer)
+actual_neptune_uid=$(id -u neptune)
 
 path_has_symlink_component() {
     path="$1"
-    root="${2:-$LUCIFER_HOME}"
+    root="${2:-$NEPTUNE_HOME}"
     while [ -n "$path" ] && [ "$path" != "/" ]; do
         if [ -L "$path" ]; then
             return 0
@@ -211,166 +211,166 @@ refuse_symlinked_path() {
     return 1
 }
 
-chown_lucifer_tree() {
+chown_neptune_tree() {
     target="$1"
     if refuse_symlinked_path "recursive chown" "$target"; then
         return 0
     fi
-    chown -R lucifer:lucifer "$target" 2>/dev/null || \
+    chown -R neptune:neptune "$target" 2>/dev/null || \
         echo "[stage2] Warning: chown $target failed (rootless container?) — continuing"
 }
 
 needs_chown=false
-if [ "$(stat -c %u "$LUCIFER_HOME" 2>/dev/null)" != "$actual_lucifer_uid" ]; then
+if [ "$(stat -c %u "$NEPTUNE_HOME" 2>/dev/null)" != "$actual_neptune_uid" ]; then
     needs_chown=true
 fi
 if [ "$needs_chown" = true ]; then
-    echo "[stage2] Fixing ownership of $LUCIFER_HOME (targeted) to lucifer ($actual_lucifer_uid)"
+    echo "[stage2] Fixing ownership of $NEPTUNE_HOME (targeted) to neptune ($actual_neptune_uid)"
     # In rootless Podman the container's "root" is mapped to an
     # unprivileged host UID — chown will fail. That's fine: the volume
     # is already owned by the mapped user on the host side.
     #
-    # Top-level $LUCIFER_HOME: chown the directory itself (not its contents)
-    # so lucifer can mkdir new subdirs but bind-mounted host files keep
+    # Top-level $NEPTUNE_HOME: chown the directory itself (not its contents)
+    # so neptune can mkdir new subdirs but bind-mounted host files keep
     # their existing ownership.
-    if refuse_symlinked_path "chown" "$LUCIFER_HOME"; then
+    if refuse_symlinked_path "chown" "$NEPTUNE_HOME"; then
         :
     else
-        chown lucifer:lucifer "$LUCIFER_HOME" 2>/dev/null || \
-            echo "[stage2] Warning: chown $LUCIFER_HOME failed (rootless container?) — continuing"
+        chown neptune:neptune "$NEPTUNE_HOME" 2>/dev/null || \
+            echo "[stage2] Warning: chown $NEPTUNE_HOME failed (rootless container?) — continuing"
     fi
-    # Lucifer-owned subdirs: recursive chown is safe here because these are
-    # created and managed exclusively by lucifer (see the s6-setuidgid mkdir
+    # Neptune-owned subdirs: recursive chown is safe here because these are
+    # created and managed exclusively by neptune (see the s6-setuidgid mkdir
     # -p block below for the canonical list).
     for sub in cron sessions logs hooks memories skills skins plans workspace home profiles pairing platforms/pairing lazy-packages; do
-        if [ -e "$LUCIFER_HOME/$sub" ]; then
-            chown_lucifer_tree "$LUCIFER_HOME/$sub"
+        if [ -e "$NEPTUNE_HOME/$sub" ]; then
+            chown_neptune_tree "$NEPTUNE_HOME/$sub"
         fi
     done
 fi
 
 # --- Immutable install tree ---
 # Do not chown runtime code or dependency trees under $INSTALL_DIR back to the
-# lucifer user. Hosted/container instances keep mutable state under
-# $LUCIFER_HOME (/opt/data) and run with PYTHONDONTWRITEBYTECODE plus
-# LUCIFER_DISABLE_LAZY_INSTALLS=1. Keeping /opt/lucifer root-owned and
+# neptune user. Hosted/container instances keep mutable state under
+# $NEPTUNE_HOME (/opt/data) and run with PYTHONDONTWRITEBYTECODE plus
+# NEPTUNE_DISABLE_LAZY_INSTALLS=1. Keeping /opt/neptune root-owned and
 # non-writable prevents an agent session from self-modifying the installed
 # source, venv, TUI bundle, or node_modules and bricking the gateway.
 #
 # Lazy-installable optional backends (Firecrawl, Exa, Feishu, etc.) cannot
 # install into the sealed venv, so they are redirected to the writable
-# $LUCIFER_HOME/lazy-packages dir on the data volume (Dockerfile sets
-# LUCIFER_LAZY_INSTALL_TARGET). That dir is appended to the END of sys.path,
+# $NEPTUNE_HOME/lazy-packages dir on the data volume (Dockerfile sets
+# NEPTUNE_LAZY_INSTALL_TARGET). That dir is appended to the END of sys.path,
 # so a package installed there can only ADD modules — it can never shadow or
 # break a core module, which is what keeps the sealed-venv guarantee intact
-# even though installs are re-enabled. The dir is seeded + chowned to lucifer
+# even though installs are re-enabled. The dir is seeded + chowned to neptune
 # in the mkdir/chown blocks above so first-use installs succeed as the
 # unprivileged runtime user, and it persists across container recreates /
 # image updates (an ABI stamp wipes it if a rebuild bumps the interpreter).
 
-# Always reset ownership of $LUCIFER_HOME/profiles to lucifer on every
+# Always reset ownership of $NEPTUNE_HOME/profiles to neptune on every
 # boot. Profile dirs and files can land owned by root when commands
-# are invoked via `docker exec <container> lucifer …` (which defaults
+# are invoked via `docker exec <container> neptune …` (which defaults
 # to root unless `-u` is passed), and that breaks the cont-init
-# reconciler (02-reconcile-profiles) which runs as lucifer and walks
+# reconciler (02-reconcile-profiles) which runs as neptune and walks
 # the profiles dir. Idempotent; skipped on rootless containers where
 # chown would fail.
-if [ -d "$LUCIFER_HOME/profiles" ]; then
-    chown_lucifer_tree "$LUCIFER_HOME/profiles"
+if [ -d "$NEPTUNE_HOME/profiles" ]; then
+    chown_neptune_tree "$NEPTUNE_HOME/profiles"
 fi
 
-# Always reset ownership of $LUCIFER_HOME/cron on every boot for the same
+# Always reset ownership of $NEPTUNE_HOME/cron on every boot for the same
 # docker-exec/root-write reason as profiles/. The cron scheduler state
-# (jobs.json) must stay readable by the unprivileged lucifer runtime even
+# (jobs.json) must stay readable by the unprivileged neptune runtime even
 # after root-context maintenance commands or scheduler writes.
-if [ -d "$LUCIFER_HOME/cron" ]; then
-    chown_lucifer_tree "$LUCIFER_HOME/cron"
+if [ -d "$NEPTUNE_HOME/cron" ]; then
+    chown_neptune_tree "$NEPTUNE_HOME/cron"
 fi
 
-# Reset ownership of lucifer-owned top-level state files on every boot.
-# The targeted data-volume chown above only covers lucifer-owned
-# *subdirectories*; loose state files living directly under $LUCIFER_HOME
+# Reset ownership of neptune-owned top-level state files on every boot.
+# The targeted data-volume chown above only covers neptune-owned
+# *subdirectories*; loose state files living directly under $NEPTUNE_HOME
 # are missed. When those files are created or rewritten by
-# `docker exec <container> lucifer …` (root unless `-u` is passed) they
-# land root-owned, and the unprivileged lucifer runtime then hits
+# `docker exec <container> neptune …` (root unless `-u` is passed) they
+# land root-owned, and the unprivileged neptune runtime then hits
 # PermissionError on next startup (e.g. gateway.lock / state.db /
 # auth.json), producing a gateway restart loop.
 #
 # We use an explicit allowlist rather than a blanket `find -user root`
-# sweep so host-owned files in a bind-mounted $LUCIFER_HOME are never
+# sweep so host-owned files in a bind-mounted $NEPTUNE_HOME are never
 # touched — same targeted-ownership contract as the subdir chown above
 # (issue #19788, PR #19795). The list mirrors the top-level *file*
-# entries of lucifer_cli.profile_distribution.USER_OWNED_EXCLUDE plus the
+# entries of neptune_cli.profile_distribution.USER_OWNED_EXCLUDE plus the
 # runtime lock files; keep them in sync if that set changes.
 for f in \
     auth.json auth.lock .env \
     state.db state.db-shm state.db-wal \
-    lucifer_state.db \
+    neptune_state.db \
     response_store.db response_store.db-shm response_store.db-wal \
     gateway.pid gateway.lock gateway_state.json processes.json \
     active_profile; do
-    if [ -e "$LUCIFER_HOME/$f" ]; then
-        if refuse_symlinked_path "chown" "$LUCIFER_HOME/$f"; then
+    if [ -e "$NEPTUNE_HOME/$f" ]; then
+        if refuse_symlinked_path "chown" "$NEPTUNE_HOME/$f"; then
             :
         else
-            chown lucifer:lucifer "$LUCIFER_HOME/$f" 2>/dev/null || true
+            chown neptune:neptune "$NEPTUNE_HOME/$f" 2>/dev/null || true
         fi
     fi
 done
 
 # --- config.yaml permissions ---
-# Ensure config.yaml is readable by the lucifer runtime user even if it
+# Ensure config.yaml is readable by the neptune runtime user even if it
 # was edited on the host after initial ownership setup.
-if [ -f "$LUCIFER_HOME/config.yaml" ]; then
-    if refuse_symlinked_path "chown/chmod" "$LUCIFER_HOME/config.yaml"; then
+if [ -f "$NEPTUNE_HOME/config.yaml" ]; then
+    if refuse_symlinked_path "chown/chmod" "$NEPTUNE_HOME/config.yaml"; then
         :
     else
-        chown lucifer:lucifer "$LUCIFER_HOME/config.yaml" 2>/dev/null || true
-        chmod 640 "$LUCIFER_HOME/config.yaml" 2>/dev/null || true
+        chown neptune:neptune "$NEPTUNE_HOME/config.yaml" 2>/dev/null || true
+        chmod 640 "$NEPTUNE_HOME/config.yaml" 2>/dev/null || true
     fi
 fi
 
-# --- Seed directory structure as lucifer user ---
-# Run as lucifer via s6-setuidgid so dirs end up owned correctly (matters
+# --- Seed directory structure as neptune user ---
+# Run as neptune via s6-setuidgid so dirs end up owned correctly (matters
 # under rootless Podman where chown back to root would fail).
 #
 # Use direct `mkdir -p` invocation (no `sh -c "..."` wrapper) so the
-# shell isn't a second interpreter — defends against $LUCIFER_HOME values
+# shell isn't a second interpreter — defends against $NEPTUNE_HOME values
 # containing shell metacharacters. PR #30136 review item O2.
-as_lucifer mkdir -p \
-    "$LUCIFER_HOME/backups" \
-    "$LUCIFER_HOME/cron" \
-    "$LUCIFER_HOME/sessions" \
-    "$LUCIFER_HOME/logs" \
-    "$LUCIFER_HOME/logs/gateways" \
-    "$LUCIFER_HOME/hooks" \
-    "$LUCIFER_HOME/memories" \
-    "$LUCIFER_HOME/skills" \
-    "$LUCIFER_HOME/skins" \
-    "$LUCIFER_HOME/plans" \
-    "$LUCIFER_HOME/workspace" \
-    "$LUCIFER_HOME/home" \
-    "$LUCIFER_HOME/pairing" \
-    "$LUCIFER_HOME/platforms/pairing" \
-    "$LUCIFER_HOME/lazy-packages"
+as_neptune mkdir -p \
+    "$NEPTUNE_HOME/backups" \
+    "$NEPTUNE_HOME/cron" \
+    "$NEPTUNE_HOME/sessions" \
+    "$NEPTUNE_HOME/logs" \
+    "$NEPTUNE_HOME/logs/gateways" \
+    "$NEPTUNE_HOME/hooks" \
+    "$NEPTUNE_HOME/memories" \
+    "$NEPTUNE_HOME/skills" \
+    "$NEPTUNE_HOME/skins" \
+    "$NEPTUNE_HOME/plans" \
+    "$NEPTUNE_HOME/workspace" \
+    "$NEPTUNE_HOME/home" \
+    "$NEPTUNE_HOME/pairing" \
+    "$NEPTUNE_HOME/platforms/pairing" \
+    "$NEPTUNE_HOME/lazy-packages"
 
 # --- Install-method stamp ---
 # The 'docker' stamp is baked into the immutable install tree at
-# /opt/lucifer/.install_method (see Dockerfile), NOT written here into
-# $LUCIFER_HOME. detect_install_method() reads the code-scoped stamp first.
+# /opt/neptune/.install_method (see Dockerfile), NOT written here into
+# $NEPTUNE_HOME. detect_install_method() reads the code-scoped stamp first.
 #
-# Why we no longer stamp $LUCIFER_HOME: it is a shared DATA volume, commonly
-# bind-mounted from the host (~/.lucifer:/opt/data) and sometimes shared with a
+# Why we no longer stamp $NEPTUNE_HOME: it is a shared DATA volume, commonly
+# bind-mounted from the host (~/.neptune:/opt/data) and sometimes shared with a
 # host-side Desktop/CLI install. Stamping 'docker' here clobbered that host
 # install's marker, so its in-app updater read 'docker' and refused to run
-# 'lucifer update'. To heal homes already poisoned by older images, remove a
-# stale 'docker' stamp from $LUCIFER_HOME if one is present (the host install's
+# 'neptune update'. To heal homes already poisoned by older images, remove a
+# stale 'docker' stamp from $NEPTUNE_HOME if one is present (the host install's
 # own installer re-creates its code-scoped stamp; a genuine container relies on
-# the baked /opt/lucifer stamp, so deleting the data-dir copy is safe).
-if [ -f "$LUCIFER_HOME/.install_method" ]; then
-    stamped="$(tr -d '[:space:]' < "$LUCIFER_HOME/.install_method" 2>/dev/null || true)"
+# the baked /opt/neptune stamp, so deleting the data-dir copy is safe).
+if [ -f "$NEPTUNE_HOME/.install_method" ]; then
+    stamped="$(tr -d '[:space:]' < "$NEPTUNE_HOME/.install_method" 2>/dev/null || true)"
     if [ "$stamped" = "docker" ]; then
-        rm -f "$LUCIFER_HOME/.install_method" 2>/dev/null || true
+        rm -f "$NEPTUNE_HOME/.install_method" 2>/dev/null || true
     fi
 fi
 
@@ -378,11 +378,11 @@ fi
 seed_one() {
     dest=$1
     src=$2
-    if [ ! -f "$LUCIFER_HOME/$dest" ] && [ -f "$INSTALL_DIR/$src" ]; then
-        if refuse_symlinked_path "seed" "$LUCIFER_HOME/$dest"; then
+    if [ ! -f "$NEPTUNE_HOME/$dest" ] && [ -f "$INSTALL_DIR/$src" ]; then
+        if refuse_symlinked_path "seed" "$NEPTUNE_HOME/$dest"; then
             :
         else
-            as_lucifer cp "$INSTALL_DIR/$src" "$LUCIFER_HOME/$dest"
+            as_neptune cp "$INSTALL_DIR/$src" "$NEPTUNE_HOME/$dest"
         fi
     fi
 }
@@ -393,36 +393,36 @@ seed_one "SOUL.md" "docker/SOUL.md"
 # .env holds API keys and secrets — restrict to owner-only access. Applied
 # unconditionally (not only on first-seed) so a host-mounted .env that was
 # created with a permissive umask gets tightened on every container start.
-if [ -f "$LUCIFER_HOME/.env" ]; then
-    if refuse_symlinked_path "chown/chmod" "$LUCIFER_HOME/.env"; then
+if [ -f "$NEPTUNE_HOME/.env" ]; then
+    if refuse_symlinked_path "chown/chmod" "$NEPTUNE_HOME/.env"; then
         :
     else
-        chown lucifer:lucifer "$LUCIFER_HOME/.env" 2>/dev/null || true
-        chmod 600 "$LUCIFER_HOME/.env" 2>/dev/null || true
+        chown neptune:neptune "$NEPTUNE_HOME/.env" 2>/dev/null || true
+        chmod 600 "$NEPTUNE_HOME/.env" 2>/dev/null || true
     fi
 fi
 
 # --- Migrate persisted config schema ---
 # Docker image upgrades replace the code under $INSTALL_DIR but preserve
-# $LUCIFER_HOME on the mounted volume. Run the same safe, non-interactive
-# config-schema migrations that `lucifer update` runs for non-Docker installs,
+# $NEPTUNE_HOME on the mounted volume. Run the same safe, non-interactive
+# config-schema migrations that `neptune update` runs for non-Docker installs,
 # after first-boot seeding and before supervised gateway services start.
-# Set LUCIFER_SKIP_CONFIG_MIGRATION=1 for controlled/manual migrations.
-if [ -f "$LUCIFER_HOME/config.yaml" ]; then
-    s6-setuidgid lucifer "$INSTALL_DIR/.venv/bin/python" "$INSTALL_DIR/scripts/docker_config_migrate.py" \
+# Set NEPTUNE_SKIP_CONFIG_MIGRATION=1 for controlled/manual migrations.
+if [ -f "$NEPTUNE_HOME/config.yaml" ]; then
+    s6-setuidgid neptune "$INSTALL_DIR/.venv/bin/python" "$INSTALL_DIR/scripts/docker_config_migrate.py" \
         || echo "[stage2] Warning: docker_config_migrate.py failed; continuing"
 fi
 
 # auth.json: bootstrap from env on first boot only. Same semantics as the
 # pre-s6 entrypoint — the [ ! -f ] guard is critical to avoid clobbering
 # rotated refresh tokens on container restart.
-if [ ! -f "$LUCIFER_HOME/auth.json" ] && [ -n "${LUCIFER_AUTH_JSON_BOOTSTRAP:-}" ]; then
-    if refuse_symlinked_path "seed" "$LUCIFER_HOME/auth.json"; then
+if [ ! -f "$NEPTUNE_HOME/auth.json" ] && [ -n "${NEPTUNE_AUTH_JSON_BOOTSTRAP:-}" ]; then
+    if refuse_symlinked_path "seed" "$NEPTUNE_HOME/auth.json"; then
         :
     else
-        printf '%s' "$LUCIFER_AUTH_JSON_BOOTSTRAP" > "$LUCIFER_HOME/auth.json"
-        chown lucifer:lucifer "$LUCIFER_HOME/auth.json" 2>/dev/null || true
-        chmod 600 "$LUCIFER_HOME/auth.json"
+        printf '%s' "$NEPTUNE_AUTH_JSON_BOOTSTRAP" > "$NEPTUNE_HOME/auth.json"
+        chown neptune:neptune "$NEPTUNE_HOME/auth.json" 2>/dev/null || true
+        chmod 600 "$NEPTUNE_HOME/auth.json"
     fi
 fi
 
@@ -436,14 +436,14 @@ fi
 # freshly-provisioned container comes up with the gateway down until
 # someone starts it (e.g. from the dashboard). An orchestrator that
 # provisions a fresh volume and wants the gateway running from first boot
-# can set LUCIFER_GATEWAY_BOOTSTRAP_STATE=running; we seed the state file
+# can set NEPTUNE_GATEWAY_BOOTSTRAP_STATE=running; we seed the state file
 # here, BEFORE 02-reconcile-profiles runs (cont-init.d scripts run in
 # lexicographic order), so the reconciler sees prior_state=running and
 # brings the supervised slot up on the very first boot.
 #
 # This is a generic container contract, not specific to any host: it seeds
 # the SAME gateway_state.json the reconciler already consults, exactly as
-# LUCIFER_AUTH_JSON_BOOTSTRAP seeds auth.json. The [ ! -f ] guard is the
+# NEPTUNE_AUTH_JSON_BOOTSTRAP seeds auth.json. The [ ! -f ] guard is the
 # load-bearing part — on every subsequent boot the persisted state wins,
 # so a gateway the operator deliberately stopped stays stopped across
 # restarts and we never clobber real runtime state.
@@ -451,14 +451,14 @@ fi
 # Only a literal "running" is honoured (the sole value in the reconciler's
 # _AUTOSTART_STATES); any other value is ignored so a typo can't write a
 # bogus state the reconciler would treat as "no prior state" anyway.
-if [ ! -f "$LUCIFER_HOME/gateway_state.json" ] && \
-        [ "${LUCIFER_GATEWAY_BOOTSTRAP_STATE:-}" = "running" ]; then
-    if refuse_symlinked_path "seed" "$LUCIFER_HOME/gateway_state.json"; then
+if [ ! -f "$NEPTUNE_HOME/gateway_state.json" ] && \
+        [ "${NEPTUNE_GATEWAY_BOOTSTRAP_STATE:-}" = "running" ]; then
+    if refuse_symlinked_path "seed" "$NEPTUNE_HOME/gateway_state.json"; then
         :
     else
-        printf '{"gateway_state":"running"}\n' > "$LUCIFER_HOME/gateway_state.json"
-        chown lucifer:lucifer "$LUCIFER_HOME/gateway_state.json" 2>/dev/null || true
-        chmod 644 "$LUCIFER_HOME/gateway_state.json"
+        printf '{"gateway_state":"running"}\n' > "$NEPTUNE_HOME/gateway_state.json"
+        chown neptune:neptune "$NEPTUNE_HOME/gateway_state.json" 2>/dev/null || true
+        chmod 644 "$NEPTUNE_HOME/gateway_state.json"
     fi
 fi
 
@@ -469,22 +469,22 @@ fi
 # the python binary's own bin-stub already sets up (sys.path is rooted
 # at the venv's site-packages by virtue of running .venv/bin/python).
 if [ -d "$INSTALL_DIR/skills" ]; then
-    as_lucifer "$INSTALL_DIR/.venv/bin/python" "$INSTALL_DIR/tools/skills_sync.py" \
+    as_neptune "$INSTALL_DIR/.venv/bin/python" "$INSTALL_DIR/tools/skills_sync.py" \
         || echo "[stage2] Warning: skills_sync.py failed; continuing"
 fi
 
 # --- Discover agent-browser's Chromium binary ---
 # The image's Dockerfile runs `npx playwright install chromium`, which
-# populates ``$PLAYWRIGHT_BROWSERS_PATH`` (=/opt/lucifer/.playwright) with
+# populates ``$PLAYWRIGHT_BROWSERS_PATH`` (=/opt/neptune/.playwright) with
 # a ``chromium_headless_shell-<build>/chrome-headless-shell-linux64/``
-# directory. agent-browser (the runtime CLI Lucifer spawns for the
+# directory. agent-browser (the runtime CLI Neptune spawns for the
 # browser tool) doesn't recognise this layout in its own cache scan and
 # fails with "Auto-launch failed: Chrome not found" — even though the
 # binary is right there (#15697).
 #
 # Fix: locate the binary at boot and export ``AGENT_BROWSER_EXECUTABLE_PATH``
 # via /run/s6/container_environment so the `with-contenv` shebang on
-# main-wrapper.sh propagates it into the supervised ``lucifer`` process
+# main-wrapper.sh propagates it into the supervised ``neptune`` process
 # and thence to agent-browser subprocesses.
 #
 # - Skipped when the user has already set ``AGENT_BROWSER_EXECUTABLE_PATH``
@@ -510,7 +510,7 @@ if [ -z "${AGENT_BROWSER_EXECUTABLE_PATH:-}" ] && \
     if [ -n "$browser_bin" ]; then
         echo "[stage2] Found agent-browser Chromium binary: $browser_bin"
         # Write to s6's container_environment so with-contenv picks it
-        # up for all supervised services (main-lucifer, dashboard, etc.).
+        # up for all supervised services (main-neptune, dashboard, etc.).
         # Idempotent: each boot overwrites with the current path.
         # Some container runtimes / s6-overlay versions do not create the
         # envdir before cont-init hooks run, so create it defensively.

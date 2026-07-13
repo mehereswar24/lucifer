@@ -2,11 +2,11 @@
 name: llm-wiki
 description: "Karpathy's LLM Wiki: build/query interlinked markdown KB."
 version: 2.1.0
-author: Lucifer Agent
+author: Neptune Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  lucifer:
+  neptune:
     tags: [wiki, knowledge-base, research, notes, markdown, rag-alternative]
     category: research
     related_skills: [obsidian, arxiv]
@@ -35,7 +35,7 @@ Use this skill when the user:
 
 ## Wiki Location
 
-**Location:** Set via `WIKI_PATH` environment variable (e.g. in `${LUCIFER_HOME:-~/.lucifer}/.env`).
+**Location:** Set via `WIKI_PATH` environment variable (e.g. in `${NEPTUNE_HOME:-~/.neptune}/.env`).
 
 If unset, defaults to `~/wiki`.
 

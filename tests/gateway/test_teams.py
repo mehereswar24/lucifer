@@ -376,13 +376,13 @@ class TestTeamsPluginRegistration:
 class TestTeamsInteractiveSetup:
     def test_interactive_setup_persists_credentials(self, tmp_path, monkeypatch):
         """Regression for #19173: interactive_setup must import prompt helpers
-        from lucifer_cli.cli_output (not lucifer_cli.config) and persist
+        from neptune_cli.cli_output (not neptune_cli.config) and persist
         credentials to .env without crashing.
         """
-        lucifer_home = tmp_path / "lucifer"
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        neptune_home = tmp_path / "neptune"
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
-        import lucifer_cli.cli_output as cli_output_mod
+        import neptune_cli.cli_output as cli_output_mod
 
         answers = iter(["client-id", "client-secret", "tenant-id", "aad-1, aad-2"])
         monkeypatch.setattr(cli_output_mod, "prompt", lambda *_a, **_kw: next(answers))
@@ -393,7 +393,7 @@ class TestTeamsInteractiveSetup:
 
         _teams_mod.interactive_setup()
 
-        env_text = (lucifer_home / ".env").read_text(encoding="utf-8")
+        env_text = (neptune_home / ".env").read_text(encoding="utf-8")
         assert "TEAMS_CLIENT_ID=client-id" in env_text
         assert "TEAMS_TENANT_ID=tenant-id" in env_text
 
@@ -724,7 +724,7 @@ class TestTeamsMessageHandling:
         adapter.handle_message = AsyncMock()
 
         activity = self._make_activity(
-            text="<at>Lucifer</at> what is the weather?",
+            text="<at>Neptune</at> what is the weather?",
             from_id="user-id",
         )
         await adapter._on_message(self._make_ctx(activity))

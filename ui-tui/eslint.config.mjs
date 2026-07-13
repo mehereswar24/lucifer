@@ -83,7 +83,7 @@ export default [
     }
   },
   {
-    files: ['packages/lucifer-ink/**/*.{ts,tsx}'],
+    files: ['packages/neptune-ink/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/consistent-type-imports': 'off',
       'no-constant-condition': 'off',

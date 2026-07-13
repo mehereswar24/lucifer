@@ -11,14 +11,14 @@
     { pkgs, self', ... }:
     let
       packages = builtins.attrValues self'.packages;
-      luciferNpmLib = self'.packages.default.passthru.luciferNpmLib;
+      neptuneNpmLib = self'.packages.default.passthru.neptuneNpmLib;
 
       # Collect all packageJsonPath values from npm workspace packages.
       npmPackageJsonPaths = builtins.filter (p: p != null) (
         map (p: p.passthru.packageJsonPath or null) packages
       );
 
-      # Non-npm packages may have their own devShellHook (e.g. lucifer-agent
+      # Non-npm packages may have their own devShellHook (e.g. neptune-agent
       # stamps pyproject.toml + uv.lock for Python venv setup).
       nonNpmHooks = map (p: p.passthru.devShellHook or "") packages;
       combinedNonNpm = pkgs.lib.concatStringsSep "\n" (builtins.filter (h: h != "") nonNpmHooks);
@@ -32,10 +32,10 @@
           ]
           ++ self'.packages.default.passthru.devDeps;
         shellHook = ''
-          echo "Lucifer Agent dev shell"
+          echo "Neptune Agent dev shell"
           ${combinedNonNpm}
-          ${luciferNpmLib.mkNpmDevShellHook npmPackageJsonPaths}
-          echo "Ready. Run 'lucifer' to start."
+          ${neptuneNpmLib.mkNpmDevShellHook npmPackageJsonPaths}
+          echo "Ready. Run 'neptune' to start."
         '';
       };
     };

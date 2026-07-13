@@ -7,12 +7,12 @@ sidebar_position: 9
 
 # Credential Pools
 
-Credential pools let you register multiple API keys or OAuth tokens for the same provider. When one key hits a rate limit or billing quota, Lucifer automatically rotates to the next healthy key — keeping your session alive without switching providers.
+Credential pools let you register multiple API keys or OAuth tokens for the same provider. When one key hits a rate limit or billing quota, Neptune automatically rotates to the next healthy key — keeping your session alive without switching providers.
 
 This is different from [fallback providers](./fallback-providers.md), which switch to a *different* provider entirely. Credential pools are same-provider rotation; fallback providers are cross-provider failover. Pools are tried first — if all pool keys are exhausted, *then* the fallback provider activates.
 
 :::tip
-Credential pools are mainly for API-key providers (OpenRouter, Anthropic). A single [Nous Portal](/integrations/nous-portal) OAuth covers 300+ models, so most users don't need a pool when on Portal.
+Credential pools are mainly for API-key providers (OpenRouter, Anthropic). A single [Neptune Portal](/integrations/neptune-portal) OAuth covers 300+ models, so most users don't need a pool when on Portal.
 :::
 
 ## How It Works
@@ -38,24 +38,24 @@ Your request
 
 ## Quick Start
 
-If you already have an API key set in `.env`, Lucifer auto-discovers it as a 1-key pool. To benefit from pooling, add more keys:
+If you already have an API key set in `.env`, Neptune auto-discovers it as a 1-key pool. To benefit from pooling, add more keys:
 
 ```bash
 # Add a second OpenRouter key
-lucifer auth add openrouter --api-key sk-or-v1-your-second-key
+neptune auth add openrouter --api-key sk-or-v1-your-second-key
 
 # Add a second Anthropic key
-lucifer auth add anthropic --type api-key --api-key sk-ant-api03-your-second-key
+neptune auth add anthropic --type api-key --api-key sk-ant-api03-your-second-key
 
 # Add an Anthropic OAuth credential (requires Claude Max plan + extra usage credits)
-lucifer auth add anthropic --type oauth
+neptune auth add anthropic --type oauth
 # Opens browser for OAuth login
 ```
 
 Check your pools:
 
 ```bash
-lucifer auth list
+neptune auth list
 ```
 
 Output:
@@ -65,7 +65,7 @@ openrouter (2 credentials):
   #2  backup-key           api_key manual
 
 anthropic (3 credentials):
-  #1  lucifer_pkce          oauth   lucifer_pkce ←
+  #1  neptune_pkce          oauth   neptune_pkce ←
   #2  claude_code          oauth   claude_code
   #3  ANTHROPIC_API_KEY    api_key env:ANTHROPIC_API_KEY
 ```
@@ -74,10 +74,10 @@ The `←` marks the currently selected credential.
 
 ## Interactive Management
 
-Run `lucifer auth` with no subcommand for an interactive wizard:
+Run `neptune auth` with no subcommand for an interactive wizard:
 
 ```bash
-lucifer auth
+neptune auth
 ```
 
 This shows your full pool status and offers a menu:
@@ -91,7 +91,7 @@ What would you like to do?
   5. Exit
 ```
 
-For providers that support both API keys and OAuth (Anthropic, Nous, Codex), the add flow asks which type:
+For providers that support both API keys and OAuth (Anthropic, Neptune, Codex), the add flow asks which type:
 
 ```
 anthropic supports both API keys and OAuth login.
@@ -104,18 +104,18 @@ Type [1/2]:
 
 | Command | Description |
 |---------|-------------|
-| `lucifer auth` | Interactive pool management wizard |
-| `lucifer auth list` | Show all pools and credentials |
-| `lucifer auth list <provider>` | Show a specific provider's pool |
-| `lucifer auth add <provider>` | Add a credential (prompts for type and key) |
-| `lucifer auth add <provider> --type api-key --api-key <key>` | Add an API key non-interactively |
-| `lucifer auth add <provider> --type oauth` | Add an OAuth credential via browser login |
-| `lucifer auth remove <provider> <index>` | Remove credential by 1-based index |
-| `lucifer auth reset <provider>` | Clear all cooldowns/exhaustion status |
+| `neptune auth` | Interactive pool management wizard |
+| `neptune auth list` | Show all pools and credentials |
+| `neptune auth list <provider>` | Show a specific provider's pool |
+| `neptune auth add <provider>` | Add a credential (prompts for type and key) |
+| `neptune auth add <provider> --type api-key --api-key <key>` | Add an API key non-interactively |
+| `neptune auth add <provider> --type oauth` | Add an OAuth credential via browser login |
+| `neptune auth remove <provider> <index>` | Remove credential by 1-based index |
+| `neptune auth reset <provider>` | Clear all cooldowns/exhaustion status |
 
 ## Rotation Strategies
 
-Configure via `lucifer auth` → "Set rotation strategy" or in `config.yaml`:
+Configure via `neptune auth` → "Set rotation strategy" or in `config.yaml`:
 
 ```yaml
 credential_pool_strategies:
@@ -147,17 +147,17 @@ The `has_retried_429` flag resets on every successful API call, so a single tran
 
 Custom OpenAI-compatible endpoints (Together.ai, RunPod, local servers) get their own pools, keyed by the endpoint name from `custom_providers` in config.yaml.
 
-When you set up a custom endpoint via `lucifer model`, it auto-generates a name like "Together.ai" or "Local (localhost:8080)". This name becomes the pool key.
+When you set up a custom endpoint via `neptune model`, it auto-generates a name like "Together.ai" or "Local (localhost:8080)". This name becomes the pool key.
 
 ```bash
-# After setting up a custom endpoint via lucifer model:
-lucifer auth list
+# After setting up a custom endpoint via neptune model:
+neptune auth list
 # Shows:
 #   Together.ai (1 credential):
 #     #1  config key    api_key config:Together.ai ←
 
 # Add a second key for the same endpoint:
-lucifer auth add Together.ai --api-key sk-together-second-key
+neptune auth add Together.ai --api-key sk-together-second-key
 ```
 
 Custom endpoint pools are stored in `auth.json` under `credential_pool` with a `custom:` prefix:
@@ -173,20 +173,20 @@ Custom endpoint pools are stored in `auth.json` under `credential_pool` with a `
 
 ## Auto-Discovery
 
-Lucifer automatically discovers credentials from multiple sources and seeds the pool on startup:
+Neptune automatically discovers credentials from multiple sources and seeds the pool on startup:
 
 | Source | Example | Auto-seeded? |
 |--------|---------|-------------|
 | Environment variables | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` | Yes |
-| OAuth tokens (auth.json) | Codex device code, Nous device code | Yes |
+| OAuth tokens (auth.json) | Codex device code, Neptune device code | Yes |
 | Claude Code credentials | `~/.claude/.credentials.json` | Yes (Anthropic) |
-| Lucifer PKCE OAuth | `~/.lucifer/auth.json` | Yes (Anthropic) |
+| Neptune PKCE OAuth | `~/.neptune/auth.json` | Yes (Anthropic) |
 | Custom endpoint config | `model.api_key` in config.yaml | Yes (custom endpoints) |
-| Manual entries | Added via `lucifer auth add` | Persisted in auth.json |
+| Manual entries | Added via `neptune auth add` | Persisted in auth.json |
 
-Auto-seeded entries are updated on each pool load — if you remove an env var, its pool entry is automatically pruned. Manual entries (added via `lucifer auth add`) are never auto-pruned.
+Auto-seeded entries are updated on each pool load — if you remove an env var, its pool entry is automatically pruned. Manual entries (added via `neptune auth add`) are never auto-pruned.
 
-Borrowed runtime secrets (for example env vars, Bitwarden/Vault/keyring/systemd references, and custom config values) are reference-only at the `auth.json` boundary. Lucifer can use the resolved value in memory for the current run, but it persists only metadata such as the source ref, label, status, request counters, and a non-reversible fingerprint. Manual entries and Lucifer-owned OAuth/device-code state keep the durable tokens they need to refresh.
+Borrowed runtime secrets (for example env vars, Bitwarden/Vault/keyring/systemd references, and custom config values) are reference-only at the `auth.json` boundary. Neptune can use the resolved value in memory for the current run, but it persists only metadata such as the source ref, label, status, request counters, and a non-reversible fingerprint. Manual entries and Neptune-owned OAuth/device-code state keep the durable tokens they need to refresh.
 
 ## Delegation & Subagent Sharing
 
@@ -209,13 +209,13 @@ For the full data flow diagram, see [`docs/credential-pool-flow.excalidraw`](htt
 The credential pool integrates at the provider resolution layer:
 
 1. **`agent/credential_pool.py`** — Pool manager: storage, selection, rotation, cooldowns
-2. **`lucifer_cli/auth_commands.py`** — CLI commands and interactive wizard
-3. **`lucifer_cli/runtime_provider.py`** — Pool-aware credential resolution
+2. **`neptune_cli/auth_commands.py`** — CLI commands and interactive wizard
+3. **`neptune_cli/runtime_provider.py`** — Pool-aware credential resolution
 4. **`run_agent.py`** — Error recovery: 429/402/401 → pool rotation → fallback
 
 ## Storage
 
-Pool state is stored in `~/.lucifer/auth.json` under the `credential_pool` key:
+Pool state is stored in `~/.neptune/auth.json` under the `credential_pool` key:
 
 ```json
 {
@@ -248,7 +248,7 @@ Pool state is stored in `~/.lucifer/auth.json` under the `credential_pool` key:
 }
 ```
 
-The OpenRouter entry above was borrowed from an external source, so the raw key is not stored in `auth.json`. The manual Anthropic entry was intentionally added to Lucifer' credential store, so its token remains persistable.
+The OpenRouter entry above was borrowed from an external source, so the raw key is not stored in `auth.json`. The manual Anthropic entry was intentionally added to Neptune' credential store, so its token remains persistable.
 
 Strategies are stored in `config.yaml` (not `auth.json`):
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { LuciferReviewFile } from '@/global'
+import type { NeptuneReviewFile } from '@/global'
 
 import { buildReviewTree } from './tree-data'
 
-const file = (path: string, added = 1, removed = 0): LuciferReviewFile => ({
+const file = (path: string, added = 1, removed = 0): NeptuneReviewFile => ({
   path,
   added,
   removed,

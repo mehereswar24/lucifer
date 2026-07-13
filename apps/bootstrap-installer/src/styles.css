@@ -1,11 +1,11 @@
 /*
- * Lucifer Setup — defer entirely to the desktop's styles.css.
+ * Neptune Setup — defer entirely to the desktop's styles.css.
  *
- * Rather than re-implement the Lucifer design system (and inevitably drift
+ * Rather than re-implement the Neptune design system (and inevitably drift
  * from it), we import apps/desktop/src/styles.css wholesale. The desktop
  * is the canonical source of truth for fonts, color tokens, button chrome,
  * scrollbars, layout utilities, and animations. Any change to the
- * Lucifer look propagates here automatically with no copy-paste maintenance.
+ * Neptune look propagates here automatically with no copy-paste maintenance.
  *
  * Path resolution caveats:
  *   - Tailwind v4's `@import` resolves relative to this file. The desktop's
@@ -29,7 +29,7 @@
 
 /* Installer-only additions: a fade-in animation and a warm radial glow
    for the welcome screen. Everything else inherits from the desktop. */
-@keyframes lucifer-fade-in {
+@keyframes neptune-fade-in {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -40,11 +40,11 @@
   }
 }
 
-.lucifer-fade-in {
-  animation: lucifer-fade-in 0.45s ease-out both;
+.neptune-fade-in {
+  animation: neptune-fade-in 0.45s ease-out both;
 }
 
-.lucifer-glow {
+.neptune-glow {
   background: radial-gradient(
     ellipse at center,
     color-mix(in srgb, var(--ui-warm) 18%, transparent) 0%,

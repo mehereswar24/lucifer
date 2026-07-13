@@ -20,25 +20,25 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from lucifer_state import SessionDB
+from neptune_state import SessionDB
 
 
 @pytest.fixture()
-def lucifer_home(tmp_path, monkeypatch):
-    home = tmp_path / ".lucifer"
+def neptune_home(tmp_path, monkeypatch):
+    home = tmp_path / ".neptune"
     home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("LUCIFER_HOME", str(home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(home))
     yield home
 
 
 @pytest.fixture()
-def server(lucifer_home):
+def server(neptune_home):
     with patch.dict(
         "sys.modules",
         {
-            "lucifer_cli.env_loader": MagicMock(),
-            "lucifer_cli.banner": MagicMock(),
+            "neptune_cli.env_loader": MagicMock(),
+            "neptune_cli.banner": MagicMock(),
         },
     ):
         mod = importlib.import_module("tui_gateway.server")
@@ -51,8 +51,8 @@ def server(lucifer_home):
 
 
 @pytest.fixture()
-def db(lucifer_home):
-    return SessionDB(db_path=lucifer_home / "state.db")
+def db(neptune_home):
+    return SessionDB(db_path=neptune_home / "state.db")
 
 
 @pytest.fixture()

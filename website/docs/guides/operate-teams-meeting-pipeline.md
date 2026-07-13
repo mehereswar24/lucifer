@@ -19,7 +19,7 @@ This page covers:
 ### Validate the config snapshot
 
 ```bash
-lucifer teams-pipeline validate
+neptune teams-pipeline validate
 ```
 
 Use this first after any config change.
@@ -27,8 +27,8 @@ Use this first after any config change.
 ### Inspect token health
 
 ```bash
-lucifer teams-pipeline token-health
-lucifer teams-pipeline token-health --force-refresh
+neptune teams-pipeline token-health
+neptune teams-pipeline token-health --force-refresh
 ```
 
 Use `--force-refresh` when you suspect stale auth state.
@@ -36,14 +36,14 @@ Use `--force-refresh` when you suspect stale auth state.
 ### Inspect subscriptions
 
 ```bash
-lucifer teams-pipeline subscriptions
+neptune teams-pipeline subscriptions
 ```
 
 ### Renew near-expiry subscriptions
 
 ```bash
-lucifer teams-pipeline maintain-subscriptions
-lucifer teams-pipeline maintain-subscriptions --dry-run
+neptune teams-pipeline maintain-subscriptions
+neptune teams-pipeline maintain-subscriptions --dry-run
 ```
 
 ### Automating subscription renewal (REQUIRED for production)
@@ -52,23 +52,23 @@ lucifer teams-pipeline maintain-subscriptions --dry-run
 
 You MUST run `maintain-subscriptions` on a schedule. Pick one of these three options:
 
-#### Option 1: Lucifer cron (recommended if you already run the Lucifer gateway)
+#### Option 1: Neptune cron (recommended if you already run the Neptune gateway)
 
-Lucifer ships a built-in cron scheduler. The `--no-agent` mode runs a script as the job (rather than using an LLM), and `--script` must point at a file under `~/.lucifer/scripts/`. First create the script:
+Neptune ships a built-in cron scheduler. The `--no-agent` mode runs a script as the job (rather than using an LLM), and `--script` must point at a file under `~/.neptune/scripts/`. First create the script:
 
 ```bash
-mkdir -p ~/.lucifer/scripts
-cat > ~/.lucifer/scripts/maintain-teams-subscriptions.sh <<'EOF'
+mkdir -p ~/.neptune/scripts
+cat > ~/.neptune/scripts/maintain-teams-subscriptions.sh <<'EOF'
 #!/usr/bin/env bash
-exec lucifer teams-pipeline maintain-subscriptions
+exec neptune teams-pipeline maintain-subscriptions
 EOF
-chmod +x ~/.lucifer/scripts/maintain-teams-subscriptions.sh
+chmod +x ~/.neptune/scripts/maintain-teams-subscriptions.sh
 ```
 
 Then register a script-only cron job that runs every 12 hours (gives 6x headroom against the 72h expiry window):
 
 ```bash
-lucifer cron create "0 */12 * * *" \
+neptune cron create "0 */12 * * *" \
   --name "teams-pipeline-maintain-subscriptions" \
   --no-agent \
   --script maintain-teams-subscriptions.sh \
@@ -78,31 +78,31 @@ lucifer cron create "0 */12 * * *" \
 Verify it was registered and inspect the next run time:
 
 ```bash
-lucifer cron list
-lucifer cron status        # scheduler status
+neptune cron list
+neptune cron status        # scheduler status
 ```
 
 #### Option 2: systemd timer (recommended for Linux production deployments)
 
-Create `/etc/systemd/system/lucifer-teams-pipeline-maintain.service`:
+Create `/etc/systemd/system/neptune-teams-pipeline-maintain.service`:
 
 ```ini
 [Unit]
-Description=Lucifer Teams pipeline subscription maintenance
+Description=Neptune Teams pipeline subscription maintenance
 After=network-online.target
 
 [Service]
 Type=oneshot
-User=lucifer
-EnvironmentFile=/etc/lucifer/env
-ExecStart=/usr/local/bin/lucifer teams-pipeline maintain-subscriptions
+User=neptune
+EnvironmentFile=/etc/neptune/env
+ExecStart=/usr/local/bin/neptune teams-pipeline maintain-subscriptions
 ```
 
-And `/etc/systemd/system/lucifer-teams-pipeline-maintain.timer`:
+And `/etc/systemd/system/neptune-teams-pipeline-maintain.timer`:
 
 ```ini
 [Unit]
-Description=Run Lucifer Teams pipeline subscription maintenance every 12 hours
+Description=Run Neptune Teams pipeline subscription maintenance every 12 hours
 
 [Timer]
 OnBootSec=5min
@@ -117,25 +117,25 @@ Enable:
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now lucifer-teams-pipeline-maintain.timer
-systemctl list-timers lucifer-teams-pipeline-maintain.timer
+sudo systemctl enable --now neptune-teams-pipeline-maintain.timer
+systemctl list-timers neptune-teams-pipeline-maintain.timer
 ```
 
 #### Option 3: Plain crontab
 
 ```cron
-0 */12 * * * /usr/local/bin/lucifer teams-pipeline maintain-subscriptions >> /var/log/lucifer/teams-pipeline-maintain.log 2>&1
+0 */12 * * * /usr/local/bin/neptune teams-pipeline maintain-subscriptions >> /var/log/neptune/teams-pipeline-maintain.log 2>&1
 ```
 
-Make sure the cron environment has the `MSGRAPH_*` credentials. Simplest fix: source `~/.lucifer/.env` at the top of a wrapper script that crontab calls.
+Make sure the cron environment has the `MSGRAPH_*` credentials. Simplest fix: source `~/.neptune/.env` at the top of a wrapper script that crontab calls.
 
 #### Verifying renewal is working
 
 After you've set up the schedule, check renewal activity after the first scheduled run:
 
 ```bash
-lucifer teams-pipeline subscriptions   # should show expirationDateTime advanced
-lucifer teams-pipeline maintain-subscriptions --dry-run   # should show "0 expiring soon" most of the time
+neptune teams-pipeline subscriptions   # should show expirationDateTime advanced
+neptune teams-pipeline maintain-subscriptions --dry-run   # should show "0 expiring soon" most of the time
 ```
 
 If you ever see your Graph webhook mysteriously "stop working" after exactly ~72 hours, this is the first thing to check: did the renewal job actually run?
@@ -143,22 +143,22 @@ If you ever see your Graph webhook mysteriously "stop working" after exactly ~72
 ### Inspect recent jobs
 
 ```bash
-lucifer teams-pipeline list
-lucifer teams-pipeline list --status failed
-lucifer teams-pipeline show <job-id>
+neptune teams-pipeline list
+neptune teams-pipeline list --status failed
+neptune teams-pipeline show <job-id>
 ```
 
 ### Replay a stored job
 
 ```bash
-lucifer teams-pipeline run <job-id>
+neptune teams-pipeline run <job-id>
 ```
 
 ### Dry-run meeting artifact fetches
 
 ```bash
-lucifer teams-pipeline fetch --meeting-id <meeting-id>
-lucifer teams-pipeline fetch --join-web-url "<join-url>"
+neptune teams-pipeline fetch --meeting-id <meeting-id>
+neptune teams-pipeline fetch --join-web-url "<join-url>"
 ```
 
 ## Routine Runbook
@@ -168,28 +168,28 @@ lucifer teams-pipeline fetch --join-web-url "<join-url>"
 Run these in order:
 
 ```bash
-lucifer teams-pipeline validate
-lucifer teams-pipeline token-health --force-refresh
-lucifer teams-pipeline subscriptions
+neptune teams-pipeline validate
+neptune teams-pipeline token-health --force-refresh
+neptune teams-pipeline subscriptions
 ```
 
 Then trigger or wait for a real meeting event and confirm:
 
 ```bash
-lucifer teams-pipeline list
-lucifer teams-pipeline show <job-id>
+neptune teams-pipeline list
+neptune teams-pipeline show <job-id>
 ```
 
 ### Daily or periodic checks
 
-- run `lucifer teams-pipeline maintain-subscriptions --dry-run`
-- inspect `lucifer teams-pipeline list --status failed`
+- run `neptune teams-pipeline maintain-subscriptions --dry-run`
+- inspect `neptune teams-pipeline list --status failed`
 - verify the Teams delivery target is still the correct chat or channel
 
 ### Before changing webhook URLs or delivery targets
 
 - update the public notification URL or Teams target config
-- run `lucifer teams-pipeline validate`
+- run `neptune teams-pipeline validate`
 - renew or recreate affected subscriptions
 - confirm new events land in the expected sink
 
@@ -223,7 +223,7 @@ Check:
 ### Duplicate or unexpected replays
 
 Check:
-- whether you manually replayed a job with `lucifer teams-pipeline run`
+- whether you manually replayed a job with `neptune teams-pipeline run`
 - whether the sink record already exists for that meeting
 - whether you intentionally enabled a resend path in your local config
 
@@ -237,9 +237,9 @@ Check:
 - [ ] `ffmpeg` is installed if recording fallback is enabled
 - [ ] Teams outbound delivery target is configured and verified
 - [ ] Notion and Linear sinks are configured only if actually needed
-- [ ] `lucifer teams-pipeline validate` returns an OK snapshot
-- [ ] `lucifer teams-pipeline token-health --force-refresh` succeeds
-- [ ] **`maintain-subscriptions` is scheduled** (Lucifer cron, systemd timer, or crontab — see [Automating subscription renewal](#automating-subscription-renewal-required-for-production)). Without this, Graph subscriptions silently expire within 72 hours.
+- [ ] `neptune teams-pipeline validate` returns an OK snapshot
+- [ ] `neptune teams-pipeline token-health --force-refresh` succeeds
+- [ ] **`maintain-subscriptions` is scheduled** (Neptune cron, systemd timer, or crontab — see [Automating subscription renewal](#automating-subscription-renewal-required-for-production)). Without this, Graph subscriptions silently expire within 72 hours.
 - [ ] a real end-to-end meeting event has produced a stored job
 - [ ] at least one summary has reached the intended delivery sink
 

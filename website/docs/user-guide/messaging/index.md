@@ -1,17 +1,17 @@
 ---
 sidebar_position: 1
 title: "Messaging Gateway"
-description: "Chat with Lucifer from Telegram, Discord, Slack, WhatsApp, Signal, SMS, Email, Home Assistant, Mattermost, Matrix, DingTalk, Yuanbao, Microsoft Teams, LINE, Raft, Webhooks, or any OpenAI-compatible frontend via the API server — architecture and setup overview"
+description: "Chat with Neptune from Telegram, Discord, Slack, WhatsApp, Signal, SMS, Email, Home Assistant, Mattermost, Matrix, DingTalk, Yuanbao, Microsoft Teams, LINE, Raft, Webhooks, or any OpenAI-compatible frontend via the API server — architecture and setup overview"
 ---
 
 # Messaging Gateway
 
-Chat with Lucifer from Telegram, Discord, Slack, WhatsApp, Signal, SMS, Email, Home Assistant, Mattermost, Matrix, DingTalk, Feishu/Lark, WeCom, Weixin, BlueBubbles (iMessage), QQ, Yuanbao, Microsoft Teams, LINE, ntfy, or your browser. The gateway is a single background process that connects to all your configured platforms, handles sessions, runs cron jobs, and delivers voice messages.
+Chat with Neptune from Telegram, Discord, Slack, WhatsApp, Signal, SMS, Email, Home Assistant, Mattermost, Matrix, DingTalk, Feishu/Lark, WeCom, Weixin, BlueBubbles (iMessage), QQ, Yuanbao, Microsoft Teams, LINE, ntfy, or your browser. The gateway is a single background process that connects to all your configured platforms, handles sessions, runs cron jobs, and delivers voice messages.
 
-For the full voice feature set — including CLI microphone mode, spoken replies in messaging, and Discord voice-channel conversations — see [Voice Mode](/user-guide/features/voice-mode) and [Use Voice Mode with Lucifer](/guides/use-voice-mode-with-lucifer).
+For the full voice feature set — including CLI microphone mode, spoken replies in messaging, and Discord voice-channel conversations — see [Voice Mode](/user-guide/features/voice-mode) and [Use Voice Mode with Neptune](/guides/use-voice-mode-with-neptune).
 
 :::tip
-Bots need both a model provider and tool providers (TTS, web). A [Nous Portal](/integrations/nous-portal) subscription bundles all of them.
+Bots need both a model provider and tool providers (TTS, web). A [Neptune Portal](/integrations/neptune-portal) subscription bundles all of them.
 :::
 
 ## Platform Comparison
@@ -49,7 +49,7 @@ Bots need both a model provider and tool providers (TTS, web). A [Nous Portal](/
 
 ```mermaid
 flowchart TB
-    subgraph Gateway["Lucifer Gateway"]
+    subgraph Gateway["Neptune Gateway"]
         subgraph Adapters["Platform adapters"]
             tg[Telegram]
             dc[Discord]
@@ -110,7 +110,7 @@ Each platform adapter receives messages, routes them through a per-chat session 
 
 ## Intentional Silence Tokens
 
-For group chats, hooks, and automation flows, Lucifer supports explicit silence tokens. If the agent's final response is exactly one supported token, the gateway suppresses outbound delivery and sends nothing to the chat.
+For group chats, hooks, and automation flows, Neptune supports explicit silence tokens. If the agent's final response is exactly one supported token, the gateway suppresses outbound delivery and sends nothing to the chat.
 
 Supported tokens:
 
@@ -121,7 +121,7 @@ Supported tokens:
 
 Whitespace and case are normalized, but the whole final response must be the token. A sentence like "Use `[SILENT]` when nothing changed" is delivered normally.
 
-Silence is a delivery decision only. Lucifer keeps the assistant silence turn in the session transcript, so the conversation still alternates normally:
+Silence is a delivery decision only. Neptune keeps the assistant silence turn in the session transcript, so the conversation still alternates normally:
 
 ```text
 user: side-channel chatter
@@ -129,14 +129,14 @@ assistant: [SILENT]   # stored, not delivered
 user: next message
 ```
 
-Failed turns still surface as errors; Lucifer does not hide failures just because the text resembles a silence token.
+Failed turns still surface as errors; Neptune does not hide failures just because the text resembles a silence token.
 
 ## Quick Setup
 
 The easiest way to configure messaging platforms is the interactive wizard:
 
 ```bash
-lucifer gateway setup        # Interactive setup for all messaging platforms
+neptune gateway setup        # Interactive setup for all messaging platforms
 ```
 
 This walks you through configuring each platform with arrow-key selection, shows which platforms are already configured, and offers to start/restart the gateway when done.
@@ -144,14 +144,14 @@ This walks you through configuring each platform with arrow-key selection, shows
 ## Gateway Commands
 
 ```bash
-lucifer gateway              # Run in foreground
-lucifer gateway setup        # Configure messaging platforms interactively
-lucifer gateway install      # Install as a user service (Linux) / launchd service (macOS)
-sudo lucifer gateway install --system   # Linux only: install a boot-time system service
-lucifer gateway start        # Start the default service
-lucifer gateway stop         # Stop the default service
-lucifer gateway status       # Check default service status
-lucifer gateway status --system         # Linux only: inspect the system service explicitly
+neptune gateway              # Run in foreground
+neptune gateway setup        # Configure messaging platforms interactively
+neptune gateway install      # Install as a user service (Linux) / launchd service (macOS)
+sudo neptune gateway install --system   # Linux only: install a boot-time system service
+neptune gateway start        # Start the default service
+neptune gateway stop         # Stop the default service
+neptune gateway status       # Check default service status
+neptune gateway status --system         # Linux only: inspect the system service explicitly
 ```
 
 ## Chat Commands (Inside Messaging)
@@ -179,7 +179,7 @@ lucifer gateway status --system         # Linux only: inspect the system service
 | `/rollback [number]` | List or restore filesystem checkpoints |
 | `/background <prompt>` | Run a prompt in a separate background session |
 | `/reload-mcp` | Reload MCP servers from config |
-| `/update` | Update Lucifer Agent to the latest version |
+| `/update` | Update Neptune Agent to the latest version |
 | `/help` | Show available commands |
 | `/<skill-name>` | Invoke any installed skill |
 
@@ -208,7 +208,7 @@ guard. Set it to `0` to disable the cutoff (any live process blocks reset, the
 old behavior), or raise it if you run legitimate multi-day jobs whose liveness
 should keep the conversation open.
 
-Configure per-platform overrides in `~/.lucifer/gateway.json`:
+Configure per-platform overrides in `~/.neptune/gateway.json`:
 
 ```json
 {
@@ -252,11 +252,11 @@ Instead of manually configuring user IDs, unknown users receive a one-time pairi
 ```bash
 # The user sees: "Pairing code: XKGH5N7P"
 # You approve them with:
-lucifer pairing approve telegram XKGH5N7P
+neptune pairing approve telegram XKGH5N7P
 
 # Other pairing commands:
-lucifer pairing list          # View pending + approved users
-lucifer pairing revoke telegram 123456789  # Remove access
+neptune pairing list          # View pending + approved users
+neptune pairing revoke telegram 123456789  # Remove access
 ```
 
 Pairing codes expire after 1 hour, are rate-limited, and use cryptographic randomness.
@@ -319,13 +319,13 @@ display:
   busy_ack_enabled: true   # set to false to suppress the ⚡/⏳/⏩ chat reply entirely
 ```
 
-The first time you message a busy agent on any platform, Lucifer appends a one-line reminder to the busy-ack explaining the knob (`"💡 First-time tip — …"`). The reminder fires once per install — a flag under `onboarding.seen.busy_input_prompt` latches it. Delete that key to see the tip again.
+The first time you message a busy agent on any platform, Neptune appends a one-line reminder to the busy-ack explaining the knob (`"💡 First-time tip — …"`). The reminder fires once per install — a flag under `onboarding.seen.busy_input_prompt` latches it. Delete that key to see the tip again.
 
 If you find the busy-ack noisy — especially with voice input or rapid-fire messages — set `display.busy_ack_enabled: false`. Your input is still queued/steered/interrupts as normal, only the chat reply is silenced.
 
 ## Tool Progress Notifications
 
-Control how much tool activity is displayed in `~/.lucifer/config.yaml`:
+Control how much tool activity is displayed in `~/.neptune/config.yaml`:
 
 ```yaml
 display:
@@ -340,7 +340,7 @@ display:
 
 ### Message timestamps in model context
 
-Off by default. When enabled, Lucifer prepends a human-readable timestamp
+Off by default. When enabled, Neptune prepends a human-readable timestamp
 (e.g. `[Tue 2026-04-28 13:40:53 CEST]`) onto each **user** message *in the
 model's context* so the agent knows when messages were sent — useful for
 temporal reasoning ("you asked this morning…", noticing a long gap). It is
@@ -373,7 +373,7 @@ Run a prompt in a separate background session so the agent works on it independe
 /background Check all servers in the cluster and report any that are down
 ```
 
-Lucifer confirms immediately:
+Neptune confirms immediately:
 
 ```
 🔄 Background task started: "Check all servers in the cluster..."
@@ -391,7 +391,7 @@ Each `/background` prompt spawns a **separate agent instance** that runs asynchr
 
 ### Background Process Notifications
 
-When the agent running a background session uses `terminal(background=true)` to start long-running processes (servers, builds, etc.), the gateway can push status updates to your chat. Control this with `display.background_process_notifications` in `~/.lucifer/config.yaml`:
+When the agent running a background session uses `terminal(background=true)` to start long-running processes (servers, builds, etc.), the gateway can push status updates to your chat. Control this with `display.background_process_notifications` in `~/.neptune/config.yaml`:
 
 ```yaml
 display:
@@ -408,7 +408,7 @@ display:
 You can also set this via environment variable:
 
 ```bash
-LUCIFER_BACKGROUND_NOTIFICATIONS=result
+NEPTUNE_BACKGROUND_NOTIFICATIONS=result
 ```
 
 ### Use Cases
@@ -427,73 +427,73 @@ Background tasks on messaging platforms are fire-and-forget — you don't need t
 ### Linux (systemd)
 
 ```bash
-lucifer gateway install               # Install as user service
-lucifer gateway start                 # Start the service
-lucifer gateway stop                  # Stop the service
-lucifer gateway status                # Check status
-journalctl --user -u lucifer-gateway -f  # View logs
+neptune gateway install               # Install as user service
+neptune gateway start                 # Start the service
+neptune gateway stop                  # Stop the service
+neptune gateway status                # Check status
+journalctl --user -u neptune-gateway -f  # View logs
 
 # Enable lingering (keeps running after logout)
 sudo loginctl enable-linger $USER
 
 # Or install a boot-time system service that still runs as your user
-sudo lucifer gateway install --system
-sudo lucifer gateway start --system
-sudo lucifer gateway status --system
-journalctl -u lucifer-gateway -f
+sudo neptune gateway install --system
+sudo neptune gateway start --system
+sudo neptune gateway status --system
+journalctl -u neptune-gateway -f
 ```
 
 Use the user service on laptops and dev boxes. Use the system service on VPS or headless hosts that should come back at boot without relying on systemd linger.
 
 :::danger Don't add a custom `ExecStopPost` kill drop-in
-The unit Lucifer installs already shuts the gateway down cleanly with `KillMode=mixed` + `KillSignal=SIGTERM`, and uses `Restart=always` with `RestartForceExitStatus` so updates and `/restart` respawn correctly. Do **not** add a systemd drop-in such as `ExecStopPost=/bin/kill -9 $MAINPID` — `ExecStopPost` fires on *every* stop, including clean restarts, so it `SIGKILL`s the freshly spawned instance before it stabilizes and `Restart=always` immediately respawns it. The result is an infinite restart loop (and, on Telegram, a flood of restart messages). If you've added such a drop-in, remove it: `systemctl --user edit lucifer-gateway` (or `sudo systemctl edit lucifer-gateway` for a system service) and delete the `ExecStopPost` line, then `systemctl --user daemon-reload`.
+The unit Neptune installs already shuts the gateway down cleanly with `KillMode=mixed` + `KillSignal=SIGTERM`, and uses `Restart=always` with `RestartForceExitStatus` so updates and `/restart` respawn correctly. Do **not** add a systemd drop-in such as `ExecStopPost=/bin/kill -9 $MAINPID` — `ExecStopPost` fires on *every* stop, including clean restarts, so it `SIGKILL`s the freshly spawned instance before it stabilizes and `Restart=always` immediately respawns it. The result is an infinite restart loop (and, on Telegram, a flood of restart messages). If you've added such a drop-in, remove it: `systemctl --user edit neptune-gateway` (or `sudo systemctl edit neptune-gateway` for a system service) and delete the `ExecStopPost` line, then `systemctl --user daemon-reload`.
 :::
 
 :::tip Headless VMs: user service + linger avoids root prompts
-A system service needs root for every restart — including the automatic gateway restart at the end of `lucifer update`. When `lucifer update` runs as a non-root user, it tries passwordless `sudo systemctl`; if that's unavailable, it skips the restart and prints the manual `sudo systemctl restart lucifer-gateway` command (it never blocks on an interactive password prompt).
+A system service needs root for every restart — including the automatic gateway restart at the end of `neptune update`. When `neptune update` runs as a non-root user, it tries passwordless `sudo systemctl`; if that's unavailable, it skips the restart and prints the manual `sudo systemctl restart neptune-gateway` command (it never blocks on an interactive password prompt).
 
 For a headless VM you never log into, a **user** service with lingering enabled gives you the same start-at-boot behavior with zero root involvement:
 
 ```bash
-lucifer gateway install          # user service
+neptune gateway install          # user service
 sudo loginctl enable-linger $USER   # one-time: start at boot, survive logout
 ```
 
-After that, `lucifer update` can restart the gateway without any privileges. If you prefer to keep the system service, either run updates with `sudo lucifer update`, or grant the service account passwordless sudo for systemctl, e.g. in `sudo visudo -f /etc/sudoers.d/lucifer-gateway`:
+After that, `neptune update` can restart the gateway without any privileges. If you prefer to keep the system service, either run updates with `sudo neptune update`, or grant the service account passwordless sudo for systemctl, e.g. in `sudo visudo -f /etc/sudoers.d/neptune-gateway`:
 
 ```
-lucifer ALL=(root) NOPASSWD: /usr/bin/systemctl --no-ask-password reset-failed lucifer-gateway*, /usr/bin/systemctl --no-ask-password start lucifer-gateway*, /usr/bin/systemctl --no-ask-password restart lucifer-gateway*
+neptune ALL=(root) NOPASSWD: /usr/bin/systemctl --no-ask-password reset-failed neptune-gateway*, /usr/bin/systemctl --no-ask-password start neptune-gateway*, /usr/bin/systemctl --no-ask-password restart neptune-gateway*
 ```
 :::
 
-Avoid keeping both the user and system gateway units installed at once unless you really mean to. Lucifer will warn if it detects both because start/stop/status behavior gets ambiguous.
+Avoid keeping both the user and system gateway units installed at once unless you really mean to. Neptune will warn if it detects both because start/stop/status behavior gets ambiguous.
 
 :::info Multiple installations
-If you run multiple Lucifer installations on the same machine (with different `LUCIFER_HOME` directories), each gets its own systemd service name. The default `~/.lucifer` uses `lucifer-gateway`; other installations use `lucifer-gateway-<hash>`. The `lucifer gateway` commands automatically target the correct service for your current `LUCIFER_HOME`.
+If you run multiple Neptune installations on the same machine (with different `NEPTUNE_HOME` directories), each gets its own systemd service name. The default `~/.neptune` uses `neptune-gateway`; other installations use `neptune-gateway-<hash>`. The `neptune gateway` commands automatically target the correct service for your current `NEPTUNE_HOME`.
 :::
 
 ### macOS (launchd)
 
 ```bash
-lucifer gateway install               # Install as launchd agent
-lucifer gateway start                 # Start the service
-lucifer gateway stop                  # Stop the service
-lucifer gateway status                # Check status
-tail -f ~/.lucifer/logs/gateway.log   # View logs
+neptune gateway install               # Install as launchd agent
+neptune gateway start                 # Start the service
+neptune gateway stop                  # Stop the service
+neptune gateway status                # Check status
+tail -f ~/.neptune/logs/gateway.log   # View logs
 ```
 
-The generated plist lives at `~/Library/LaunchAgents/ai.lucifer.gateway.plist`. It includes three environment variables:
+The generated plist lives at `~/Library/LaunchAgents/ai.neptune.gateway.plist`. It includes three environment variables:
 
 - **PATH** — your full shell PATH at install time, with the venv `bin/` and `node_modules/.bin` prepended. This ensures user-installed tools (Node.js, ffmpeg, etc.) are available to gateway subprocesses like the WhatsApp bridge.
 - **VIRTUAL_ENV** — points to the Python virtualenv so tools can resolve packages correctly.
-- **LUCIFER_HOME** — scopes the gateway to your Lucifer installation.
+- **NEPTUNE_HOME** — scopes the gateway to your Neptune installation.
 
 :::tip PATH changes after install
-launchd plists are static — if you install new tools (e.g. a new Node.js version via nvm, or ffmpeg via Homebrew) after setting up the gateway, run `lucifer gateway install` again to capture the updated PATH. The gateway will detect the stale plist and reload automatically.
+launchd plists are static — if you install new tools (e.g. a new Node.js version via nvm, or ffmpeg via Homebrew) after setting up the gateway, run `neptune gateway install` again to capture the updated PATH. The gateway will detect the stale plist and reload automatically.
 :::
 
 :::info Multiple installations
-Like the Linux systemd service, each `LUCIFER_HOME` directory gets its own launchd label. The default `~/.lucifer` uses `ai.lucifer.gateway`; other installations use `ai.lucifer.gateway-<suffix>`.
+Like the Linux systemd service, each `NEPTUNE_HOME` directory gets its own launchd label. The default `~/.neptune` uses `ai.neptune.gateway`; other installations use `ai.neptune.gateway-<suffix>`.
 :::
 
 ## Platform-Specific Toolsets
@@ -502,31 +502,31 @@ Each platform has its own toolset:
 
 | Platform | Toolset | Capabilities |
 |----------|---------|--------------|
-| CLI | `lucifer-cli` | Full access |
-| Telegram | `lucifer-telegram` | Full tools including terminal |
-| Discord | `lucifer-discord` | Full tools including terminal |
-| WhatsApp | `lucifer-whatsapp` | Full tools including terminal |
-| WhatsApp Cloud API | `lucifer-whatsapp` | Full tools including terminal (shares toolset with the Baileys bridge) |
-| Slack | `lucifer-slack` | Full tools including terminal |
-| Google Chat | `lucifer-google_chat` | Full tools including terminal |
-| Signal | `lucifer-signal` | Full tools including terminal |
-| SMS | `lucifer-sms` | Full tools including terminal |
-| Email | `lucifer-email` | Full tools including terminal |
-| Home Assistant | `lucifer-homeassistant` | Full tools + HA device control (ha_list_entities, ha_get_state, ha_call_service, ha_list_services) |
-| Mattermost | `lucifer-mattermost` | Full tools including terminal |
-| Matrix | `lucifer-matrix` | Full tools including terminal |
-| DingTalk | `lucifer-dingtalk` | Full tools including terminal |
-| Feishu/Lark | `lucifer-feishu` | Full tools including terminal |
-| WeCom | `lucifer-wecom` | Full tools including terminal |
-| WeCom Callback | `lucifer-wecom-callback` | Full tools including terminal |
-| Weixin | `lucifer-weixin` | Full tools including terminal |
-| BlueBubbles | `lucifer-bluebubbles` | Full tools including terminal |
-| QQBot | `lucifer-qqbot` | Full tools including terminal |
-| Yuanbao | `lucifer-yuanbao` | Full tools including terminal |
-| Microsoft Teams | `lucifer-teams` | Full tools including terminal |
-| API Server | `lucifer-api-server` | Full tools (drops `clarify`, `text_to_speech` — programmatic access doesn't have an interactive user) |
-| Webhooks | `lucifer-webhook` | Full tools including terminal |
-| Raft | `lucifer-raft` | Wake-only channel; agent uses Raft CLI for message I/O |
+| CLI | `neptune-cli` | Full access |
+| Telegram | `neptune-telegram` | Full tools including terminal |
+| Discord | `neptune-discord` | Full tools including terminal |
+| WhatsApp | `neptune-whatsapp` | Full tools including terminal |
+| WhatsApp Cloud API | `neptune-whatsapp` | Full tools including terminal (shares toolset with the Baileys bridge) |
+| Slack | `neptune-slack` | Full tools including terminal |
+| Google Chat | `neptune-google_chat` | Full tools including terminal |
+| Signal | `neptune-signal` | Full tools including terminal |
+| SMS | `neptune-sms` | Full tools including terminal |
+| Email | `neptune-email` | Full tools including terminal |
+| Home Assistant | `neptune-homeassistant` | Full tools + HA device control (ha_list_entities, ha_get_state, ha_call_service, ha_list_services) |
+| Mattermost | `neptune-mattermost` | Full tools including terminal |
+| Matrix | `neptune-matrix` | Full tools including terminal |
+| DingTalk | `neptune-dingtalk` | Full tools including terminal |
+| Feishu/Lark | `neptune-feishu` | Full tools including terminal |
+| WeCom | `neptune-wecom` | Full tools including terminal |
+| WeCom Callback | `neptune-wecom-callback` | Full tools including terminal |
+| Weixin | `neptune-weixin` | Full tools including terminal |
+| BlueBubbles | `neptune-bluebubbles` | Full tools including terminal |
+| QQBot | `neptune-qqbot` | Full tools including terminal |
+| Yuanbao | `neptune-yuanbao` | Full tools including terminal |
+| Microsoft Teams | `neptune-teams` | Full tools including terminal |
+| API Server | `neptune-api-server` | Full tools (drops `clarify`, `text_to_speech` — programmatic access doesn't have an interactive user) |
+| Webhooks | `neptune-webhook` | Full tools including terminal |
+| Raft | `neptune-raft` | Wake-only channel; agent uses Raft CLI for message I/O |
 
 ## Operating a multi-platform gateway
 
@@ -556,7 +556,7 @@ The breaker does **not** auto-resume — it stays open until you run `/platform 
 
 When an adapter is paused, check:
 
-1. **Gateway log** (`~/.lucifer/logs/gateway.log` or the systemd / launchd unit log). Search for the platform name and `circuit breaker`, `paused`, or `disabled`. The trip event includes the failure count and the last error.
+1. **Gateway log** (`~/.neptune/logs/gateway.log` or the systemd / launchd unit log). Search for the platform name and `circuit breaker`, `paused`, or `disabled`. The trip event includes the failure count and the last error.
 2. **`/platform list`** output — shows the current state and last reason.
 3. **The provider's status page** (Telegram bot API status, Discord status, etc.). The breaker tripped because the platform was unhealthy; don't try to resume until it's back.
 

@@ -2,11 +2,11 @@
 
 from unittest.mock import MagicMock, patch
 
-from cli import LuciferCLI
+from cli import NeptuneCLI
 
 
-def _make_cli() -> LuciferCLI:
-    cli_obj = LuciferCLI.__new__(LuciferCLI)
+def _make_cli() -> NeptuneCLI:
+    cli_obj = NeptuneCLI.__new__(NeptuneCLI)
     cli_obj.config = {}
     cli_obj.console = MagicMock()
     cli_obj.agent = None

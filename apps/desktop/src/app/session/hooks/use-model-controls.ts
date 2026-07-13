@@ -1,11 +1,11 @@
 import { type QueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import { getGlobalModelInfo } from '@/lucifer'
+import { getGlobalModelInfo } from '@/neptune'
 import { useI18n } from '@/i18n'
 import { notifyError } from '@/store/notifications'
 import { $activeSessionId, $currentModel, $currentProvider, setCurrentModel, setCurrentProvider } from '@/store/session'
-import type { ModelOptionsResponse } from '@/types/lucifer'
+import type { ModelOptionsResponse } from '@/types/neptune'
 
 interface ModelSelection {
   model: string

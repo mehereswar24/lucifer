@@ -211,7 +211,7 @@ def test_nous_portal_pricing_preserves_vendor_prefixed_model_ids(monkeypatch):
         _fake_fetch_endpoint_model_metadata,
     )
 
-    entry = get_pricing_entry("openai/gpt-5.5-pro", provider="nous")
+    entry = get_pricing_entry("openai/gpt-5.5-pro", provider="neptune")
 
     assert seen["base_url"] == "https://inference-api.nousresearch.com/v1"
     assert float(entry.input_cost_per_million) == 25.0
@@ -222,7 +222,7 @@ def test_deepseek_v4_pro_pricing_entry_exists():
     """Regression test: deepseek-v4-pro must have a pricing entry.
 
     Before this fix, deepseek-v4-pro sessions showed as unknown cost
-    in lucifer insights because the _OFFICIAL_DOCS_PRICING table had no
+    in neptune insights because the _OFFICIAL_DOCS_PRICING table had no
     entry for that model.  See #24218.
     """
     entry = get_pricing_entry(

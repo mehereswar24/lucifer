@@ -114,7 +114,7 @@ export interface Translations {
       loadingSettings: string
       loadingSessions: string
       startingDesktopConnection: string
-      startingLuciferDesktop: string
+      startingNeptuneDesktop: string
     }
     errors: {
       backgroundExited: string
@@ -161,7 +161,7 @@ export interface Translations {
     copyDetailFailed: string
     backendOutOfDateTitle: string
     backendOutOfDateMessage: string
-    updateLucifer: string
+    updateNeptune: string
     updateReadyTitle: string
     updateReadyMessage: (count: number) => string
     seeWhatsNew: string
@@ -907,10 +907,10 @@ export interface Translations {
     noSessions: string
     gatewayRunning: string
     gatewayStopped: string
-    luciferActiveSessions: (version: string, count: number) => string
+    neptuneActiveSessions: (version: string, count: number) => string
     restartGateway: string
     gatewayRestartFailed: string
-    updateLucifer: string
+    updateNeptune: string
     actionRunning: string
     actionDone: string
     actionFailed: string

@@ -1,17 +1,17 @@
-"""Shared fixtures for the lucifer-agent test suite.
+"""Shared fixtures for the neptune-agent test suite.
 
 Hermetic-test invariants enforced here (see AGENTS.md for rationale):
 
 1. **No credential env vars.** All provider/credential-shaped env vars
    (ending in _API_KEY, _TOKEN, _SECRET, _PASSWORD, _CREDENTIALS, etc.)
    are unset before every test. Local developer keys cannot leak in.
-2. **Isolated LUCIFER_HOME.** LUCIFER_HOME points to a per-test tempdir so
-   code reading ``~/.lucifer/*`` via ``get_lucifer_home()`` can't see the
+2. **Isolated NEPTUNE_HOME.** NEPTUNE_HOME points to a per-test tempdir so
+   code reading ``~/.neptune/*`` via ``get_neptune_home()`` can't see the
    real one. (We do NOT also redirect HOME — that broke subprocesses in
-   CI. Code using ``Path.home() / ".lucifer"`` instead of the canonical
-   ``get_lucifer_home()`` is a bug to fix at the callsite.)
+   CI. Code using ``Path.home() / ".neptune"`` instead of the canonical
+   ``get_neptune_home()`` is a bug to fix at the callsite.)
 3. **Deterministic runtime.** TZ=UTC, LANG=C.UTF-8, PYTHONHASHSEED=0.
-4. **No LUCIFER_SESSION_* inheritance** — the agent's current gateway
+4. **No NEPTUNE_SESSION_* inheritance** — the agent's current gateway
    session must not leak into tests.
 
 These invariants make the local test run match CI closely. Gaps that
@@ -166,62 +166,62 @@ def _looks_like_credential(name: str) -> bool:
     return any(name.endswith(suf) for suf in _CREDENTIAL_SUFFIXES)
 
 
-# LUCIFER_* vars that change test behavior by being set. Unset all of these
+# NEPTUNE_* vars that change test behavior by being set. Unset all of these
 # unconditionally — individual tests that need them set do so explicitly.
-_LUCIFER_BEHAVIORAL_VARS = frozenset({
-    "LUCIFER_YOLO_MODE",
-    "LUCIFER_INTERACTIVE",
-    "LUCIFER_QUIET",
-    "LUCIFER_TOOL_PROGRESS",
-    "LUCIFER_TOOL_PROGRESS_MODE",
-    "LUCIFER_MAX_ITERATIONS",
-    "LUCIFER_SESSION_PLATFORM",
-    "LUCIFER_SESSION_CHAT_ID",
-    "LUCIFER_SESSION_CHAT_NAME",
-    "LUCIFER_SESSION_THREAD_ID",
-    "LUCIFER_SESSION_SOURCE",
-    "LUCIFER_SESSION_KEY",
-    "LUCIFER_GATEWAY_SESSION",
-    "LUCIFER_CRON_SESSION",
-    "_LUCIFER_GATEWAY",
-    "LUCIFER_PLATFORM",
-    "LUCIFER_MODEL",
-    "LUCIFER_INFERENCE_MODEL",
-    "LUCIFER_INFERENCE_PROVIDER",
-    "LUCIFER_TUI_PROVIDER",
-    "LUCIFER_MANAGED",
-    "LUCIFER_MANAGED_DIR",
-    "LUCIFER_DEV",
-    "LUCIFER_CONTAINER",
-    "LUCIFER_EPHEMERAL_SYSTEM_PROMPT",
-    "LUCIFER_TIMEZONE",
-    "LUCIFER_REDACT_SECRETS",
-    "LUCIFER_BACKGROUND_NOTIFICATIONS",
-    "LUCIFER_EXEC_ASK",
-    "LUCIFER_HOME_MODE",
-    "LUCIFER_AGENT_USE_LEGACY_SESSION_KEYS",
+_NEPTUNE_BEHAVIORAL_VARS = frozenset({
+    "NEPTUNE_YOLO_MODE",
+    "NEPTUNE_INTERACTIVE",
+    "NEPTUNE_QUIET",
+    "NEPTUNE_TOOL_PROGRESS",
+    "NEPTUNE_TOOL_PROGRESS_MODE",
+    "NEPTUNE_MAX_ITERATIONS",
+    "NEPTUNE_SESSION_PLATFORM",
+    "NEPTUNE_SESSION_CHAT_ID",
+    "NEPTUNE_SESSION_CHAT_NAME",
+    "NEPTUNE_SESSION_THREAD_ID",
+    "NEPTUNE_SESSION_SOURCE",
+    "NEPTUNE_SESSION_KEY",
+    "NEPTUNE_GATEWAY_SESSION",
+    "NEPTUNE_CRON_SESSION",
+    "_NEPTUNE_GATEWAY",
+    "NEPTUNE_PLATFORM",
+    "NEPTUNE_MODEL",
+    "NEPTUNE_INFERENCE_MODEL",
+    "NEPTUNE_INFERENCE_PROVIDER",
+    "NEPTUNE_TUI_PROVIDER",
+    "NEPTUNE_MANAGED",
+    "NEPTUNE_MANAGED_DIR",
+    "NEPTUNE_DEV",
+    "NEPTUNE_CONTAINER",
+    "NEPTUNE_EPHEMERAL_SYSTEM_PROMPT",
+    "NEPTUNE_TIMEZONE",
+    "NEPTUNE_REDACT_SECRETS",
+    "NEPTUNE_BACKGROUND_NOTIFICATIONS",
+    "NEPTUNE_EXEC_ASK",
+    "NEPTUNE_HOME_MODE",
+    "NEPTUNE_AGENT_USE_LEGACY_SESSION_KEYS",
     # Kanban path/board pins must never leak from a developer shell or
     # dispatched worker into tests; otherwise tests can write fake tasks to
-    # the real ~/.lucifer/kanban.db instead of the per-test LUCIFER_HOME.
-    "LUCIFER_KANBAN_DB",
-    "LUCIFER_KANBAN_BOARD",
-    "LUCIFER_KANBAN_HOME",
-    "LUCIFER_KANBAN_WORKSPACES_ROOT",
-    "LUCIFER_KANBAN_LOGS_ROOT",
-    "LUCIFER_KANBAN_TASK",
-    "LUCIFER_KANBAN_WORKSPACE",
-    "LUCIFER_KANBAN_RUN_ID",
-    "LUCIFER_KANBAN_CLAIM_LOCK",
-    "LUCIFER_KANBAN_DISPATCH_IN_GATEWAY",
-    "LUCIFER_TENANT",
+    # the real ~/.neptune/kanban.db instead of the per-test NEPTUNE_HOME.
+    "NEPTUNE_KANBAN_DB",
+    "NEPTUNE_KANBAN_BOARD",
+    "NEPTUNE_KANBAN_HOME",
+    "NEPTUNE_KANBAN_WORKSPACES_ROOT",
+    "NEPTUNE_KANBAN_LOGS_ROOT",
+    "NEPTUNE_KANBAN_TASK",
+    "NEPTUNE_KANBAN_WORKSPACE",
+    "NEPTUNE_KANBAN_RUN_ID",
+    "NEPTUNE_KANBAN_CLAIM_LOCK",
+    "NEPTUNE_KANBAN_DISPATCH_IN_GATEWAY",
+    "NEPTUNE_TENANT",
     # Dashboard OAuth auth gate (PR #30156). When set, the bundled
-    # dashboard-auth `nous` plugin auto-registers itself on plugin discovery,
+    # dashboard-auth `neptune` plugin auto-registers itself on plugin discovery,
     # which is triggered by any `/api/status` call. That leaks a provider
     # into the dashboard_auth registry across tests in the same worker and
     # makes assertions like `auth_providers == []` flaky. CI never sets
     # these, so production tests must not see them either.
-    "LUCIFER_DASHBOARD_OAUTH_CLIENT_ID",
-    "LUCIFER_DASHBOARD_PORTAL_URL",
+    "NEPTUNE_DASHBOARD_OAUTH_CLIENT_ID",
+    "NEPTUNE_DASHBOARD_PORTAL_URL",
     "TERMINAL_CWD",
     "TERMINAL_ENV",
     "TERMINAL_CONTAINER_CPU",
@@ -329,8 +329,8 @@ _LUCIFER_BEHAVIORAL_VARS = frozenset({
 def _hermetic_environment(tmp_path, monkeypatch):
     """Blank out all credential/behavioral env vars so local and CI match.
 
-    Also redirects HOME and LUCIFER_HOME to per-test tempdirs so code that
-    reads ``~/.lucifer/*`` can't touch the real one, and pins TZ/LANG so
+    Also redirects HOME and NEPTUNE_HOME to per-test tempdirs so code that
+    reads ``~/.neptune/*`` can't touch the real one, and pins TZ/LANG so
     datetime/locale-sensitive tests are deterministic.
     """
     # 1. Blank every credential-shaped env var that's currently set.
@@ -338,27 +338,27 @@ def _hermetic_environment(tmp_path, monkeypatch):
         if _looks_like_credential(name):
             monkeypatch.delenv(name, raising=False)
 
-    # 2. Blank behavioral LUCIFER_* vars that could change test semantics.
-    for name in _LUCIFER_BEHAVIORAL_VARS:
+    # 2. Blank behavioral NEPTUNE_* vars that could change test semantics.
+    for name in _NEPTUNE_BEHAVIORAL_VARS:
         monkeypatch.delenv(name, raising=False)
 
-    # 3. Redirect LUCIFER_HOME to a per-test tempdir. Code that reads
-    #    ``~/.lucifer/*`` via ``get_lucifer_home()`` now gets the tempdir.
+    # 3. Redirect NEPTUNE_HOME to a per-test tempdir. Code that reads
+    #    ``~/.neptune/*`` via ``get_neptune_home()`` now gets the tempdir.
     #
     #    NOTE: We do NOT also redirect HOME. Doing so broke CI because
     #    some tests (and their transitive deps) spawn subprocesses that
     #    inherit HOME and expect it to be stable. If a test genuinely
     #    needs HOME isolated, it should set it explicitly in its own
-    #    fixture. Any code in the codebase reading ``~/.lucifer/*`` via
-    #    ``Path.home() / ".lucifer"`` instead of ``get_lucifer_home()``
+    #    fixture. Any code in the codebase reading ``~/.neptune/*`` via
+    #    ``Path.home() / ".neptune"`` instead of ``get_neptune_home()``
     #    is a bug to fix at the callsite.
-    fake_lucifer_home = tmp_path / "lucifer_test"
-    fake_lucifer_home.mkdir()
-    (fake_lucifer_home / "sessions").mkdir()
-    (fake_lucifer_home / "cron").mkdir()
-    (fake_lucifer_home / "memories").mkdir()
-    (fake_lucifer_home / "skills").mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(fake_lucifer_home))
+    fake_neptune_home = tmp_path / "neptune_test"
+    fake_neptune_home.mkdir()
+    (fake_neptune_home / "sessions").mkdir()
+    (fake_neptune_home / "cron").mkdir()
+    (fake_neptune_home / "memories").mkdir()
+    (fake_neptune_home / "skills").mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(fake_neptune_home))
 
     # 4. Deterministic locale / timezone / hashseed. CI runs in UTC with
     #    C.UTF-8 locale; local dev often doesn't. Pin everything.
@@ -381,10 +381,10 @@ def _hermetic_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("TIRITH_ENABLED", "false")
 
     # 5. Reset plugin singleton so tests don't leak plugins from
-    #    ~/.lucifer/plugins/ (which, per step 3, is now empty — but the
+    #    ~/.neptune/plugins/ (which, per step 3, is now empty — but the
     #    singleton might still be cached from a previous test).
     try:
-        import lucifer_cli.plugins as _plugins_mod
+        import neptune_cli.plugins as _plugins_mod
         monkeypatch.setattr(_plugins_mod, "_plugin_manager", None)
     except Exception:
         pass
@@ -397,7 +397,7 @@ def _hermetic_environment(tmp_path, monkeypatch):
 # Backward-compat alias — old tests reference this fixture name. Keep it
 # as a no-op wrapper so imports don't break.
 @pytest.fixture(autouse=True)
-def _isolate_lucifer_home(_hermetic_environment):
+def _isolate_neptune_home(_hermetic_environment):
     """Alias preserved for any test that yields this name explicitly."""
     return None
 
@@ -427,7 +427,7 @@ def tmp_dir(tmp_path):
 
 @pytest.fixture()
 def mock_config():
-    """Return a minimal lucifer config dict suitable for unit tests."""
+    """Return a minimal neptune config dict suitable for unit tests."""
     return {
         "model": "test/mock-model",
         "toolsets": ["terminal", "file"],
@@ -500,10 +500,10 @@ def _ensure_current_event_loop(request):
 # (``cmd_update``, ``kill_gateway_processes``, ``stop_profile_gateway``).
 # When a single test forgets to mock either ``os.kill`` or the global
 # ``find_gateway_pids`` helper, the real call leaks out of the hermetic
-# environment and finds the developer's live ``lucifer-gateway`` process
+# environment and finds the developer's live ``neptune-gateway`` process
 # via ``psutil`` — sending it SIGTERM mid-test. The shutdown forensics in
 # PR #23285 caught this happening 5+ times in 3 days, every time
-# correlated with a ``tests/lucifer_cli/`` pytest run starting up.
+# correlated with a ``tests/neptune_cli/`` pytest run starting up.
 #
 # This fixture makes the leak impossible by intercepting the two
 # primitives that actually do damage:
@@ -512,7 +512,7 @@ def _ensure_current_event_loop(request):
 #    a hard ``RuntimeError`` so the offending test gets a stack trace
 #    instead of silently murdering the real gateway.
 #  • ``subprocess.run`` / ``subprocess.Popen`` / ``call`` / ``check_call`` /
-#    ``check_output`` reject any ``systemctl ... <verb> lucifer-gateway``
+#    ``check_output`` reject any ``systemctl ... <verb> neptune-gateway``
 #    invocation that would mutate the live unit. Read-only systemctl
 #    calls (``status``, ``show``, ``list-units``) still pass through.
 #
@@ -561,10 +561,10 @@ def _live_system_guard(request, monkeypatch):
       • pty.spawn
       • asyncio.create_subprocess_exec / create_subprocess_shell
     Subprocess inspection looks at the WHOLE command string (not just
-    tokens[0]), so ``bash -c "systemctl restart lucifer-gateway"``,
+    tokens[0]), so ``bash -c "systemctl restart neptune-gateway"``,
     ``sudo systemctl ...``, ``env systemctl ...``, ``setsid systemctl ...``
     are all caught. ``pkill``/``killall``/``taskkill`` invocations
-    targeting lucifer/python patterns are also blocked.
+    targeting neptune/python patterns are also blocked.
     """
     if request.node.get_closest_marker(_LIVE_SYSTEM_GUARD_BYPASS_MARK):
         yield
@@ -652,13 +652,13 @@ def _live_system_guard(request, monkeypatch):
         monkeypatch.setattr(_os, "killpg", _guarded_killpg)
 
     # ── Subprocess command-string inspection (whole-line) ──────────
-    _LUCIFER_TOKENS = (
-        "lucifer-gateway",
-        "lucifer.service",
-        "lucifer_cli.main gateway",
-        "lucifer_cli/main.py gateway",
+    _NEPTUNE_TOKENS = (
+        "neptune-gateway",
+        "neptune.service",
+        "neptune_cli.main gateway",
+        "neptune_cli/main.py gateway",
         "gateway/run.py",
-        "lucifer gateway",
+        "neptune gateway",
     )
     _MUTATING_VERBS = (
         "restart", "start", "stop", "kill", "reload",
@@ -684,15 +684,15 @@ def _live_system_guard(request, monkeypatch):
                 return ""
         return str(cmd)
 
-    def _matches_lucifer_gateway(cmd_str: str) -> bool:
+    def _matches_neptune_gateway(cmd_str: str) -> bool:
         low = cmd_str.lower()
-        return any(tok in low for tok in _LUCIFER_TOKENS)
+        return any(tok in low for tok in _NEPTUNE_TOKENS)
 
     def _is_blocked_systemctl(cmd) -> bool:
         cmd_str = _cmd_to_string(cmd)
         if "systemctl" not in cmd_str:
             return False
-        if not _matches_lucifer_gateway(cmd_str):
+        if not _matches_neptune_gateway(cmd_str):
             return False
         try:
             tokens = _shlex.split(cmd_str)
@@ -712,11 +712,11 @@ def _live_system_guard(request, monkeypatch):
             head = tok.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
             if head in _PROCESS_KILLERS:
                 low = cmd_str.lower()
-                # pkill -f pattern: catch lucifer-themed patterns + a
+                # pkill -f pattern: catch neptune-themed patterns + a
                 # plain "python" -f which would catch the live gateway
-                # whose cmdline contains "python -m lucifer_cli.main".
+                # whose cmdline contains "python -m neptune_cli.main".
                 if (
-                    "lucifer" in low
+                    "neptune" in low
                     or "gateway" in low
                     or ("python" in low and "-f" in tokens)
                 ):
@@ -728,7 +728,7 @@ def _live_system_guard(request, monkeypatch):
             raise RuntimeError(
                 f"tests/conftest.py live-system guard: blocked "
                 f"subprocess.{name}({cmd!r}) — would mutate the "
-                "live lucifer-gateway systemd unit. Mock "
+                "live neptune-gateway systemd unit. Mock "
                 "subprocess.run / _run_systemctl in the test, or "
                 "mark with @pytest.mark.live_system_guard_bypass."
             )
@@ -736,12 +736,12 @@ def _live_system_guard(request, monkeypatch):
             raise RuntimeError(
                 f"tests/conftest.py live-system guard: blocked "
                 f"subprocess.{name}({cmd!r}) — process-killer command "
-                "targeting lucifer/python could hit the live gateway. "
+                "targeting neptune/python could hit the live gateway. "
                 "Mark with @pytest.mark.live_system_guard_bypass if "
                 "intentional."
             )
-        # Block any subprocess that would run `lucifer update` (or the
-        # equivalent `python -m lucifer_cli.main update`).  These commands
+        # Block any subprocess that would run `neptune update` (or the
+        # equivalent `python -m neptune_cli.main update`).  These commands
         # run `git fetch origin + git pull` against the REAL checkout,
         # overwriting files like pyproject.toml mid-test-run and corrupting
         # every subsequent subprocess that reads them.  The corruption is
@@ -753,19 +753,19 @@ def _live_system_guard(request, monkeypatch):
         cmd_str = _cmd_to_string(cmd)
         low = cmd_str.lower()
         if "update" in low and (
-            # lucifer update / lucifer update --gateway / setsid bash -c ... lucifer update
-            ("lucifer" in low and "update" in low.split())
+            # neptune update / neptune update --gateway / setsid bash -c ... neptune update
+            ("neptune" in low and "update" in low.split())
             or
-            # python -m lucifer_cli.main update --gateway
-            ("lucifer_cli" in low and "update" in low.split())
+            # python -m neptune_cli.main update --gateway
+            ("neptune_cli" in low and "update" in low.split())
             or
-            # venv/bin/lucifer update  (absolute path variant used in tests)
-            (".venv/bin/lucifer" in low and "update" in low)
+            # venv/bin/neptune update  (absolute path variant used in tests)
+            (".venv/bin/neptune" in low and "update" in low)
         ):
             raise RuntimeError(
                 f"tests/conftest.py live-system guard: blocked "
                 f"subprocess.{name}({cmd!r}) — this command would run "
-                "`lucifer update` against the real checkout, fetching "
+                "`neptune update` against the real checkout, fetching "
                 "from origin and overwriting repo files (e.g. "
                 "pyproject.toml) mid-test-run. This corrupts every "
                 "subsequent subprocess in the same runner. "

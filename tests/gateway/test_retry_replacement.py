@@ -12,10 +12,10 @@ from gateway.session import SessionStore
 
 @pytest.mark.asyncio
 async def test_gateway_retry_replaces_last_user_turn_in_transcript(tmp_path, monkeypatch):
-    # Pin DEFAULT_DB_PATH so SessionDB() doesn't write to the real ~/.lucifer/state.db.
+    # Pin DEFAULT_DB_PATH so SessionDB() doesn't write to the real ~/.neptune/state.db.
     # (Module-level constant snapshot, see test_load_transcript_db_only.)
-    import lucifer_state
-    monkeypatch.setattr(lucifer_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
+    import neptune_state
+    monkeypatch.setattr(neptune_state, "DEFAULT_DB_PATH", tmp_path / "state.db")
 
     config = GatewayConfig()
     store = SessionStore(sessions_dir=tmp_path, config=config)

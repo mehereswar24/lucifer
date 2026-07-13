@@ -1,18 +1,18 @@
 """Contract test: install.sh stamps the install method next to the code tree
-($INSTALL_DIR), not into the shared $LUCIFER_HOME.
+($INSTALL_DIR), not into the shared $NEPTUNE_HOME.
 
-Background (shared-$LUCIFER_HOME bug)
+Background (shared-$NEPTUNE_HOME bug)
 ------------------------------------
-$LUCIFER_HOME is a data directory users frequently bind-mount into a Docker
-gateway as well (``~/.lucifer:/opt/data``). The published image stamps 'docker'
+$NEPTUNE_HOME is a data directory users frequently bind-mount into a Docker
+gateway as well (``~/.neptune:/opt/data``). The published image stamps 'docker'
 there on boot, so if install.sh had written its 'git' marker into the same
-$LUCIFER_HOME the two installs would fight over one slot — and the container,
+$NEPTUNE_HOME the two installs would fight over one slot — and the container,
 booting last, would win and wrongly make the host install look like 'docker'
-(blocking ``lucifer update``).
+(blocking ``neptune update``).
 
 The fix: detect_install_method() reads a CODE-scoped stamp first, and the
 installer writes ``git`` into $INSTALL_DIR (the git checkout, e.g.
-``~/.lucifer/lucifer-agent``), which is unique to this install and immune to the
+``~/.neptune/neptune-agent``), which is unique to this install and immune to the
 shared data dir.
 """
 from __future__ import annotations
@@ -33,8 +33,8 @@ def test_install_sh_stamps_code_tree_not_home() -> None:
     )
 
     # Never stamps the shared data dir.
-    assert not re.search(r'>\s*"\$LUCIFER_HOME/\.install_method"', text), (
-        "install.sh must not stamp $LUCIFER_HOME/.install_method — that data "
+    assert not re.search(r'>\s*"\$NEPTUNE_HOME/\.install_method"', text), (
+        "install.sh must not stamp $NEPTUNE_HOME/.install_method — that data "
         "dir may be shared with a Docker gateway whose 'docker' stamp would "
-        "clobber it and block host-side `lucifer update`"
+        "clobber it and block host-side `neptune update`"
     )

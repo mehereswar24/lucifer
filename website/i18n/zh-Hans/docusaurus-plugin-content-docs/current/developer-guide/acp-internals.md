@@ -6,7 +6,7 @@ description: "ACP 适配器的工作原理：生命周期、会话、事件桥�
 
 # ACP 内部机制
 
-ACP 适配器将 Lucifer 的同步 `AIAgent` 封装为异步 JSON-RPC stdio 服务器。
+ACP 适配器将 Neptune 的同步 `AIAgent` 封装为异步 JSON-RPC stdio 服务器。
 
 关键实现文件：
 
@@ -22,22 +22,22 @@ ACP 适配器将 Lucifer 的同步 `AIAgent` 封装为异步 JSON-RPC stdio 服�
 ## 启动流程
 
 ```text
-lucifer acp / lucifer-acp / python -m acp_adapter
+neptune acp / neptune-acp / python -m acp_adapter
   -> acp_adapter.entry.main()
   -> parse --version / --check / --setup before server startup
-  -> load ~/.lucifer/.env
+  -> load ~/.neptune/.env
   -> configure stderr logging
-  -> construct LuciferACPAgent
+  -> construct NeptuneACPAgent
   -> acp.run_agent(agent, use_unstable_protocol=True)
 ```
 
-Zed ACP Registry 路径通过 `uvx --from 'lucifer-agent[acp]==<version>' lucifer-acp` 启动同一适配器，指向 `lucifer-agent` PyPI 发布包。
+Zed ACP Registry 路径通过 `uvx --from 'neptune-agent[acp]==<version>' neptune-acp` 启动同一适配器，指向 `neptune-agent` PyPI 发布包。
 
 stdout 保留用于 ACP JSON-RPC 传输。人类可读的日志输出至 stderr。
 
 ## 主要组件
 
-### `LuciferACPAgent`
+### `NeptuneACPAgent`
 
 `acp_adapter/server.py` 实现 ACP agent 协议。
 
@@ -94,15 +94,15 @@ asyncio.run_coroutine_threadsafe(...)
 
 映射关系：
 
-- `allow_once` -> Lucifer `once`
-- `allow_always` -> Lucifer `always`
-- 拒绝选项 -> Lucifer `deny`
+- `allow_once` -> Neptune `once`
+- `allow_always` -> Neptune `always`
+- 拒绝选项 -> Neptune `deny`
 
 超时和桥接失败默认拒绝。
 
 ### 工具渲染辅助
 
-`acp_adapter/tools.py` 将 Lucifer 工具映射到 ACP 工具类型，并构建面向编辑器的内容。
+`acp_adapter/tools.py` 将 Neptune 工具映射到 ACP 工具类型，并构建面向编辑器的内容。
 
 示例：
 
@@ -116,7 +116,7 @@ asyncio.run_coroutine_threadsafe(...)
 ```text
 new_session(cwd)
   -> create SessionState
-  -> create AIAgent(platform="acp", enabled_toolsets=["lucifer-acp"])
+  -> create AIAgent(platform="acp", enabled_toolsets=["neptune-acp"])
   -> bind task_id/session_id to cwd override
 
 prompt(..., session_id)
@@ -144,12 +144,12 @@ prompt(..., session_id)
 
 ACP 不实现自己的认证存储。
 
-而是复用 Lucifer 的运行时解析器：
+而是复用 Neptune 的运行时解析器：
 
 - `acp_adapter/auth.py`
-- `lucifer_cli/runtime_provider.py`
+- `neptune_cli/runtime_provider.py`
 
-因此 ACP 通告并使用当前配置的 Lucifer provider/凭据。它还始终通告一个终端 setup 认证方法（`lucifer-setup`，参数 `--setup`），以便首次运行的 registry 客户端在启动正常 ACP 会话前可以打开 Lucifer 的交互式模型/provider 配置。
+因此 ACP 通告并使用当前配置的 Neptune provider/凭据。它还始终通告一个终端 setup 认证方法（`neptune-setup`，参数 `--setup`），以便首次运行的 registry 客户端在启动正常 ACP 会话前可以打开 Neptune 的交互式模型/provider 配置。
 
 ## 工作目录绑定
 
@@ -172,13 +172,13 @@ ACP 在 prompt 执行期间临时在终端工具上安装审批回调，执行�
 
 ## 当前限制
 
-- ACP 会话持久化至共享的 `~/.lucifer/state.db`（SessionDB），在进程重启后透明恢复；它们会出现在 `session_search` 中
+- ACP 会话持久化至共享的 `~/.neptune/state.db`（SessionDB），在进程重启后透明恢复；它们会出现在 `session_search` 中
 - 非文本 prompt 块在请求文本提取时当前被忽略
 - 编辑器特定的 UX 因 ACP 客户端实现而异
 
 ## 相关文件
 
 - `tests/acp/` — ACP 测试套件
-- `toolsets.py` — `lucifer-acp` toolset 定义
-- `lucifer_cli/main.py` — `lucifer acp` CLI 子命令
-- `pyproject.toml` — `[acp]` 可选依赖 + `lucifer-acp` 脚本
+- `toolsets.py` — `neptune-acp` toolset 定义
+- `neptune_cli/main.py` — `neptune acp` CLI 子命令
+- `pyproject.toml` — `[acp]` 可选依赖 + `neptune-acp` 脚本

@@ -4,7 +4,7 @@ Tests cover:
 - Script field in job creation / storage / update
 - Script execution and output injection into prompts
 - Error handling (missing script, timeout, non-zero exit)
-- Path resolution (absolute, relative to LUCIFER_HOME/scripts/)
+- Path resolution (absolute, relative to NEPTUNE_HOME/scripts/)
 """
 
 import json
@@ -21,22 +21,22 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 @pytest.fixture
 def cron_env(tmp_path, monkeypatch):
-    """Isolated cron environment with temp LUCIFER_HOME."""
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    (lucifer_home / "cron").mkdir()
-    (lucifer_home / "cron" / "output").mkdir()
-    (lucifer_home / "scripts").mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    """Isolated cron environment with temp NEPTUNE_HOME."""
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    (neptune_home / "cron").mkdir()
+    (neptune_home / "cron" / "output").mkdir()
+    (neptune_home / "scripts").mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
     # Clear cached module-level paths
     import cron.jobs as jobs_mod
-    monkeypatch.setattr(jobs_mod, "LUCIFER_DIR", lucifer_home)
-    monkeypatch.setattr(jobs_mod, "CRON_DIR", lucifer_home / "cron")
-    monkeypatch.setattr(jobs_mod, "JOBS_FILE", lucifer_home / "cron" / "jobs.json")
-    monkeypatch.setattr(jobs_mod, "OUTPUT_DIR", lucifer_home / "cron" / "output")
+    monkeypatch.setattr(jobs_mod, "NEPTUNE_DIR", neptune_home)
+    monkeypatch.setattr(jobs_mod, "CRON_DIR", neptune_home / "cron")
+    monkeypatch.setattr(jobs_mod, "JOBS_FILE", neptune_home / "cron" / "jobs.json")
+    monkeypatch.setattr(jobs_mod, "OUTPUT_DIR", neptune_home / "cron" / "output")
 
-    return lucifer_home
+    return neptune_home
 
 
 class TestJobScriptField:
@@ -133,13 +133,13 @@ class TestRunJobScript:
         assert "error info" in output
 
     def test_script_subprocess_env_sanitized(self, cron_env, monkeypatch):
-        """Cron scripts must not inherit Lucifer provider env (SECURITY.md §2.3)."""
-        from tools.environments.local import _LUCIFER_PROVIDER_ENV_BLOCKLIST
+        """Cron scripts must not inherit Neptune provider env (SECURITY.md §2.3)."""
+        from tools.environments.local import _NEPTUNE_PROVIDER_ENV_BLOCKLIST
         from cron.scheduler import _run_job_script
 
         # sorted() so the probed var is deterministic across runs
         # (frozenset iteration order varies with PYTHONHASHSEED).
-        blocked_var = sorted(_LUCIFER_PROVIDER_ENV_BLOCKLIST)[0]
+        blocked_var = sorted(_NEPTUNE_PROVIDER_ENV_BLOCKLIST)[0]
         monkeypatch.setenv(blocked_var, "must_not_leak")
 
         script = cron_env / "scripts" / "env_probe.py"
@@ -242,7 +242,7 @@ class TestCronjobToolScript:
     """Test the cronjob tool's script parameter."""
 
     def test_create_with_script(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         result = json.loads(cronjob(
@@ -255,7 +255,7 @@ class TestCronjobToolScript:
         assert result["job"]["script"] == "monitor.py"
 
     def test_update_script(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         create_result = json.loads(cronjob(
@@ -274,7 +274,7 @@ class TestCronjobToolScript:
         assert update_result["job"]["script"] == "new_script.py"
 
     def test_clear_script(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         create_result = json.loads(cronjob(
@@ -294,7 +294,7 @@ class TestCronjobToolScript:
         assert "script" not in update_result["job"]
 
     def test_list_shows_script(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         cronjob(
@@ -319,7 +319,7 @@ class TestScriptPathContainment:
     """
 
     def test_absolute_path_outside_scripts_dir_blocked(self, cron_env):
-        """Absolute paths outside ~/.lucifer/scripts/ must be rejected."""
+        """Absolute paths outside ~/.neptune/scripts/ must be rejected."""
         from cron.scheduler import _run_job_script
 
         # Create a script outside the scripts dir
@@ -422,7 +422,7 @@ class TestCronjobToolScriptValidation:
     """Test API-boundary validation of cron script paths in cronjob_tools."""
 
     def test_create_with_absolute_script_rejected(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         result = json.loads(cronjob(
@@ -435,7 +435,7 @@ class TestCronjobToolScriptValidation:
         assert "relative" in result["error"].lower() or "absolute" in result["error"].lower()
 
     def test_create_with_tilde_script_rejected(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         result = json.loads(cronjob(
@@ -448,7 +448,7 @@ class TestCronjobToolScriptValidation:
         assert "relative" in result["error"].lower() or "absolute" in result["error"].lower()
 
     def test_create_with_traversal_script_rejected(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         result = json.loads(cronjob(
@@ -461,7 +461,7 @@ class TestCronjobToolScriptValidation:
         assert "escapes" in result["error"].lower() or "traversal" in result["error"].lower()
 
     def test_create_with_relative_script_allowed(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         result = json.loads(cronjob(
@@ -474,7 +474,7 @@ class TestCronjobToolScriptValidation:
         assert result["job"]["script"] == "monitor.py"
 
     def test_update_with_absolute_script_rejected(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         create_result = json.loads(cronjob(
@@ -494,7 +494,7 @@ class TestCronjobToolScriptValidation:
 
     def test_update_clear_script_allowed(self, cron_env, monkeypatch):
         """Clearing a script (empty string) should always be permitted."""
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         create_result = json.loads(cronjob(
@@ -514,7 +514,7 @@ class TestCronjobToolScriptValidation:
         assert "script" not in update_result["job"]
 
     def test_windows_absolute_path_rejected(self, cron_env, monkeypatch):
-        monkeypatch.setenv("LUCIFER_INTERACTIVE", "1")
+        monkeypatch.setenv("NEPTUNE_INTERACTIVE", "1")
         from tools.cronjob_tools import cronjob
 
         result = json.loads(cronjob(
@@ -533,9 +533,9 @@ class TestRunJobEnvVarCleanup:
         """Origin env vars must be cleaned up even if run_job fails early."""
         # Ensure env vars are clean before test
         for key in (
-            "LUCIFER_SESSION_PLATFORM",
-            "LUCIFER_SESSION_CHAT_ID",
-            "LUCIFER_SESSION_CHAT_NAME",
+            "NEPTUNE_SESSION_PLATFORM",
+            "NEPTUNE_SESSION_CHAT_ID",
+            "NEPTUNE_SESSION_CHAT_NAME",
         ):
             monkeypatch.delenv(key, raising=False)
 
@@ -562,6 +562,6 @@ class TestRunJobEnvVarCleanup:
             pass
 
         # Verify env vars were cleaned up by the finally block
-        assert os.environ.get("LUCIFER_SESSION_PLATFORM") is None
-        assert os.environ.get("LUCIFER_SESSION_CHAT_ID") is None
-        assert os.environ.get("LUCIFER_SESSION_CHAT_NAME") is None
+        assert os.environ.get("NEPTUNE_SESSION_PLATFORM") is None
+        assert os.environ.get("NEPTUNE_SESSION_CHAT_ID") is None
+        assert os.environ.get("NEPTUNE_SESSION_CHAT_NAME") is None

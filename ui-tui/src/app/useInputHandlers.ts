@@ -1,4 +1,4 @@
-import { forceRedraw, useInput } from '@lucifer/ink'
+import { forceRedraw, useInput } from '@neptune/ink'
 import { useStore } from '@nanostores/react'
 import { useEffect, useRef } from 'react'
 

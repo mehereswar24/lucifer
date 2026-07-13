@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SessionInfo } from '@/types/lucifer'
+import type { SessionInfo } from '@/types/neptune'
 
 import { sessionMatchesSearch } from './session-search'
 
 function makeSession(overrides: Partial<SessionInfo> = {}): SessionInfo {
   return {
     archived: false,
-    cwd: '/home/user/projects/lucifer-agent',
+    cwd: '/home/user/projects/neptune-agent',
     ended_at: null,
     id: '20260603_090200_abcd12',
     input_tokens: 0,
@@ -49,7 +49,7 @@ describe('sessionMatchesSearch', () => {
 
     expect(sessionMatchesSearch(session, 'desktop search')).toBe(true)
     expect(sessionMatchesSearch(session, 'session search')).toBe(true)
-    expect(sessionMatchesSearch(session, 'lucifer-agent')).toBe(true)
+    expect(sessionMatchesSearch(session, 'neptune-agent')).toBe(true)
   })
 
   it('matches sessions by source platform and aliases', () => {

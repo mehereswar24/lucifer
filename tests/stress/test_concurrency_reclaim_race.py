@@ -38,11 +38,11 @@ WORK_DURATION_S = 2.0  # longer than TTL => reclaimer wins
 WT = str(Path(__file__).resolve().parents[2])
 
 
-def worker_loop(worker_id: int, lucifer_home: str, result_file: str) -> None:
-    os.environ["LUCIFER_HOME"] = lucifer_home
-    os.environ["HOME"] = lucifer_home
+def worker_loop(worker_id: int, neptune_home: str, result_file: str) -> None:
+    os.environ["NEPTUNE_HOME"] = neptune_home
+    os.environ["HOME"] = neptune_home
     sys.path.insert(0, WT)
-    from lucifer_cli import kanban_db as kb
+    from neptune_cli import kanban_db as kb
 
     events = []
     start = time.monotonic()
@@ -95,11 +95,11 @@ def worker_loop(worker_id: int, lucifer_home: str, result_file: str) -> None:
         json.dump(events, f)
 
 
-def reclaimer_loop(lucifer_home: str, result_file: str) -> None:
-    os.environ["LUCIFER_HOME"] = lucifer_home
-    os.environ["HOME"] = lucifer_home
+def reclaimer_loop(neptune_home: str, result_file: str) -> None:
+    os.environ["NEPTUNE_HOME"] = neptune_home
+    os.environ["HOME"] = neptune_home
     sys.path.insert(0, WT)
-    from lucifer_cli import kanban_db as kb
+    from neptune_cli import kanban_db as kb
 
     events = []
     start = time.monotonic()
@@ -121,11 +121,11 @@ def reclaimer_loop(lucifer_home: str, result_file: str) -> None:
 
 
 def main():
-    home = tempfile.mkdtemp(prefix="lucifer_reclaim_race_")
-    os.environ["LUCIFER_HOME"] = home
+    home = tempfile.mkdtemp(prefix="neptune_reclaim_race_")
+    os.environ["NEPTUNE_HOME"] = home
     os.environ["HOME"] = home
     sys.path.insert(0, WT)
-    from lucifer_cli import kanban_db as kb
+    from neptune_cli import kanban_db as kb
 
     kb.init_db()
     conn = kb.connect()

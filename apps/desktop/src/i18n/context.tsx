@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { getLuciferConfigRecord, type LuciferConfigRecord, saveLuciferConfig } from '@/lucifer'
+import { getNeptuneConfigRecord, type NeptuneConfigRecord, saveNeptuneConfig } from '@/neptune'
 
 import { TRANSLATIONS } from './catalog'
 import { DEFAULT_LOCALE, localeConfigValue, normalizeLocale } from './languages'
@@ -10,24 +10,24 @@ import type { Locale, Translations } from './types'
 export { LOCALE_META } from './languages'
 
 export interface I18nConfigClient {
-  getConfig: () => Promise<LuciferConfigRecord>
-  saveConfig: (config: LuciferConfigRecord) => Promise<{ ok: boolean }>
+  getConfig: () => Promise<NeptuneConfigRecord>
+  saveConfig: (config: NeptuneConfigRecord) => Promise<{ ok: boolean }>
 }
 
 const defaultConfigClient: I18nConfigClient = {
   getConfig: () => {
-    if (typeof window === 'undefined' || !window.luciferDesktop?.api) {
+    if (typeof window === 'undefined' || !window.neptuneDesktop?.api) {
       return Promise.resolve({})
     }
 
-    return getLuciferConfigRecord()
+    return getNeptuneConfigRecord()
   },
   saveConfig: config => {
-    if (typeof window === 'undefined' || !window.luciferDesktop?.api) {
+    if (typeof window === 'undefined' || !window.neptuneDesktop?.api) {
       return Promise.resolve({ ok: true })
     }
 
-    return saveLuciferConfig(config)
+    return saveNeptuneConfig(config)
   }
 }
 
@@ -35,11 +35,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-export function getConfigDisplayLanguage(config: LuciferConfigRecord): unknown {
+export function getConfigDisplayLanguage(config: NeptuneConfigRecord): unknown {
   return isRecord(config.display) ? config.display.language : undefined
 }
 
-export function withConfigDisplayLanguage(config: LuciferConfigRecord, locale: Locale): LuciferConfigRecord {
+export function withConfigDisplayLanguage(config: NeptuneConfigRecord, locale: Locale): NeptuneConfigRecord {
   const display = isRecord(config.display) ? config.display : {}
 
   return {

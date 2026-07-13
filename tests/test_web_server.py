@@ -9,7 +9,7 @@ import contextlib
 
 import uvicorn
 
-from lucifer_cli import web_server
+from neptune_cli import web_server
 
 
 def _stub_uvicorn(monkeypatch):

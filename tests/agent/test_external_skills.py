@@ -20,97 +20,97 @@ def external_skills_dir(tmp_path):
 
 
 @pytest.fixture
-def lucifer_home(tmp_path):
-    """Create a minimal LUCIFER_HOME with config."""
-    home = tmp_path / ".lucifer"
+def neptune_home(tmp_path):
+    """Create a minimal NEPTUNE_HOME with config."""
+    home = tmp_path / ".neptune"
     home.mkdir()
     (home / "skills").mkdir()
     return home
 
 
 class TestGetExternalSkillsDirs:
-    def test_empty_config(self, lucifer_home):
-        (lucifer_home / "config.yaml").write_text("skills:\n  external_dirs: []\n")
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+    def test_empty_config(self, neptune_home):
+        (neptune_home / "config.yaml").write_text("skills:\n  external_dirs: []\n")
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_external_skills_dirs
             result = get_external_skills_dirs()
         assert result == []
 
-    def test_nonexistent_dir_skipped(self, lucifer_home):
-        (lucifer_home / "config.yaml").write_text(
+    def test_nonexistent_dir_skipped(self, neptune_home):
+        (neptune_home / "config.yaml").write_text(
             "skills:\n  external_dirs:\n    - /nonexistent/path\n"
         )
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_external_skills_dirs
             result = get_external_skills_dirs()
         assert result == []
 
-    def test_valid_dir_returned(self, lucifer_home, external_skills_dir):
-        (lucifer_home / "config.yaml").write_text(
+    def test_valid_dir_returned(self, neptune_home, external_skills_dir):
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs:\n    - {external_skills_dir}\n"
         )
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_external_skills_dirs
             result = get_external_skills_dirs()
         assert len(result) == 1
         assert result[0] == external_skills_dir.resolve()
 
-    def test_duplicate_dirs_deduplicated(self, lucifer_home, external_skills_dir):
-        (lucifer_home / "config.yaml").write_text(
+    def test_duplicate_dirs_deduplicated(self, neptune_home, external_skills_dir):
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs:\n    - {external_skills_dir}\n    - {external_skills_dir}\n"
         )
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_external_skills_dirs
             result = get_external_skills_dirs()
         assert len(result) == 1
 
-    def test_local_skills_dir_excluded(self, lucifer_home):
-        local_skills = lucifer_home / "skills"
-        (lucifer_home / "config.yaml").write_text(
+    def test_local_skills_dir_excluded(self, neptune_home):
+        local_skills = neptune_home / "skills"
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs:\n    - {local_skills}\n"
         )
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_external_skills_dirs
             result = get_external_skills_dirs()
         assert result == []
 
-    def test_no_config_file(self, lucifer_home):
+    def test_no_config_file(self, neptune_home):
         # No config.yaml at all
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_external_skills_dirs
             result = get_external_skills_dirs()
         assert result == []
 
-    def test_string_value_converted_to_list(self, lucifer_home, external_skills_dir):
-        (lucifer_home / "config.yaml").write_text(
+    def test_string_value_converted_to_list(self, neptune_home, external_skills_dir):
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs: {external_skills_dir}\n"
         )
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_external_skills_dirs
             result = get_external_skills_dirs()
         assert len(result) == 1
 
 
 class TestGetAllSkillsDirs:
-    def test_local_always_first(self, lucifer_home, external_skills_dir):
-        (lucifer_home / "config.yaml").write_text(
+    def test_local_always_first(self, neptune_home, external_skills_dir):
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs:\n    - {external_skills_dir}\n"
         )
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}):
             from agent.skill_utils import get_all_skills_dirs
             result = get_all_skills_dirs()
-        assert result[0] == lucifer_home / "skills"
+        assert result[0] == neptune_home / "skills"
         assert result[1] == external_skills_dir.resolve()
 
 
 class TestExternalSkillsInFindAll:
-    def test_external_skills_found(self, lucifer_home, external_skills_dir):
-        (lucifer_home / "config.yaml").write_text(
+    def test_external_skills_found(self, neptune_home, external_skills_dir):
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs:\n    - {external_skills_dir}\n"
         )
-        local_skills = lucifer_home / "skills"
+        local_skills = neptune_home / "skills"
         with (
-            patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}),
+            patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}),
             patch("tools.skills_tool.SKILLS_DIR", local_skills),
         ):
             from tools.skills_tool import _find_all_skills
@@ -118,19 +118,19 @@ class TestExternalSkillsInFindAll:
         names = [s["name"] for s in skills]
         assert "my-external-skill" in names
 
-    def test_local_takes_precedence(self, lucifer_home, external_skills_dir):
+    def test_local_takes_precedence(self, neptune_home, external_skills_dir):
         """If the same skill name exists locally and externally, local wins."""
-        local_skills = lucifer_home / "skills"
+        local_skills = neptune_home / "skills"
         local_skill = local_skills / "my-external-skill"
         local_skill.mkdir(parents=True)
         (local_skill / "SKILL.md").write_text(
             "---\nname: my-external-skill\ndescription: Local version\n---\n\nLocal.\n"
         )
-        (lucifer_home / "config.yaml").write_text(
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs:\n    - {external_skills_dir}\n"
         )
         with (
-            patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}),
+            patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}),
             patch("tools.skills_tool.SKILLS_DIR", local_skills),
         ):
             from tools.skills_tool import _find_all_skills
@@ -141,13 +141,13 @@ class TestExternalSkillsInFindAll:
 
 
 class TestExternalSkillView:
-    def test_skill_view_finds_external(self, lucifer_home, external_skills_dir):
-        (lucifer_home / "config.yaml").write_text(
+    def test_skill_view_finds_external(self, neptune_home, external_skills_dir):
+        (neptune_home / "config.yaml").write_text(
             f"skills:\n  external_dirs:\n    - {external_skills_dir}\n"
         )
-        local_skills = lucifer_home / "skills"
+        local_skills = neptune_home / "skills"
         with (
-            patch.dict(os.environ, {"LUCIFER_HOME": str(lucifer_home)}),
+            patch.dict(os.environ, {"NEPTUNE_HOME": str(neptune_home)}),
             patch("tools.skills_tool.SKILLS_DIR", local_skills),
         ):
             from tools.skills_tool import skill_view

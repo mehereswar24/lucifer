@@ -1,7 +1,7 @@
 /**
  * In-app update mutual-exclusion marker (#50238).
  *
- * The Tauri updater writes LUCIFER_HOME/.lucifer-update-in-progress for the whole
+ * The Tauri updater writes NEPTUNE_HOME/.neptune-update-in-progress for the whole
  * duration of an `--update` run (see apps/bootstrap-installer/src-tauri/src/
  * update.rs `UpdateMarkerGuard`). The marker body is two lines: the updater's
  * pid and the unix-seconds it started.
@@ -9,7 +9,7 @@
  * Why: if the user relaunches the desktop mid-update — the window vanished with
  * no progress and looks crashed — a fresh instance must NOT spawn its own local
  * backend. That backend re-locks the venv shim, the updater's straggler cleanup
- * (`force_kill_other_lucifer`, taskkill /IM lucifer.exe) kills it, the launch
+ * (`force_kill_other_neptune`, taskkill /IM neptune.exe) kills it, the launch
  * fails with the 45s "backend didn't come up" timeout, and the user relaunches
  * into the same trap — an infinite respawn/kill loop. The desktop gates local
  * backend startup on this marker and parks until the update finishes.
@@ -29,8 +29,8 @@ const path = require('path')
 // recycled the pid onto an unrelated process), so the gate self-heals.
 const UPDATE_MARKER_MAX_AGE_MS = 20 * 60 * 1000
 
-function markerPath(luciferHome) {
-  return path.join(luciferHome, '.lucifer-update-in-progress')
+function markerPath(neptuneHome) {
+  return path.join(neptuneHome, '.neptune-update-in-progress')
 }
 
 // True only if a host process with this pid is currently alive. Signal 0 does
@@ -59,8 +59,8 @@ function isPidAlive(pid, kill = process.kill.bind(process)) {
  * Pure-ish: file I/O against the given path, plus an injectable pid probe and
  * clock for tests.
  */
-function readLiveUpdateMarker(luciferHome, { kill, now = Date.now, maxAgeMs = UPDATE_MARKER_MAX_AGE_MS } = {}) {
-  const file = markerPath(luciferHome)
+function readLiveUpdateMarker(neptuneHome, { kill, now = Date.now, maxAgeMs = UPDATE_MARKER_MAX_AGE_MS } = {}) {
+  const file = markerPath(neptuneHome)
   let raw
   try {
     raw = fs.readFileSync(file, 'utf8')

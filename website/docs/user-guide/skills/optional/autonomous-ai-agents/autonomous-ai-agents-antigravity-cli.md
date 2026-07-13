@@ -14,27 +14,27 @@ Operate the Antigravity CLI (agy): plugins, auth, sandbox.
 
 | | |
 |---|---|
-| Source | Optional — install with `lucifer skills install official/autonomous-ai-agents/antigravity-cli` |
+| Source | Optional — install with `neptune skills install official/autonomous-ai-agents/antigravity-cli` |
 | Path | `optional-skills/autonomous-ai-agents/antigravity-cli` |
 | Version | `0.1.0` |
-| Author | Tony Simons (asimons81), Lucifer Agent |
+| Author | Tony Simons (asimons81), Neptune Agent |
 | License | MIT |
 | Platforms | linux, macos, windows |
 | Tags | `Coding-Agent`, `Antigravity`, `CLI`, `Auth`, `Plugins`, `Sandbox` |
-| Related skills | [`grok`](/docs/user-guide/skills/optional/autonomous-ai-agents/autonomous-ai-agents-grok), [`codex`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-codex), [`claude-code`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-claude-code), [`lucifer-agent`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-lucifer-agent) |
+| Related skills | [`grok`](/docs/user-guide/skills/optional/autonomous-ai-agents/autonomous-ai-agents-grok), [`codex`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-codex), [`claude-code`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-claude-code), [`neptune-agent`](/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-neptune-agent) |
 
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Lucifer loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Neptune loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # Antigravity CLI (`agy`)
 
 Operator guide for the Antigravity CLI, invoked as `agy`. Run all `agy`
-commands through the Lucifer `terminal` tool; inspect its config and logs with
+commands through the Neptune `terminal` tool; inspect its config and logs with
 `read_file`. This skill is reference + procedure — it does not wrap a network
-API, so there is nothing to authenticate from Lucifer itself.
+API, so there is nothing to authenticate from Neptune itself.
 
 ## When to Use
 

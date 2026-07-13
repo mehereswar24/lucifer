@@ -133,11 +133,11 @@ n.cook(force=True)
 actual = str(n.width) + 'x' + str(n.height)
 ```
 
-## 5. Lucifer Configuration
+## 5. Neptune Configuration
 
 ### Config location
 
-`$LUCIFER_HOME/config.yaml` (defaults to `~/.lucifer/config.yaml` when `LUCIFER_HOME` is unset)
+`$NEPTUNE_HOME/config.yaml` (defaults to `~/.neptune/config.yaml` when `NEPTUNE_HOME` is unset)
 
 ### MCP entry format
 
@@ -150,7 +150,7 @@ mcpServers:
 
 ### After config changes
 
-Restart the Lucifer session for changes to take effect. The MCP connection is
+Restart the Neptune session for changes to take effect. The MCP connection is
 established at session startup.
 
 ### Verifying MCP tools are available

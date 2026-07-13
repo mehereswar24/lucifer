@@ -1,15 +1,15 @@
-"""ACP auth helpers — detect and advertise Lucifer authentication methods."""
+"""ACP auth helpers — detect and advertise Neptune authentication methods."""
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
 
-TERMINAL_SETUP_AUTH_METHOD_ID = "lucifer-setup"
+TERMINAL_SETUP_AUTH_METHOD_ID = "neptune-setup"
 
 
 def detect_provider() -> Optional[str]:
-    """Resolve the active Lucifer runtime provider, or None if unavailable.
+    """Resolve the active Neptune runtime provider, or None if unavailable.
 
     Treats a ``Callable`` ``api_key`` (Azure Foundry Entra ID bearer
     token provider — see :mod:`agent.azure_identity_adapter`) as a valid
@@ -18,7 +18,7 @@ def detect_provider() -> Optional[str]:
     handshake rejects the legitimate provider.
     """
     try:
-        from lucifer_cli.runtime_provider import resolve_runtime_provider
+        from neptune_cli.runtime_provider import resolve_runtime_provider
         runtime = resolve_runtime_provider()
         api_key = runtime.get("api_key")
         provider = runtime.get("provider")
@@ -34,16 +34,16 @@ def detect_provider() -> Optional[str]:
 
 
 def has_provider() -> bool:
-    """Return True if Lucifer can resolve any runtime provider credentials."""
+    """Return True if Neptune can resolve any runtime provider credentials."""
     return detect_provider() is not None
 
 
 def build_auth_methods() -> list[Any]:
-    """Return registry-compatible ACP auth methods for Lucifer.
+    """Return registry-compatible ACP auth methods for Neptune.
 
     The official ACP registry validates that agents advertise at least one
     usable auth method during the initial handshake. A fresh Zed install may
-    not have Lucifer provider credentials configured yet, so Lucifer always
+    not have Neptune provider credentials configured yet, so Neptune always
     advertises a terminal setup method. When credentials are already present,
     it also advertises the resolved provider as the default agent-managed
     runtime credential method.
@@ -58,7 +58,7 @@ def build_auth_methods() -> list[Any]:
                 id=provider,
                 name=f"{provider} runtime credentials",
                 description=(
-                    "Authenticate Lucifer using the currently configured "
+                    "Authenticate Neptune using the currently configured "
                     f"{provider} runtime credentials."
                 ),
             )
@@ -67,10 +67,10 @@ def build_auth_methods() -> list[Any]:
     methods.append(
         TerminalAuthMethod(
             id=TERMINAL_SETUP_AUTH_METHOD_ID,
-            name="Configure Lucifer provider",
+            name="Configure Neptune provider",
             description=(
-                "Open Lucifer' interactive model/provider setup in a terminal. "
-                "Use this when Lucifer has not been configured on this machine yet."
+                "Open Neptune' interactive model/provider setup in a terminal. "
+                "Use this when Neptune has not been configured on this machine yet."
             ),
             type="terminal",
             args=["--setup"],

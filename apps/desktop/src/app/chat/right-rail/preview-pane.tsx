@@ -93,7 +93,7 @@ function PreviewLoadError({
             href={error.url}
             onClick={event => {
               event.preventDefault()
-              void window.luciferDesktop?.openExternal(error.url)
+              void window.neptuneDesktop?.openExternal(error.url)
             }}
           >
             {compactUrl(error.url)}
@@ -236,7 +236,7 @@ export function PreviewPane({
 
     // Auto-open the preview console so the user can see progress events
     // streaming back from the background agent. Without this, clicking
-    // "Ask Lucifer to restart the server" looked like it did nothing —
+    // "Ask Neptune to restart the server" looked like it did nothing —
     // the work was happening, but in a collapsed pane.
     consoleState.setOpen(true)
 
@@ -408,8 +408,8 @@ export function PreviewPane({
     if (
       target.kind !== 'file' ||
       isDesktopFsRemoteMode() ||
-      !window.luciferDesktop?.watchPreviewFile ||
-      !window.luciferDesktop?.onPreviewFileChanged
+      !window.neptuneDesktop?.watchPreviewFile ||
+      !window.neptuneDesktop?.onPreviewFileChanged
     ) {
       return
     }
@@ -442,7 +442,7 @@ export function PreviewPane({
       reloadPreview()
     }
 
-    const unsubscribe = window.luciferDesktop.onPreviewFileChanged(payload => {
+    const unsubscribe = window.neptuneDesktop.onPreviewFileChanged(payload => {
       if (!active || payload.id !== watchId) {
         return
       }
@@ -460,11 +460,11 @@ export function PreviewPane({
       }, FILE_RELOAD_DEBOUNCE_MS)
     })
 
-    void window.luciferDesktop
+    void window.neptuneDesktop
       .watchPreviewFile(target.url)
       .then(watch => {
         if (!active) {
-          void window.luciferDesktop?.stopPreviewFileWatch?.(watch.id)
+          void window.neptuneDesktop?.stopPreviewFileWatch?.(watch.id)
 
           return
         }
@@ -487,7 +487,7 @@ export function PreviewPane({
       }
 
       if (watchId) {
-        void window.luciferDesktop?.stopPreviewFileWatch?.(watchId)
+        void window.neptuneDesktop?.stopPreviewFileWatch?.(watchId)
       }
     }
   }, [appendConsoleEntry, copy, reloadPreview, target.kind, target.url])
@@ -515,7 +515,7 @@ export function PreviewPane({
 
     const webview = document.createElement('webview') as PreviewWebview
     webview.className = 'flex h-full w-full flex-1 bg-transparent'
-    webview.setAttribute('partition', 'persist:lucifer-preview')
+    webview.setAttribute('partition', 'persist:neptune-preview')
     webview.setAttribute('src', target.url)
     webview.setAttribute('webpreferences', 'contextIsolation=yes,nodeIntegration=no,sandbox=yes')
 

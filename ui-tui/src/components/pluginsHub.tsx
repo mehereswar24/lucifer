@@ -1,4 +1,4 @@
-import { Box, Text, useInput, useStdout } from '@lucifer/ink'
+import { Box, Text, useInput, useStdout } from '@neptune/ink'
 import { useEffect, useState } from 'react'
 
 import type { GatewayClient } from '../gatewayClient.js'
@@ -169,7 +169,7 @@ export function PluginsHub({ gw, onClose, t }: PluginsHubProps) {
           Plugins Hub
         </Text>
         <Text color={t.color.muted}>no plugins installed</Text>
-        <Text color={t.color.muted}>install: lucifer plugins install owner/repo</Text>
+        <Text color={t.color.muted}>install: neptune plugins install owner/repo</Text>
         <OverlayHint t={t}>Esc/q close</OverlayHint>
       </Box>
     )

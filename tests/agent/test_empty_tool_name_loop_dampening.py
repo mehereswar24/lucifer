@@ -105,7 +105,7 @@ def _text_resp(text: str) -> dict:
 
 @pytest.fixture()
 def agent_env():
-    """Spin up the mock provider + an isolated LUCIFER_HOME, yield (agent, helpers)."""
+    """Spin up the mock provider + an isolated NEPTUNE_HOME, yield (agent, helpers)."""
     _MockHandler.captured_requests = []
     _MockHandler.response_queue = []
     srv = HTTPServer(("127.0.0.1", 0), _MockHandler)
@@ -113,15 +113,15 @@ def agent_env():
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
 
-    test_home = tempfile.mkdtemp(prefix="lucifer_e2e_47967_")
-    os.makedirs(os.path.join(test_home, ".lucifer"))
-    prev_home = os.environ.get("LUCIFER_HOME")
-    os.environ["LUCIFER_HOME"] = os.path.join(test_home, ".lucifer")
+    test_home = tempfile.mkdtemp(prefix="neptune_e2e_47967_")
+    os.makedirs(os.path.join(test_home, ".neptune"))
+    prev_home = os.environ.get("NEPTUNE_HOME")
+    os.environ["NEPTUNE_HOME"] = os.path.join(test_home, ".neptune")
 
     # Import fresh so the patched conversation_loop is exercised even when the
     # module was imported earlier in the same worker.
     for mod in list(sys.modules):
-        if mod == "run_agent" or mod.startswith("agent.") or mod.startswith("tools.") or mod.startswith("lucifer_"):
+        if mod == "run_agent" or mod.startswith("agent.") or mod.startswith("tools.") or mod.startswith("neptune_"):
             del sys.modules[mod]
     from run_agent import AIAgent
 
@@ -140,9 +140,9 @@ def agent_env():
         srv.shutdown()
         shutil.rmtree(test_home, ignore_errors=True)
         if prev_home is None:
-            os.environ.pop("LUCIFER_HOME", None)
+            os.environ.pop("NEPTUNE_HOME", None)
         else:
-            os.environ["LUCIFER_HOME"] = prev_home
+            os.environ["NEPTUNE_HOME"] = prev_home
 
 
 def _tool_results(handler) -> list[str]:

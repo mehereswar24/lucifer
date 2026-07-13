@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@lucifer/ink": ["src/types/lucifer-ink.d.ts"]
+      "@neptune/ink": ["src/types/neptune-ink.d.ts"]
     }
   }
 }

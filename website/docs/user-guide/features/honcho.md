@@ -6,7 +6,7 @@ description: "AI-native persistent memory via Honcho — dialectic reasoning, mu
 
 # Honcho Memory
 
-[Honcho](https://github.com/plastic-labs/honcho) is an AI-native memory backend that adds dialectic reasoning and deep user modeling on top of Lucifer's built-in memory system. Instead of simple key-value storage, Honcho maintains a running model of who the user is — their preferences, communication style, goals, and patterns — by reasoning about conversations after they happen.
+[Honcho](https://github.com/plastic-labs/honcho) is an AI-native memory backend that adds dialectic reasoning and deep user modeling on top of Neptune's built-in memory system. Instead of simple key-value storage, Honcho maintains a running model of who the user is — their preferences, communication style, goals, and patterns — by reasoning about conversations after they happen.
 
 :::info Honcho is a Memory Provider Plugin
 Honcho is integrated into the [Memory Providers](./memory-providers.md) system. All features below are available through the unified memory provider interface.
@@ -28,24 +28,24 @@ Honcho is integrated into the [Memory Providers](./memory-providers.md) system. 
 
 **Session-scoped context**: Base context now includes the session summary alongside the user representation and peer card. This gives the agent awareness of what has already been discussed in the current session, reducing repetition and enabling continuity.
 
-**Multi-agent profiles**: When multiple Lucifer instances talk to the same user (e.g., a coding assistant and a personal assistant), Honcho maintains separate "peer" profiles. Each peer sees only its own observations and conclusions, preventing cross-contamination of context.
+**Multi-agent profiles**: When multiple Neptune instances talk to the same user (e.g., a coding assistant and a personal assistant), Honcho maintains separate "peer" profiles. Each peer sees only its own observations and conclusions, preventing cross-contamination of context.
 
 ## Setup
 
 ```bash
-lucifer memory setup    # select "honcho" from the provider list
+neptune memory setup    # select "honcho" from the provider list
 ```
 
 Or configure manually:
 
 ```yaml
-# ~/.lucifer/config.yaml
+# ~/.neptune/config.yaml
 memory:
   provider: honcho
 ```
 
 ```bash
-echo 'HONCHO_API_KEY=***' >> ~/.lucifer/.env
+echo 'HONCHO_API_KEY=***' >> ~/.neptune/.env
 ```
 
 Get an API key at [honcho.dev](https://honcho.dev).
@@ -104,11 +104,11 @@ The auto-injected dialectic scales `dialecticReasoningLevel` by query length: +1
 
 ## Configuration Options
 
-Honcho is configured in `~/.honcho/config.json` (global) or `$LUCIFER_HOME/honcho.json` (profile-local). The setup wizard handles this for you.
+Honcho is configured in `~/.honcho/config.json` (global) or `$NEPTUNE_HOME/honcho.json` (profile-local). The setup wizard handles this for you.
 
 ### Self-Hosted Honcho with Authentication
 
-When pointing Lucifer at a self-hosted Honcho server, `lucifer honcho setup` (and `lucifer memory setup`) ask for a **local JWT / bearer token** after the base URL. Paste a JWT signed with the server's `AUTH_JWT_SECRET` (the Honcho compose env var) to enable authenticated access; leave it blank for servers running with `AUTH_USE_AUTH=false`. The local token is stored under the host block (`hosts.<host>.apiKey` in `honcho.json`), separate from any cloud `apiKey`, so you can flip the `Cloud or local?` prompt back to `cloud` later without losing either credential.
+When pointing Neptune at a self-hosted Honcho server, `neptune honcho setup` (and `neptune memory setup`) ask for a **local JWT / bearer token** after the base URL. Paste a JWT signed with the server's `AUTH_JWT_SECRET` (the Honcho compose env var) to enable authenticated access; leave it blank for servers running with `AUTH_USE_AUTH=false`. The local token is stored under the host block (`hosts.<host>.apiKey` in `honcho.json`), separate from any cloud `apiKey`, so you can flip the `Cloud or local?` prompt back to `cloud` later without losing either credential.
 
 ### Full Config Reference
 
@@ -134,7 +134,7 @@ When pointing Lucifer at a self-hosted Honcho server, `lucifer honcho setup` (an
 | `runtimePeerPrefix` | `""` | Gateway only. Namespaces unknown runtime IDs (`telegram_7654321`) when no alias matches |
 
 **Session strategy** controls how Honcho sessions map to your work:
-- `per-session` — each `lucifer` run gets a fresh session. Clean starts, memory via tools. Recommended for new users.
+- `per-session` — each `neptune` run gets a fresh session. Clean starts, memory via tools. Recommended for new users.
 - `per-directory` — one Honcho session per working directory. Context accumulates across runs.
 - `per-repo` — one session per git repository.
 - `global` — single session across all directories.
@@ -159,7 +159,7 @@ In `tools` mode, the model is fully in control — it calls `honcho_reasoning` w
 
 ## Gateway Identity Mapping
 
-These settings only matter when you run the [Lucifer gateway](../../developer-guide/gateway-internals.md) — the one entrypoint where users arrive with platform-native runtime IDs (Telegram UID, Discord snowflake, Slack user). CLI, TUI, and desktop sessions have no runtime ID and always resolve to `peerName`, so off-gateway these keys do nothing.
+These settings only matter when you run the [Neptune gateway](../../developer-guide/gateway-internals.md) — the one entrypoint where users arrive with platform-native runtime IDs (Telegram UID, Discord snowflake, Slack user). CLI, TUI, and desktop sessions have no runtime ID and always resolve to `peerName`, so off-gateway these keys do nothing.
 
 The setup wizard detects whether a gateway platform is connected and skips this step entirely if not. When it runs, it asks one question — *who talks to this gateway?* — and derives the keys:
 
@@ -214,7 +214,7 @@ Common patterns:
 | AI shouldn't re-model the user from its own replies | `"ai": {"observeMe": true, "observeOthers": false}` |
 | Strong persona the AI peer shouldn't update from self-observation | `"ai": {"observeMe": false, "observeOthers": true}` |
 
-Server-side toggles set via the [Honcho dashboard](https://app.honcho.dev) win over local defaults — Lucifer syncs them back at session init.
+Server-side toggles set via the [Honcho dashboard](https://app.honcho.dev) win over local defaults — Neptune syncs them back at session init.
 
 ## Tools
 
@@ -230,35 +230,35 @@ When Honcho is active as the memory provider, five tools become available:
 
 ## CLI Commands
 
-The `lucifer honcho` subcommand is **only registered when Honcho is the active memory provider** (`memory.provider: honcho` in `config.yaml`). On a fresh install, configure Honcho directly with `lucifer memory setup honcho` (or run `lucifer memory setup` and pick it from the list); the `lucifer honcho` subcommand then appears on the next invocation.
+The `neptune honcho` subcommand is **only registered when Honcho is the active memory provider** (`memory.provider: honcho` in `config.yaml`). On a fresh install, configure Honcho directly with `neptune memory setup honcho` (or run `neptune memory setup` and pick it from the list); the `neptune honcho` subcommand then appears on the next invocation.
 
 ```bash
-lucifer memory setup honcho    # Configure Honcho directly (works before activation)
-lucifer honcho status          # Connection status, config, and key settings
-lucifer honcho setup           # Redirects to `lucifer memory setup` (post-activation alias)
-lucifer honcho strategy        # Show or set session strategy (per-session/per-directory/per-repo/global)
-lucifer honcho peer            # Show or update peer names + dialectic reasoning level
-lucifer honcho mode            # Show or set recall mode (hybrid/context/tools)
-lucifer honcho tokens          # Show or set token budget for context and dialectic
-lucifer honcho identity        # Seed or show the AI peer's Honcho identity
-lucifer honcho sync            # Sync Honcho config to all existing profiles
-lucifer honcho peers           # Show peer identities across all profiles
-lucifer honcho sessions        # List known Honcho session mappings
-lucifer honcho map             # Map current directory to a Honcho session name
-lucifer honcho enable          # Enable Honcho for the active profile
-lucifer honcho disable         # Disable Honcho for the active profile
-lucifer honcho migrate         # Step-by-step migration guide from openclaw-honcho
+neptune memory setup honcho    # Configure Honcho directly (works before activation)
+neptune honcho status          # Connection status, config, and key settings
+neptune honcho setup           # Redirects to `neptune memory setup` (post-activation alias)
+neptune honcho strategy        # Show or set session strategy (per-session/per-directory/per-repo/global)
+neptune honcho peer            # Show or update peer names + dialectic reasoning level
+neptune honcho mode            # Show or set recall mode (hybrid/context/tools)
+neptune honcho tokens          # Show or set token budget for context and dialectic
+neptune honcho identity        # Seed or show the AI peer's Honcho identity
+neptune honcho sync            # Sync Honcho config to all existing profiles
+neptune honcho peers           # Show peer identities across all profiles
+neptune honcho sessions        # List known Honcho session mappings
+neptune honcho map             # Map current directory to a Honcho session name
+neptune honcho enable          # Enable Honcho for the active profile
+neptune honcho disable         # Disable Honcho for the active profile
+neptune honcho migrate         # Step-by-step migration guide from openclaw-honcho
 ```
 
-## Migrating from `lucifer honcho`
+## Migrating from `neptune honcho`
 
-If you previously used the standalone `lucifer honcho setup`:
+If you previously used the standalone `neptune honcho setup`:
 
 1. Your existing configuration (`honcho.json` or `~/.honcho/config.json`) is preserved
 2. Your server-side data (memories, conclusions, user profiles) is intact
 3. Set `memory.provider: honcho` in config.yaml to reactivate
 
-No re-login or re-setup needed. Run `lucifer memory setup` and select "honcho" — the wizard detects your existing config.
+No re-login or re-setup needed. Run `neptune memory setup` and select "honcho" — the wizard detects your existing config.
 
 ## Full Documentation
 

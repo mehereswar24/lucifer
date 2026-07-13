@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: "Cron Internals"
-description: "How Lucifer stores, schedules, edits, pauses, skill-loads, and delivers cron jobs"
+description: "How Neptune stores, schedules, edits, pauses, skill-loads, and delivers cron jobs"
 ---
 
 # Cron Internals
@@ -16,7 +16,7 @@ The cron subsystem provides scheduled task execution — from simple one-shot de
 | `cron/scheduler.py` | Scheduler loop — due-job detection, execution, repeat tracking |
 | `tools/cronjob_tools.py` | Model-facing `cronjob` tool registration and handler |
 | `gateway/run.py` | Gateway integration — cron ticking in the long-running loop |
-| `lucifer_cli/cron.py` | CLI `lucifer cron` subcommands |
+| `neptune_cli/cron.py` | CLI `neptune cron` subcommands |
 
 ## Scheduling Model
 
@@ -33,7 +33,7 @@ The model-facing surface is a single `cronjob` tool with action-style operations
 
 ## Job Storage
 
-Jobs are stored in `~/.lucifer/cron/jobs.json` with atomic write semantics (write to temp file, then rename). Each job record contains:
+Jobs are stored in `~/.neptune/cron/jobs.json` with atomic write semantics (write to temp file, then rename). Each job record contains:
 
 ```json
 {
@@ -115,7 +115,7 @@ The active provider is chosen by the `cron.provider` config key:
   is byte-identical to the pre-provider behavior.
 - **a named provider** (e.g. `chronos`, a managed-cron provider for
   scale-to-zero deployments) → discovered from `plugins/cron/<name>/` or
-  `$LUCIFER_HOME/plugins/<name>/`.
+  `$NEPTUNE_HOME/plugins/<name>/`.
 
 If a named provider is missing, fails to load, or reports `is_available() ==
 False`, the resolver falls back to the built-in with a warning — **cron is
@@ -127,49 +127,49 @@ What "firing" *means* (job execution + delivery) is unchanged and shared by all
 providers — it stays in `scheduler.run_job()` / `scheduler._deliver_result()`.
 A provider only controls the trigger, never execution.
 
-In CLI mode, cron jobs only fire when `lucifer cron` commands are run or during active CLI sessions.
+In CLI mode, cron jobs only fire when `neptune cron` commands are run or during active CLI sessions.
 
 ### Managed cron (Chronos) for scale-to-zero
 
 Hosted gateways can run the **Chronos** provider (`cron.provider: chronos`)
 instead of the built-in ticker. Chronos lets an idle gateway **scale to zero**
 and still fire cron jobs: rather than a 60-second in-process loop (which would
-keep the process awake), it asks Nous infrastructure to arm exactly **one
-managed one-shot per job at that job's real next-fire time**. At fire time Nous
+keep the process awake), it asks Neptune infrastructure to arm exactly **one
+managed one-shot per job at that job's real next-fire time**. At fire time Neptune
 calls the gateway back over an authenticated webhook (`POST /api/cron/fire`);
 the gateway runs the job through the same `run_one_job` path as the built-in,
 then re-arms the next one-shot. Between fires the process can be fully stopped —
 it wakes only on a genuine fire, never on a periodic timer.
 
-The flow (the managed scheduler is provided by Nous; the agent holds no
+The flow (the managed scheduler is provided by Neptune; the agent holds no
 scheduler credentials):
 
 ```
 create/update a cron job
-  → Chronos asks Nous to arm a one-shot at the job's next_run_at
-      (authenticated with the agent's existing Nous token)
-  → at fire time Nous calls the gateway: POST {callback_url}/api/cron/fire
-      (authenticated with a short-lived, purpose-scoped Nous-minted JWT)
+  → Chronos asks Neptune to arm a one-shot at the job's next_run_at
+      (authenticated with the agent's existing Neptune token)
+  → at fire time Neptune calls the gateway: POST {callback_url}/api/cron/fire
+      (authenticated with a short-lived, purpose-scoped Neptune-minted JWT)
   → the gateway verifies the token, claims the job (store compare-and-set so
     multi-replica deployments fire at-most-once), runs it, and re-arms the next
     one-shot
 ```
 
-Config (all non-secret; on hosted agents Nous sets these at provision time):
+Config (all non-secret; on hosted agents Neptune sets these at provision time):
 
 | key | meaning |
 |---|---|
 | `cron.provider` | `chronos` to activate (empty = built-in ticker) |
-| `cron.chronos.portal_url` | Nous base URL (arming + the fire-token issuer) |
+| `cron.chronos.portal_url` | Neptune base URL (arming + the fire-token issuer) |
 | `cron.chronos.callback_url` | the gateway's own public base URL for inbound fires |
 | `cron.chronos.expected_audience` | this agent's fire-token audience |
 | `cron.chronos.nas_jwks_url` | key set for verifying the inbound fire token |
 
-If Chronos is misconfigured or the agent isn't logged into Nous,
+If Chronos is misconfigured or the agent isn't logged into Neptune,
 `resolve_cron_scheduler()` falls back to the built-in ticker (logged warning) —
 cron never loses its trigger. Recurring jobs re-arm after each fire; `repeat`-N
 jobs stop cleanly when the count is exhausted (no orphaned one-shot). The full
-agent↔Nous wire contract lives in `docs/chronos-managed-cron-contract.md`.
+agent↔Neptune wire contract lives in `docs/chronos-managed-cron-contract.md`.
 
 ### Fresh Session Isolation
 
@@ -200,7 +200,7 @@ Create a daily funding report → attach "ai-funding-daily-report" skill
 Jobs can also attach a Python script via the `script` field. The script runs *before* each agent turn, and its stdout is injected into the prompt as context. This enables data collection and change detection patterns:
 
 ```python
-# ~/.lucifer/scripts/check_competitors.py
+# ~/.neptune/scripts/check_competitors.py
 import requests, json
 # Fetch competitor release notes, diff against last run
 # Print summary to stdout — agent analyzes and reports
@@ -209,11 +209,11 @@ import requests, json
 The script timeout defaults to 3600 seconds (1 hour). `_get_script_timeout()` resolves the limit through a three-layer chain:
 
 1. **Module-level override** — `_SCRIPT_TIMEOUT` (for tests/monkeypatching). Only used when it differs from the default.
-2. **Environment variable** — `LUCIFER_CRON_SCRIPT_TIMEOUT`
+2. **Environment variable** — `NEPTUNE_CRON_SCRIPT_TIMEOUT`
 3. **Config** — `cron.script_timeout_seconds` in `config.yaml` (read via `load_config()`)
 4. **Default** — 3600 seconds (1 hour)
 
-This timeout bounds the **pre-run script only**, not the agent. Skill-based / LLM-driven jobs run on a separate *inactivity*-based budget (`LUCIFER_CRON_TIMEOUT`, default 600s of idle time, `0` = unlimited) — they can run for hours as long as they keep calling tools or streaming tokens, and are only killed after the configured idle period with no activity. Scripts are dispatched to a persistent thread pool (not held under the tick lock), so a long-running script does not block other due jobs from firing.
+This timeout bounds the **pre-run script only**, not the agent. Skill-based / LLM-driven jobs run on a separate *inactivity*-based budget (`NEPTUNE_CRON_TIMEOUT`, default 600s of idle time, `0` = unlimited) — they can run for hours as long as they keep calling tools or streaming tokens, and are only killed after the configured idle period with no activity. Scripts are dispatched to a persistent thread pool (not held under the tick lock), so a long-running script does not block other due jobs from firing.
 
 ### Provider Recovery
 
@@ -235,7 +235,7 @@ Most platforms also accept an optional thread/topic as a third segment: `platfor
 | Target | Syntax | Example |
 |--------|--------|---------|
 | Origin chat | `origin` | Deliver to the chat where the job was created |
-| Local file | `local` | Save to `~/.lucifer/cron/output/` |
+| Local file | `local` | Save to `~/.neptune/cron/output/` |
 | Telegram | `telegram`, `telegram:<chat_id>`, `telegram:<chat_id>:<thread_id>`, `telegram:@username` | `telegram:-1001234567890:17585` |
 | Discord | `discord`, `discord:#channel`, `discord:<channel_id>`, `discord:<channel_id>:<thread_id>` | `discord:#engineering` |
 | Slack | `slack`, `slack:#channel`, `slack:<channel_id>`, `slack:<channel_id>:<thread_ts>` | `slack:#engineering` |
@@ -280,20 +280,20 @@ Cron-run sessions have the `cronjob` toolset disabled. This prevents:
 
 ## Locking
 
-The scheduler uses cross-process file-based locking (`fcntl.flock` on Unix, `msvcrt.locking` on Windows) to prevent overlapping ticks from executing the same due-job batch twice — even between the gateway's in-process ticker and a standalone `lucifer cron` / manual `tick()` call. If the lock cannot be acquired, `tick()` returns 0 immediately.
+The scheduler uses cross-process file-based locking (`fcntl.flock` on Unix, `msvcrt.locking` on Windows) to prevent overlapping ticks from executing the same due-job batch twice — even between the gateway's in-process ticker and a standalone `neptune cron` / manual `tick()` call. If the lock cannot be acquired, `tick()` returns 0 immediately.
 
 ## CLI Interface
 
-The `lucifer cron` CLI provides direct job management:
+The `neptune cron` CLI provides direct job management:
 
 ```bash
-lucifer cron list                    # Show all jobs
-lucifer cron create                  # Interactive job creation (alias: add)
-lucifer cron edit <job_id>           # Edit job configuration
-lucifer cron pause <job_id>          # Pause a running job
-lucifer cron resume <job_id>         # Resume a paused job
-lucifer cron run <job_id>            # Trigger immediate execution
-lucifer cron remove <job_id>         # Delete a job
+neptune cron list                    # Show all jobs
+neptune cron create                  # Interactive job creation (alias: add)
+neptune cron edit <job_id>           # Edit job configuration
+neptune cron pause <job_id>          # Pause a running job
+neptune cron resume <job_id>         # Resume a paused job
+neptune cron run <job_id>            # Trigger immediate execution
+neptune cron remove <job_id>         # Delete a job
 ```
 
 ## Related Docs

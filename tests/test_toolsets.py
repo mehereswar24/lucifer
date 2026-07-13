@@ -211,14 +211,14 @@ class TestToolsetConsistency:
             for inc in ts["includes"]:
                 assert inc in TOOLSETS, f"{name} includes unknown toolset '{inc}'"
 
-    def test_lucifer_platforms_share_core_tools(self):
-        """All lucifer-* platform toolsets share the same core tools.
+    def test_neptune_platforms_share_core_tools(self):
+        """All neptune-* platform toolsets share the same core tools.
 
         Platform-specific additions (e.g. ``discord`` / ``discord_admin``
-        on lucifer-discord, gated on DISCORD_BOT_TOKEN) are allowed on top —
+        on neptune-discord, gated on DISCORD_BOT_TOKEN) are allowed on top —
         the invariant is that the core set is identical across platforms.
         """
-        platforms = ["lucifer-cli", "lucifer-telegram", "lucifer-discord", "lucifer-whatsapp", "lucifer-slack", "lucifer-signal", "lucifer-homeassistant"]
+        platforms = ["neptune-cli", "neptune-telegram", "neptune-discord", "neptune-whatsapp", "neptune-slack", "neptune-signal", "neptune-homeassistant"]
         tool_sets = [set(TOOLSETS[p]["tools"]) for p in platforms]
         # All platforms must contain the shared core; platform-specific
         # extras are OK (subset check, not equality).
@@ -248,11 +248,11 @@ class TestPluginToolsets:
 
 
 class TestDefaultPlatformWebSearchCoverage:
-    def test_lucifer_whatsapp_toolset_includes_web_search(self):
-        assert "web_search" in resolve_toolset("lucifer-whatsapp")
+    def test_neptune_whatsapp_toolset_includes_web_search(self):
+        assert "web_search" in resolve_toolset("neptune-whatsapp")
 
-    def test_lucifer_api_server_toolset_includes_web_search(self):
-        assert "web_search" in resolve_toolset("lucifer-api-server")
+    def test_neptune_api_server_toolset_includes_web_search(self):
+        assert "web_search" in resolve_toolset("neptune-api-server")
 
 
 class TestResolveToolsetIncludeRegistry:

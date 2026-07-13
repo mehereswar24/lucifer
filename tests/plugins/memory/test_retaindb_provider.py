@@ -7,12 +7,12 @@ import agent.file_safety as fs
 from plugins.memory.retaindb import RetainDBMemoryProvider
 
 
-def test_upload_file_rejects_lucifer_credential_store(tmp_path, monkeypatch):
-    lucifer_home = tmp_path / "lucifer_home"
-    lucifer_home.mkdir()
-    auth_json = lucifer_home / "auth.json"
+def test_upload_file_rejects_neptune_credential_store(tmp_path, monkeypatch):
+    neptune_home = tmp_path / "neptune_home"
+    neptune_home.mkdir()
+    auth_json = neptune_home / "auth.json"
     auth_json.write_text('{"OPENAI_API_KEY":"sk-test-secret"}', encoding="utf-8")
-    monkeypatch.setattr(fs, "_lucifer_home_path", lambda: lucifer_home)
+    monkeypatch.setattr(fs, "_neptune_home_path", lambda: neptune_home)
 
     provider = RetainDBMemoryProvider()
     provider._client = MagicMock()

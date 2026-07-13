@@ -36,9 +36,9 @@ moa:
 
 
 def _facade(monkeypatch, tmp_path, on_call=None):
-    home = tmp_path / ".lucifer"
+    home = tmp_path / ".neptune"
     _write_cfg(home)
-    monkeypatch.setenv("LUCIFER_HOME", str(home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(home))
     calls = []
 
     def fake_call_llm(**kwargs):

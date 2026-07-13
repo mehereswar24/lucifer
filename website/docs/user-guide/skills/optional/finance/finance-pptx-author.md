@@ -14,10 +14,10 @@ Build PowerPoint decks headless with python-pptx. Pairs with excel-author for mo
 
 | | |
 |---|---|
-| Source | Optional — install with `lucifer skills install official/finance/pptx-author` |
+| Source | Optional — install with `neptune skills install official/finance/pptx-author` |
 | Path | `optional-skills/finance/pptx-author` |
 | Version | `1.0.0` |
-| Author | Anthropic (adapted by Nous Research) |
+| Author | Anthropic (adapted by Neptune) |
 | License | Apache-2.0 |
 | Platforms | linux, macos, windows |
 | Tags | `powerpoint`, `pptx`, `python-pptx`, `presentation`, `finance` |
@@ -26,7 +26,7 @@ Build PowerPoint decks headless with python-pptx. Pairs with excel-author for mo
 ## Reference: full SKILL.md
 
 :::info
-The following is the complete skill definition that Lucifer loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
+The following is the complete skill definition that Neptune loads when this skill is triggered. This is what the agent sees as instructions when the skill is active.
 :::
 
 # pptx-author

@@ -32,26 +32,26 @@ def _restore_tool_and_agent_modules():
     original_modules = {
         name: module
         for name, module in sys.modules.items()
-        if name in {"tools", "agent", "lucifer_cli"}
+        if name in {"tools", "agent", "neptune_cli"}
         or name.startswith("tools.")
         or name.startswith("agent.")
-        or name.startswith("lucifer_cli.")
+        or name.startswith("neptune_cli.")
     }
     try:
         yield
     finally:
-        _reset_modules(("tools", "agent", "lucifer_cli"))
+        _reset_modules(("tools", "agent", "neptune_cli"))
         sys.modules.update(original_modules)
 
 
 def _install_fake_tools_package(*, credential_mounts=None):
-    _reset_modules(("tools", "agent", "lucifer_cli"))
+    _reset_modules(("tools", "agent", "neptune_cli"))
 
-    lucifer_cli = types.ModuleType("lucifer_cli")
-    lucifer_cli.__path__ = []  # type: ignore[attr-defined]
-    sys.modules["lucifer_cli"] = lucifer_cli
-    sys.modules["lucifer_cli.config"] = types.SimpleNamespace(
-        get_lucifer_home=lambda: Path(tempfile.gettempdir()) / "lucifer-home",
+    neptune_cli = types.ModuleType("neptune_cli")
+    neptune_cli.__path__ = []  # type: ignore[attr-defined]
+    sys.modules["neptune_cli"] = neptune_cli
+    sys.modules["neptune_cli.config"] = types.SimpleNamespace(
+        get_neptune_home=lambda: Path(tempfile.gettempdir()) / "neptune-home",
     )
 
     tools_package = types.ModuleType("tools")
@@ -83,7 +83,7 @@ def _install_fake_tools_package(*, credential_mounts=None):
         resolve_managed_tool_gateway=lambda vendor: types.SimpleNamespace(
             vendor=vendor,
             gateway_origin="https://modal-gateway.example.com",
-            nous_user_token="user-token",
+            neptune_user_token="user-token",
             managed_mode=True,
         )
     )
@@ -280,7 +280,7 @@ def test_managed_modal_rejects_host_credential_passthrough():
     _install_fake_tools_package(
         credential_mounts=[{
             "host_path": "/tmp/token.json",
-            "container_path": "/root/.lucifer/token.json",
+            "container_path": "/root/.neptune/token.json",
         }]
     )
     managed_modal = _load_tool_module("tools.environments.managed_modal", "environments/managed_modal.py")

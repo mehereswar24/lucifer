@@ -95,8 +95,8 @@ def register(ctx) -> None:
         setup_fn=_register_meet_cli,
         handler_fn=_meet_command,
         description=(
-            "Let the lucifer agent join a Google Meet call and scrape live "
-            "captions into a transcript. See: lucifer meet setup"
+            "Let the neptune agent join a Google Meet call and scrape live "
+            "captions into a transcript. See: neptune meet setup"
         ),
     )
 

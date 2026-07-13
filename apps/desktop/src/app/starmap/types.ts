@@ -1,6 +1,6 @@
 import type { SimulationLinkDatum, SimulationNodeDatum } from 'd3-force'
 
-import type { StarmapGraph, StarmapNode } from '@/types/lucifer'
+import type { StarmapGraph, StarmapNode } from '@/types/neptune'
 
 export type MemoryCard = StarmapGraph['memory'][number]
 

@@ -14,10 +14,10 @@ description: "通过 SearXNG 免费元搜索 — 聚合 70+ 搜索引擎的结�
 
 | | |
 |---|---|
-| 来源 | 可选 — 使用 `lucifer skills install official/research/searxng-search` 安装 |
+| 来源 | 可选 — 使用 `neptune skills install official/research/searxng-search` 安装 |
 | 路径 | `optional-skills/research/searxng-search` |
 | 版本 | `1.0.0` |
-| 作者 | lucifer-agent |
+| 作者 | neptune-agent |
 | 许可证 | MIT |
 | 平台 | linux, macos |
 | 标签 | `search`, `searxng`, `meta-search`, `self-hosted`, `free`, `fallback` |
@@ -26,7 +26,7 @@ description: "通过 SearXNG 免费元搜索 — 聚合 70+ 搜索引擎的结�
 ## 参考：完整 SKILL.md
 
 :::info
-以下是 Lucifer 在触发此 skill 时加载的完整 skill 定义。这是 skill 激活时 agent 所看到的指令内容。
+以下是 Neptune 在触发此 skill 时加载的完整 skill 定义。这是 skill 激活时 agent 所看到的指令内容。
 :::
 
 # SearXNG Search

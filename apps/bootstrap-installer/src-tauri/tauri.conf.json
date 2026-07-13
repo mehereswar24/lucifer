@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Lucifer",
+  "productName": "Neptune",
   "version": "0.0.1",
-  "identifier": "com.nousresearch.lucifer.setup",
+  "identifier": "com.nousresearch.neptune.setup",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:5175",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Lucifer",
+        "title": "Neptune",
         "width": 880,
         "height": 620,
         "minWidth": 720,
@@ -34,10 +34,10 @@
   "bundle": {
     "active": true,
     "category": "DeveloperTool",
-    "shortDescription": "Lucifer",
-    "longDescription": "Installs Lucifer Agent on your machine. Drives scripts/install.ps1 (Windows) and scripts/install.sh (macOS/Linux).",
-    "publisher": "Nous Research",
-    "copyright": "Copyright © 2026 Nous Research",
+    "shortDescription": "Neptune",
+    "longDescription": "Installs Neptune Agent on your machine. Drives scripts/install.ps1 (Windows) and scripts/install.sh (macOS/Linux).",
+    "publisher": "Neptune",
+    "copyright": "Copyright © 2026 Neptune",
     "targets": [
       "app",
       "dmg",

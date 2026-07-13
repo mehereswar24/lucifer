@@ -1,9 +1,9 @@
 import { atom } from 'nanostores'
 
-import { getActionStatus, restartGateway } from '@/lucifer'
+import { getActionStatus, restartGateway } from '@/neptune'
 import { translateNow } from '@/i18n'
 import { notifyError } from '@/store/notifications'
-import type { ActionResponse } from '@/types/lucifer'
+import type { ActionResponse } from '@/types/neptune'
 
 const POLL_ATTEMPTS = 18
 const POLL_INTERVAL_MS = 1200

@@ -1,13 +1,13 @@
 import type {
-  LuciferConnection,
-  LuciferReadDirResult,
-  LuciferReadFileTextResult,
-  LuciferSelectPathsOptions
+  NeptuneConnection,
+  NeptuneReadDirResult,
+  NeptuneReadFileTextResult,
+  NeptuneSelectPathsOptions
 } from '@/global'
 import { $connection } from '@/store/session'
 
 export interface DesktopFsRemotePicker {
-  selectPaths: (options?: LuciferSelectPathsOptions) => Promise<string[]>
+  selectPaths: (options?: NeptuneSelectPathsOptions) => Promise<string[]>
 }
 
 let remotePicker: DesktopFsRemotePicker | null = null
@@ -16,7 +16,7 @@ export function setDesktopFsRemotePicker(next: DesktopFsRemotePicker | null) {
   remotePicker = next
 }
 
-function connectionCacheKey(connection: LuciferConnection | null) {
+function connectionCacheKey(connection: NeptuneConnection | null) {
   if (!connection) {
     return 'local:'
   }
@@ -43,10 +43,10 @@ function fsPath(endpoint: string, filePath: string) {
 }
 
 function bridge() {
-  const desktop = window.luciferDesktop
+  const desktop = window.neptuneDesktop
 
   if (!desktop) {
-    throw new Error('Lucifer Desktop bridge is unavailable')
+    throw new Error('Neptune Desktop bridge is unavailable')
   }
 
   return desktop
@@ -58,20 +58,20 @@ function remoteFsApi<T>(path: string, body?: Record<string, unknown>): Promise<T
   )
 }
 
-export async function readDesktopDir(path: string): Promise<LuciferReadDirResult> {
+export async function readDesktopDir(path: string): Promise<NeptuneReadDirResult> {
   if (!isDesktopFsRemoteMode()) {
     return bridge().readDir(path)
   }
 
-  return remoteFsApi<LuciferReadDirResult>(fsPath('list', path))
+  return remoteFsApi<NeptuneReadDirResult>(fsPath('list', path))
 }
 
-export async function readDesktopFileText(path: string): Promise<LuciferReadFileTextResult> {
+export async function readDesktopFileText(path: string): Promise<NeptuneReadFileTextResult> {
   if (!isDesktopFsRemoteMode()) {
     return bridge().readFileText(path)
   }
 
-  return remoteFsApi<LuciferReadFileTextResult>(fsPath('read-text', path))
+  return remoteFsApi<NeptuneReadFileTextResult>(fsPath('read-text', path))
 }
 
 // Save UTF-8 text back to a file. Local writes go through the hardened Electron
@@ -171,7 +171,7 @@ export async function desktopFileDiff(repoRoot: string, filePath: string): Promi
   return git?.fileDiff ? git.fileDiff(repoRoot, filePath) : ''
 }
 
-export async function selectDesktopPaths(options?: LuciferSelectPathsOptions): Promise<string[]> {
+export async function selectDesktopPaths(options?: NeptuneSelectPathsOptions): Promise<string[]> {
   const desktop = bridge()
 
   if (!isDesktopFsRemoteMode()) {

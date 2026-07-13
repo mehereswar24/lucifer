@@ -21,7 +21,7 @@ import os
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from lucifer_state import SessionDB
+from neptune_state import SessionDB
 
 
 def _build_agent_with_db(db: SessionDB, session_id: str, platform: str = "telegram"):
@@ -72,9 +72,9 @@ class TestGoalMigratesOnRotation:
         agent = _build_agent_with_db(db, parent)
 
         # Set a persistent goal on the parent via the real persistence path.
-        with patch.dict(os.environ, {"LUCIFER_HOME": str(tmp_path / ".lucifer")}):
-            (tmp_path / ".lucifer").mkdir(exist_ok=True)
-            import lucifer_cli.goals as goals
+        with patch.dict(os.environ, {"NEPTUNE_HOME": str(tmp_path / ".neptune")}):
+            (tmp_path / ".neptune").mkdir(exist_ok=True)
+            import neptune_cli.goals as goals
             goals._DB_CACHE.clear()
             # Point the goal DB at the same state.db the agent uses.
             with patch.object(goals, "_get_session_db", return_value=db):

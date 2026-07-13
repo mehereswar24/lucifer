@@ -186,7 +186,7 @@ class TestInterruptedReplayFiltering:
                         "id": "call_1",
                         "function": {
                             "name": "terminal",
-                            "arguments": '{"command": "docker restart lucifer-agent"}',
+                            "arguments": '{"command": "docker restart neptune-agent"}',
                         },
                     },
                 ],
@@ -223,7 +223,7 @@ class TestInterruptedReplayFiltering:
                         "id": "call_2",
                         "function": {
                             "name": "terminal",
-                            "arguments": '{"command": "systemctl restart lucifer"}',
+                            "arguments": '{"command": "systemctl restart neptune"}',
                         },
                     },
                 ],

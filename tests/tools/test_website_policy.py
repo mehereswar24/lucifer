@@ -88,7 +88,7 @@ def test_check_website_access_supports_wildcard_subdomains_only(tmp_path):
 
 
 def test_default_config_exposes_website_blocklist_shape():
-    from lucifer_cli.config import DEFAULT_CONFIG
+    from neptune_cli.config import DEFAULT_CONFIG
 
     website_blocklist = DEFAULT_CONFIG["security"]["website_blocklist"]
     assert website_blocklist["enabled"] is False
@@ -241,10 +241,10 @@ def test_load_website_blocklist_wraps_shared_file_read_errors(tmp_path, monkeypa
     assert result["rules"] == []  # shared file rules skipped
 
 
-def test_check_website_access_uses_dynamic_lucifer_home(monkeypatch, tmp_path):
-    lucifer_home = tmp_path / "lucifer-home"
-    lucifer_home.mkdir()
-    (lucifer_home / "config.yaml").write_text(
+def test_check_website_access_uses_dynamic_neptune_home(monkeypatch, tmp_path):
+    neptune_home = tmp_path / "neptune-home"
+    neptune_home.mkdir()
+    (neptune_home / "config.yaml").write_text(
         yaml.safe_dump(
             {
                 "security": {
@@ -259,11 +259,11 @@ def test_check_website_access_uses_dynamic_lucifer_home(monkeypatch, tmp_path):
         encoding="utf-8",
     )
 
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
-    # Invalidate the module-level cache so the new LUCIFER_HOME is picked up.
+    # Invalidate the module-level cache so the new NEPTUNE_HOME is picked up.
     # A prior test may have cached a default policy (enabled=False) under the
-    # old LUCIFER_HOME set by the autouse _isolate_lucifer_home fixture.
+    # old NEPTUNE_HOME set by the autouse _isolate_neptune_home fixture.
     from tools.website_policy import invalidate_cache
     invalidate_cache()
 
@@ -505,8 +505,8 @@ def test_check_website_access_fails_open_on_malformed_config(tmp_path, monkeypat
     with pytest.raises(WebsitePolicyError):
         check_website_access("https://example.com", config_path=config_path)
 
-    # Simulate default path by pointing LUCIFER_HOME to tmp_path
-    monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+    # Simulate default path by pointing NEPTUNE_HOME to tmp_path
+    monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
     from tools import website_policy
     website_policy.invalidate_cache()
 

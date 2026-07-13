@@ -1,10 +1,10 @@
-"""Native Spotify tools for Lucifer (registered via plugins/spotify)."""
+"""Native Spotify tools for Neptune (registered via plugins/spotify)."""
 
 from __future__ import annotations
 
 from typing import Any, List
 
-from lucifer_cli.auth import get_auth_status
+from neptune_cli.auth import get_auth_status
 from plugins.spotify.client import (
     SpotifyAPIError,
     SpotifyAuthRequiredError,

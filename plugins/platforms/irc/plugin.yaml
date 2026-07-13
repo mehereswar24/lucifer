@@ -3,24 +3,24 @@ label: IRC
 kind: platform
 version: 1.0.0
 description: >
-  IRC gateway adapter for Lucifer Agent.
+  IRC gateway adapter for Neptune Agent.
   Connects to an IRC server and relays messages between an IRC channel
-  (or DMs) and the Lucifer agent.  No external dependencies — uses
+  (or DMs) and the Neptune agent.  No external dependencies — uses
   Python's stdlib asyncio for the IRC protocol.
-author: Nous Research
-# ``requires_env`` entries are surfaced in ``lucifer config`` UI via the
-# platform-plugin env var injector in ``lucifer_cli/config.py``.
+author: Neptune
+# ``requires_env`` entries are surfaced in ``neptune config`` UI via the
+# platform-plugin env var injector in ``neptune_cli/config.py``.
 requires_env:
   - name: IRC_SERVER
     description: "IRC server hostname (e.g. irc.libera.chat)"
     prompt: "IRC server"
     password: false
   - name: IRC_CHANNEL
-    description: "Channel to join (e.g. #lucifer — comma-separate for multiple)"
+    description: "Channel to join (e.g. #neptune — comma-separate for multiple)"
     prompt: "IRC channel"
     password: false
   - name: IRC_NICKNAME
-    description: "Bot nickname on IRC (default: lucifer-bot)"
+    description: "Bot nickname on IRC (default: neptune-bot)"
     prompt: "Bot nickname"
     password: false
 optional_env:

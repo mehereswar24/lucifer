@@ -45,15 +45,15 @@ from utils import base_url_host_matches, base_url_hostname
 import fire
 from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn, TimeElapsedColumn, TimeRemainingColumn
 from rich.console import Console
-from lucifer_constants import OPENROUTER_BASE_URL, get_lucifer_home
+from neptune_constants import OPENROUTER_BASE_URL, get_neptune_home
 from agent.retry_utils import jittered_backoff
 
-# Load .env from LUCIFER_HOME first, then project root as a dev fallback.
-from lucifer_cli.env_loader import load_lucifer_dotenv
+# Load .env from NEPTUNE_HOME first, then project root as a dev fallback.
+from neptune_cli.env_loader import load_neptune_dotenv
 
-_lucifer_home = get_lucifer_home()
+_neptune_home = get_neptune_home()
 _project_env = Path(__file__).parent / ".env"
-load_lucifer_dotenv(lucifer_home=_lucifer_home, project_env=_project_env)
+load_neptune_dotenv(neptune_home=_neptune_home, project_env=_project_env)
 
 
 def _effective_temperature_for_model(
@@ -386,7 +386,7 @@ class TrajectoryCompressor:
             if client is None:
                 raise RuntimeError(
                     f"Provider '{provider}' is not configured. "
-                    f"Check your API key or run: lucifer setup")
+                    f"Check your API key or run: neptune setup")
             self.client = None  # Not used directly
             self.async_client = None  # Not used directly
         else:
@@ -433,7 +433,7 @@ class TrajectoryCompressor:
         if base_url_host_matches(url, "openrouter.ai"):
             return "openrouter"
         if base_url_host_matches(url, "nousresearch.com"):
-            return "nous"
+            return "neptune"
         if (
             base_url_hostname(url) == "chatgpt.com"
             and "/backend-api/codex" in url.lower()

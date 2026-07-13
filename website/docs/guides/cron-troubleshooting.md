@@ -1,7 +1,7 @@
 ---
 sidebar_position: 12
 title: "Cron Troubleshooting"
-description: "Diagnose and fix common Lucifer cron issues — jobs not firing, delivery failures, skill loading errors, and performance problems"
+description: "Diagnose and fix common Neptune cron issues — jobs not firing, delivery failures, skill loading errors, and performance problems"
 ---
 
 # Cron Troubleshooting
@@ -15,7 +15,7 @@ When a cron job isn't behaving as expected, work through these checks in order. 
 ### Check 1: Verify the job exists and is active
 
 ```bash
-lucifer cron list
+neptune cron list
 ```
 
 Look for the job and confirm its state is `[active]` (not `[paused]` or `[completed]`). If it shows `[completed]`, the repeat count may be exhausted — edit the job to reset it.
@@ -38,7 +38,7 @@ If the job fires once and then disappears from the list, it's a one-shot schedul
 
 Cron jobs are fired by the gateway's background ticker thread, which ticks every 60 seconds. A regular CLI chat session does **not** automatically fire cron jobs.
 
-If you're expecting jobs to fire automatically, you need a running gateway (`lucifer gateway` for foreground, or `lucifer gateway start` for the installed service). For one-off debugging, you can manually trigger a tick with `lucifer cron tick`.
+If you're expecting jobs to fire automatically, you need a running gateway (`neptune gateway` for foreground, or `neptune gateway start` for the installed service). For one-off debugging, you can manually trigger a tick with `neptune cron tick`.
 
 ### Check 4: Check the system clock and timezone
 
@@ -46,7 +46,7 @@ Jobs use the local timezone. If your machine's clock is wrong or in a different 
 
 ```bash
 date
-lucifer cron list   # Compare next_run times with local time
+neptune cron list   # Compare next_run times with local time
 ```
 
 ---
@@ -59,20 +59,20 @@ Delivery targets are case-sensitive and require the correct platform to be confi
 
 | Target | Requires |
 |--------|----------|
-| `telegram` | `TELEGRAM_BOT_TOKEN` in `~/.lucifer/.env` |
-| `discord` | `DISCORD_BOT_TOKEN` in `~/.lucifer/.env` |
-| `slack` | `SLACK_BOT_TOKEN` in `~/.lucifer/.env` |
+| `telegram` | `TELEGRAM_BOT_TOKEN` in `~/.neptune/.env` |
+| `discord` | `DISCORD_BOT_TOKEN` in `~/.neptune/.env` |
+| `slack` | `SLACK_BOT_TOKEN` in `~/.neptune/.env` |
 | `whatsapp` | WhatsApp gateway configured |
 | `signal` | Signal gateway configured |
 | `matrix` | Matrix homeserver configured |
 | `email` | SMTP configured in `config.yaml` |
 | `sms` | SMS provider configured |
-| `local` | Write access to `~/.lucifer/cron/output/` |
+| `local` | Write access to `~/.neptune/cron/output/` |
 | `origin` | Delivers to the chat where the job was created |
 
 Other supported platforms include `mattermost`, `homeassistant`, `dingtalk`, `feishu`, `wecom`, `weixin`, `bluebubbles`, `qqbot`, and `webhook`. You can also target a specific chat with `platform:chat_id` syntax (e.g., `telegram:-1001234567890`).
 
-If delivery fails, the job still runs — it just won't send anywhere. Check `lucifer cron list` for updated `last_error` field (if available).
+If delivery fails, the job still runs — it just won't send anywhere. Check `neptune cron list` for updated `last_error` field (if available).
 
 ### Check 2: Check `[SILENT]` usage
 
@@ -104,14 +104,14 @@ cron:
 ### Check 1: Verify skills are installed
 
 ```bash
-lucifer skills list
+neptune skills list
 ```
 
-Skills must be installed before they can be attached to cron jobs. If a skill is missing, install it first with `lucifer skills install <skill-name>` or via `/skills` in the CLI.
+Skills must be installed before they can be attached to cron jobs. If a skill is missing, install it first with `neptune skills install <skill-name>` or via `/skills` in the CLI.
 
 ### Check 2: Check skill name vs. skill folder name
 
-Skill names are case-sensitive and must match the installed skill's folder name. If your job specifies `ai-funding-daily-report` but the skill folder is `ai-funding-daily-report`, confirm the exact name from `lucifer skills list`.
+Skill names are case-sensitive and must match the installed skill's folder name. If your job specifies `ai-funding-daily-report` but the skill folder is `ai-funding-daily-report`, confirm the exact name from `neptune skills list`.
 
 ### Check 3: Skills that require interactive tools
 
@@ -138,26 +138,26 @@ In this example, `context-skill` loads before `target-skill`.
 If a job ran and failed, you may see error context in:
 
 1. The chat where the job delivers (if delivery succeeded)
-2. `~/.lucifer/logs/agent.log` for scheduler messages (or `errors.log` for warnings)
-3. The job's `last_run` metadata via `lucifer cron list`
+2. `~/.neptune/logs/agent.log` for scheduler messages (or `errors.log` for warnings)
+3. The job's `last_run` metadata via `neptune cron list`
 
 ### Check 2: Common error patterns
 
 **"No such file or directory" for scripts**
-The `script` path must be an absolute path (or relative to the Lucifer config directory). Verify:
+The `script` path must be an absolute path (or relative to the Neptune config directory). Verify:
 ```bash
-ls ~/.lucifer/scripts/your-script.py   # Must exist
-lucifer cron edit <job_id> --script ~/.lucifer/scripts/your-script.py
+ls ~/.neptune/scripts/your-script.py   # Must exist
+neptune cron edit <job_id> --script ~/.neptune/scripts/your-script.py
 ```
 
 **"Skill not found" at job execution**
-The skill must be installed on the machine running the scheduler. If you move between machines, skills don't automatically sync — reinstall them with `lucifer skills install <skill-name>`.
+The skill must be installed on the machine running the scheduler. If you move between machines, skills don't automatically sync — reinstall them with `neptune skills install <skill-name>`.
 
 **Job runs but delivers nothing**
 Likely a delivery target issue (see Delivery Failures above), no output, or a response containing the cron quiet marker `[SILENT]`.
 
 **Job hangs or times out**
-The scheduler uses an inactivity-based timeout (default 600s, configurable via `LUCIFER_CRON_TIMEOUT` env var, `0` for unlimited). The agent can run as long as it's actively calling tools — the timer only fires after sustained inactivity. Long-running jobs should use scripts to handle data collection and deliver only the result.
+The scheduler uses an inactivity-based timeout (default 600s, configurable via `NEPTUNE_CRON_TIMEOUT` env var, `0` for unlimited). The agent can run as long as it's actively calling tools — the timer only fires after sustained inactivity. Long-running jobs should use scripts to handle data collection and deliver only the result.
 
 ### Check 3: Lock contention
 
@@ -165,17 +165,17 @@ The scheduler uses file-based locking to prevent overlapping ticks. If two gatew
 
 Kill duplicate gateway processes:
 ```bash
-ps aux | grep lucifer
+ps aux | grep neptune
 # Kill duplicate processes, keep only one
 ```
 
 ### Check 4: Permissions on jobs.json
 
-Jobs are stored in `~/.lucifer/cron/jobs.json`. If this file is not readable/writable by your user, the scheduler will fail silently:
+Jobs are stored in `~/.neptune/cron/jobs.json`. If this file is not readable/writable by your user, the scheduler will fail silently:
 
 ```bash
-ls -la ~/.lucifer/cron/jobs.json
-chmod 600 ~/.lucifer/cron/jobs.json   # Your user should own it
+ls -la ~/.neptune/cron/jobs.json
+chmod 600 ~/.neptune/cron/jobs.json   # Your user should own it
 ```
 
 ---
@@ -199,11 +199,11 @@ Scripts that dump megabytes of output will slow down the agent and may hit token
 ## Diagnostic Commands
 
 ```bash
-lucifer cron list                    # Show all jobs, states, next_run times
-lucifer cron run <job_id>            # Schedule for next tick (for testing)
-lucifer cron edit <job_id>           # Fix configuration issues
-lucifer logs                         # View recent Lucifer logs
-lucifer skills list                  # Verify installed skills
+neptune cron list                    # Show all jobs, states, next_run times
+neptune cron run <job_id>            # Schedule for next tick (for testing)
+neptune cron edit <job_id>           # Fix configuration issues
+neptune logs                         # View recent Neptune logs
+neptune skills list                  # Verify installed skills
 ```
 
 ---
@@ -212,9 +212,9 @@ lucifer skills list                  # Verify installed skills
 
 If you've worked through this guide and the issue persists:
 
-1. Run the job with `lucifer cron run <job_id>` (fires on next gateway tick) and watch for errors in the chat output
-2. Check `~/.lucifer/logs/agent.log` for scheduler messages and `~/.lucifer/logs/errors.log` for warnings
-3. Open an issue at [github.com/NousResearch/lucifer-agent](https://github.com/NousResearch/lucifer-agent) with:
+1. Run the job with `neptune cron run <job_id>` (fires on next gateway tick) and watch for errors in the chat output
+2. Check `~/.neptune/logs/agent.log` for scheduler messages and `~/.neptune/logs/errors.log` for warnings
+3. Open an issue at [github.com/NousResearch/neptune-agent](https://github.com/NousResearch/neptune-agent) with:
    - The job ID and schedule
    - The delivery target
    - What you expected vs. what happened

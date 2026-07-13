@@ -16,19 +16,19 @@ const getAuxiliaryModels = vi.fn()
 const setModelAssignment = vi.fn()
 const getRecommendedDefaultModel = vi.fn()
 const setEnvVar = vi.fn()
-const getLuciferConfigRecord = vi.fn()
-const saveLuciferConfig = vi.fn()
+const getNeptuneConfigRecord = vi.fn()
+const saveNeptuneConfig = vi.fn()
 const startManualProviderOAuth = vi.fn()
 
-vi.mock('@/lucifer', () => ({
+vi.mock('@/neptune', () => ({
   getGlobalModelInfo: () => getGlobalModelInfo(),
   getGlobalModelOptions: () => getGlobalModelOptions(),
   getAuxiliaryModels: () => getAuxiliaryModels(),
   setModelAssignment: (body: unknown) => setModelAssignment(body),
   getRecommendedDefaultModel: (slug: string) => getRecommendedDefaultModel(slug),
   setEnvVar: (key: string, value: string) => setEnvVar(key, value),
-  getLuciferConfigRecord: () => getLuciferConfigRecord(),
-  saveLuciferConfig: (config: unknown) => saveLuciferConfig(config)
+  getNeptuneConfigRecord: () => getNeptuneConfigRecord(),
+  saveNeptuneConfig: (config: unknown) => saveNeptuneConfig(config)
 }))
 
 vi.mock('@/store/onboarding', () => ({
@@ -36,15 +36,15 @@ vi.mock('@/store/onboarding', () => ({
 }))
 
 beforeEach(() => {
-  getGlobalModelInfo.mockResolvedValue({ provider: 'nous', model: 'lucifer-4' })
+  getGlobalModelInfo.mockResolvedValue({ provider: 'neptune', model: 'neptune-4' })
   getGlobalModelOptions.mockResolvedValue({
     providers: [
       {
-        name: 'Nous',
-        slug: 'nous',
-        models: ['lucifer-4', 'lucifer-4-mini'],
+        name: 'Neptune',
+        slug: 'neptune',
+        models: ['neptune-4', 'neptune-4-mini'],
         authenticated: true,
-        capabilities: { 'lucifer-4': { reasoning: true, fast: true } }
+        capabilities: { 'neptune-4': { reasoning: true, fast: true } }
       },
       // An unconfigured api_key provider — surfaced by the full-universe payload.
       {
@@ -58,14 +58,14 @@ beforeEach(() => {
     ]
   })
   getAuxiliaryModels.mockResolvedValue({
-    main: { provider: 'nous', model: 'lucifer-4' },
+    main: { provider: 'neptune', model: 'neptune-4' },
     tasks: [{ task: 'vision', provider: 'auto', model: '', base_url: '' }]
   })
-  setModelAssignment.mockResolvedValue({ provider: 'nous', model: 'lucifer-4', gateway_tools: [] })
+  setModelAssignment.mockResolvedValue({ provider: 'neptune', model: 'neptune-4', gateway_tools: [] })
   getRecommendedDefaultModel.mockResolvedValue({ provider: 'deepseek', model: 'deepseek-chat', free_tier: null })
   setEnvVar.mockResolvedValue({ ok: true })
-  getLuciferConfigRecord.mockResolvedValue({ agent: { reasoning_effort: 'medium', service_tier: 'normal' } })
-  saveLuciferConfig.mockResolvedValue({ ok: true })
+  getNeptuneConfigRecord.mockResolvedValue({ agent: { reasoning_effort: 'medium', service_tier: 'normal' } })
+  saveNeptuneConfig.mockResolvedValue({ ok: true })
 })
 
 afterEach(() => {
@@ -91,9 +91,9 @@ describe('ModelSettings', () => {
     const triggers = await screen.findAllByRole('combobox')
     fireEvent.click(triggers[0])
 
-    // "Nous" shows in both the trigger and the open list; the unconfigured
+    // "Neptune" shows in both the trigger and the open list; the unconfigured
     // provider + its setup hint are the unique signal of the full universe.
-    expect((await screen.findAllByText('Nous')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Neptune')).length).toBeGreaterThan(0)
     expect(await screen.findByText(/DeepSeek/)).toBeTruthy()
     expect(await screen.findByText(/set up/)).toBeTruthy()
   })
@@ -121,13 +121,13 @@ describe('ModelSettings', () => {
 
   it('writes the profile default speed (service_tier) when the fast switch is toggled', async () => {
     await renderModelSettings()
-    await waitFor(() => expect(getLuciferConfigRecord).toHaveBeenCalled())
+    await waitFor(() => expect(getNeptuneConfigRecord).toHaveBeenCalled())
 
     const fastSwitch = await screen.findByRole('switch')
     fireEvent.click(fastSwitch)
 
     await waitFor(() =>
-      expect(saveLuciferConfig).toHaveBeenCalledWith(
+      expect(saveNeptuneConfig).toHaveBeenCalledWith(
         expect.objectContaining({ agent: expect.objectContaining({ service_tier: 'fast' }) })
       )
     )
@@ -137,17 +137,17 @@ describe('ModelSettings', () => {
     getGlobalModelOptions.mockResolvedValueOnce({
       providers: [
         {
-          name: 'Nous',
-          slug: 'nous',
-          models: ['lucifer-4'],
+          name: 'Neptune',
+          slug: 'neptune',
+          models: ['neptune-4'],
           authenticated: true,
-          capabilities: { 'lucifer-4': { reasoning: false, fast: false } }
+          capabilities: { 'neptune-4': { reasoning: false, fast: false } }
         }
       ]
     })
 
     await renderModelSettings()
-    await waitFor(() => expect(getLuciferConfigRecord).toHaveBeenCalled())
+    await waitFor(() => expect(getNeptuneConfigRecord).toHaveBeenCalled())
 
     expect(screen.queryByRole('switch')).toBeNull()
   })
@@ -168,8 +168,8 @@ describe('ModelSettings', () => {
 
     await waitFor(() =>
       expect(setModelAssignment).toHaveBeenCalledWith({
-        model: 'lucifer-4',
-        provider: 'nous',
+        model: 'neptune-4',
+        provider: 'neptune',
         scope: 'auxiliary',
         task: 'vision'
       })
@@ -181,7 +181,7 @@ describe('ModelSettings', () => {
       provider: 'openrouter',
       model: 'anthropic/claude-opus-4.7',
       gateway_tools: [],
-      stale_aux: [{ task: 'compression', provider: 'nous', model: 'lucifer-4' }]
+      stale_aux: [{ task: 'compression', provider: 'neptune', model: 'neptune-4' }]
     })
 
     await renderModelSettings()
@@ -192,12 +192,12 @@ describe('ModelSettings', () => {
 
     // The switch-time notice names the pinned provider and offers a reset.
     expect(await screen.findByText(/still run on/)).toBeTruthy()
-    expect(screen.getByText('nous')).toBeTruthy()
+    expect(screen.getByText('neptune')).toBeTruthy()
   })
 
   it('shows a persistent banner when a loaded aux slot mismatches the main provider', async () => {
     getAuxiliaryModels.mockResolvedValueOnce({
-      main: { provider: 'nous', model: 'lucifer-4' },
+      main: { provider: 'neptune', model: 'neptune-4' },
       tasks: [{ task: 'curator', provider: 'openrouter', model: 'anthropic/claude-opus-4.7', base_url: '' }]
     })
 

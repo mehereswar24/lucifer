@@ -1,4 +1,4 @@
-import type { StarmapGraph, StarmapNode } from '@/types/lucifer'
+import type { StarmapGraph, StarmapNode } from '@/types/neptune'
 
 import { clamp } from './geometry'
 

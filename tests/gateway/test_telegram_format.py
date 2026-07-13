@@ -197,7 +197,7 @@ async def test_legacy_send_keeps_chunk_indicators_outside_fenced_code_lines(adap
     content = (
         "Intro before code block\n"
         "```text\n"
-        + ("~/.lucifer/skills/github/lucifer-contribution-workflow/SKILL.md\n" * 8)
+        + ("~/.neptune/skills/github/neptune-contribution-workflow/SKILL.md\n" * 8)
         + "```\n"
         "After."
     )
@@ -1124,7 +1124,7 @@ def _guest_test_adapter(*, guest_mode=True, require_mention=True, allowed_chats=
     )
     adapter = object.__new__(TelegramAdapter)
     adapter.config = config
-    adapter._bot = SimpleNamespace(id=999, username="lucifer_bot")
+    adapter._bot = SimpleNamespace(id=999, username="neptune_bot")
     adapter._mention_patterns = adapter._compile_mention_patterns()
     # PR db50af910 added a TELEGRAM_ALLOWED_USERS allowlist gate to
     # _should_process_message. These tests aren't exercising the auth
@@ -1148,14 +1148,14 @@ def _guest_group_message(text, *, chat_id=-100201, entities=None, reply_to_bot=F
     )
 
 
-def _guest_mention_entity(text, mention="@lucifer_bot"):
+def _guest_mention_entity(text, mention="@neptune_bot"):
     return SimpleNamespace(type="mention", offset=text.index(mention), length=len(mention))
 
 
 class TestTelegramGuestMentionGating:
     def test_guest_mode_allows_explicit_mention_outside_allowed_chats(self):
         adapter = _guest_test_adapter(guest_mode=True, allowed_chats=["-100200"])
-        text = "please help @lucifer_bot"
+        text = "please help @neptune_bot"
         message = _guest_group_message(
             text,
             chat_id=-100201,
@@ -1172,7 +1172,7 @@ class TestTelegramGuestMentionGating:
 
     def test_guest_mode_disabled_keeps_allowed_chats_as_hard_gate_for_mentions(self):
         adapter = _guest_test_adapter(guest_mode=False, allowed_chats=["-100200"])
-        text = "please help @lucifer_bot"
+        text = "please help @neptune_bot"
         message = _guest_group_message(
             text,
             chat_id=-100201,
@@ -1184,7 +1184,7 @@ class TestTelegramGuestMentionGating:
     def test_guest_mode_allows_bot_command_entity_outside_allowed_chats(self):
         """``/cmd@botname`` is a ``bot_command`` entity, not ``mention``."""
         adapter = _guest_test_adapter(guest_mode=True, allowed_chats=["-100200"])
-        text = "/status@lucifer_bot"
+        text = "/status@neptune_bot"
         message = _guest_group_message(
             text,
             chat_id=-100201,
@@ -1207,7 +1207,7 @@ class TestTelegramGuestMentionGating:
     def test_guest_mode_allows_mention_in_caption_outside_allowed_chats(self):
         """Media caption @mention should bypass allowed_chats via guest_mode."""
         adapter = _guest_test_adapter(guest_mode=True, allowed_chats=["-100200"])
-        text = "look @lucifer_bot"
+        text = "look @neptune_bot"
         message = _guest_group_message(
             text="",
             chat_id=-100201,

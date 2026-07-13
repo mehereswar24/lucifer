@@ -116,7 +116,7 @@ class TestResolveTaskProviderModel:
         [
             "anthropic",
             "minimax-oauth",
-            "nous",
+            "neptune",
             "openai-codex",
             "qwen-oauth",
             "xai-oauth",
@@ -186,7 +186,7 @@ class TestBuildCallKwargsMaxTokens:
             ("copilot", "gpt-5.5", "https://api.githubcopilot.com"),
             ("custom", "gpt-5", "https://api.openai.com/v1"),
             ("openrouter", "anthropic/claude-sonnet-4.6", "https://openrouter.ai/api/v1"),
-            ("nous", "lucifer-4", "https://inference-api.nousresearch.com/v1"),
+            ("neptune", "neptune-4", "https://inference-api.nousresearch.com/v1"),
             ("custom", "qwen", "http://localhost:8080/v1"),
             ("zai", "glm-4v-flash", "https://open.bigmodel.cn/api/paas/v4"),
         ],
@@ -238,23 +238,23 @@ class TestBuildCallKwargsMaxTokens:
 
 
 class TestNousTagsScoping:
-    def test_tags_injected_when_provider_is_nous(self, monkeypatch):
+    def test_tags_injected_when_provider_is_neptune(self, monkeypatch):
         import agent.auxiliary_client as aux
 
-        monkeypatch.setattr(aux, "auxiliary_is_nous", False)
+        monkeypatch.setattr(aux, "auxiliary_is_neptune", False)
 
         kwargs = aux._build_call_kwargs(
-            provider="nous",
-            model="lucifer-4",
+            provider="neptune",
+            model="neptune-4",
             messages=[{"role": "user", "content": "hi"}],
         )
 
         assert kwargs["extra_body"]["tags"] == aux._nous_portal_tags()
 
-    def test_tags_not_injected_for_gemini_when_main_is_nous(self, monkeypatch):
+    def test_tags_not_injected_for_gemini_when_main_is_neptune(self, monkeypatch):
         import agent.auxiliary_client as aux
 
-        monkeypatch.setattr(aux, "auxiliary_is_nous", True)
+        monkeypatch.setattr(aux, "auxiliary_is_neptune", True)
 
         kwargs = aux._build_call_kwargs(
             provider="gemini",
@@ -264,10 +264,10 @@ class TestNousTagsScoping:
 
         assert "extra_body" not in kwargs
 
-    def test_tags_not_injected_for_openrouter_when_main_is_nous(self, monkeypatch):
+    def test_tags_not_injected_for_openrouter_when_main_is_neptune(self, monkeypatch):
         import agent.auxiliary_client as aux
 
-        monkeypatch.setattr(aux, "auxiliary_is_nous", True)
+        monkeypatch.setattr(aux, "auxiliary_is_neptune", True)
 
         kwargs = aux._build_call_kwargs(
             provider="openrouter",
@@ -291,9 +291,9 @@ class TestNormalizeAuxProvider:
 
 class TestReadCodexAccessToken:
     def test_valid_auth_store(self, tmp_path, monkeypatch):
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -301,18 +301,18 @@ class TestReadCodexAccessToken:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         result = _read_codex_access_token()
         assert result == "tok-123"
 
     def test_pool_without_selected_entry_falls_back_to_auth_store(self, tmp_path, monkeypatch):
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
         valid_jwt = "eyJhbGciOiJSUzI1NiJ9.eyJleHAiOjk5OTk5OTk5OTl9.sig"
         with patch("agent.auxiliary_client._select_pool_entry", return_value=(True, None)), \
-             patch("lucifer_cli.auth._read_codex_tokens", return_value={
+             patch("neptune_cli.auth._read_codex_tokens", return_value={
                  "tokens": {"access_token": valid_jwt, "refresh_token": "refresh"}
              }):
             result = _read_codex_access_token()
@@ -320,18 +320,18 @@ class TestReadCodexAccessToken:
         assert result == valid_jwt
 
     def test_missing_returns_none(self, tmp_path, monkeypatch):
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}}))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}}))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         with patch("agent.auxiliary_client._select_pool_entry", return_value=(False, None)):
             result = _read_codex_access_token()
         assert result is None
 
     def test_empty_token_returns_none(self, tmp_path, monkeypatch):
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -339,7 +339,7 @@ class TestReadCodexAccessToken:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         result = _read_codex_access_token()
         assert result is None
 
@@ -371,9 +371,9 @@ class TestReadCodexAccessToken:
         payload = base64.urlsafe_b64encode(payload_data).rstrip(b"=").decode()
         expired_jwt = f"{header}.{payload}.fakesig"
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -381,7 +381,7 @@ class TestReadCodexAccessToken:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         with patch("agent.auxiliary_client._select_pool_entry", return_value=(False, None)):
             result = _read_codex_access_token()
         assert result is None, "Expired JWT should return None"
@@ -396,9 +396,9 @@ class TestReadCodexAccessToken:
         payload = base64.urlsafe_b64encode(payload_data).rstrip(b"=").decode()
         valid_jwt = f"{header}.{payload}.fakesig"
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -406,15 +406,15 @@ class TestReadCodexAccessToken:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         result = _read_codex_access_token()
         assert result == valid_jwt
 
     def test_non_jwt_token_passes_through(self, tmp_path, monkeypatch):
         """Non-JWT tokens (no dots) should be returned as-is."""
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -422,7 +422,7 @@ class TestReadCodexAccessToken:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         result = _read_codex_access_token()
         assert result == "plain-token-no-jwt"
 
@@ -431,21 +431,21 @@ class TestResolveXaiOAuthForAux:
     def test_uses_pool_backed_credentials_without_singleton(self, tmp_path, monkeypatch):
         """Auxiliary xAI OAuth must see pool-only credentials.
 
-        ``lucifer auth status`` already reports these as logged in; compression
+        ``neptune auth status`` already reports these as logged in; compression
         should not fall through to "no auxiliary provider configured" just
         because the singleton auth-store entry is absent.
         """
         from agent.credential_pool import AUTH_TYPE_OAUTH, PooledCredential, load_pool
-        from lucifer_cli.auth import DEFAULT_XAI_OAUTH_BASE_URL
+        from neptune_cli.auth import DEFAULT_XAI_OAUTH_BASE_URL
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {},
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-        monkeypatch.delenv("LUCIFER_XAI_BASE_URL", raising=False)
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+        monkeypatch.delenv("NEPTUNE_XAI_BASE_URL", raising=False)
         monkeypatch.delenv("XAI_BASE_URL", raising=False)
 
         pool = load_pool("xai-oauth")
@@ -468,16 +468,16 @@ class TestResolveXaiOAuthForAux:
 
     def test_pool_backed_credentials_honor_base_url_env_override(self, tmp_path, monkeypatch):
         from agent.credential_pool import AUTH_TYPE_OAUTH, PooledCredential, load_pool
-        from lucifer_cli.auth import DEFAULT_XAI_OAUTH_BASE_URL
+        from neptune_cli.auth import DEFAULT_XAI_OAUTH_BASE_URL
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {},
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-        monkeypatch.setenv("LUCIFER_XAI_BASE_URL", "https://example.x.ai/v1/")
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+        monkeypatch.setenv("NEPTUNE_XAI_BASE_URL", "https://example.x.ai/v1/")
 
         pool = load_pool("xai-oauth")
         pool.add_entry(PooledCredential(
@@ -630,7 +630,7 @@ class TestResolveProviderClientUniversalModelFallback:
 
     Aux tasks (title generation, vision, session search, etc.) routinely
     reach this function without an explicit model — the user's main
-    provider was picked via ``lucifer model``, no per-task override is
+    provider was picked via ``neptune model``, no per-task override is
     set, and the expectation is "just use my main model for side tasks
     too."  The resolver fills in ``model`` from a 3-step universal
     fallback before any provider branch runs:
@@ -643,7 +643,7 @@ class TestResolveProviderClientUniversalModelFallback:
     ``(None, None)`` on an empty model — both lack a catalog default
     because their accepted-model lists drift on the backend.  That
     silent failure caused ``_resolve_auto`` to drop to its Step-2
-    fallback chain (OpenRouter / Nous / etc.), so aux tasks billed
+    fallback chain (OpenRouter / Neptune / etc.), so aux tasks billed
     against the wrong subscription.
     """
 
@@ -704,7 +704,7 @@ class TestResolveProviderClientUniversalModelFallback:
         assert mock_build.call_args.args[0] == "gpt-5.4"
 
     def test_empty_model_for_catalog_provider_uses_catalog_default(self):
-        """anthropic / nous / openrouter / etc.: catalog default wins
+        """anthropic / neptune / openrouter / etc.: catalog default wins
         over main model when no explicit model is passed.
 
         This preserves the original \"cheap aux model for direct API
@@ -788,9 +788,9 @@ class TestExpiredCodexFallback:
         payload = base64.urlsafe_b64encode(payload_data).rstrip(b"=").decode()
         expired_jwt = f"{header}.{payload}.fakesig"
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -798,7 +798,7 @@ class TestExpiredCodexFallback:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
         # Set up Anthropic as fallback
         monkeypatch.setenv("ANTHROPIC_TOKEN", "sk-ant-oat01-test-fallback")
@@ -831,9 +831,9 @@ class TestExpiredCodexFallback:
         payload = base64.urlsafe_b64encode(payload_data).rstrip(b"=").decode()
         expired_jwt = f"{header}.{payload}.fakesig"
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -841,7 +841,7 @@ class TestExpiredCodexFallback:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         monkeypatch.setenv("OPENROUTER_API_KEY", "or-test-key")
 
         with patch("agent.auxiliary_client.OpenAI") as mock_openai:
@@ -862,9 +862,9 @@ class TestExpiredCodexFallback:
         payload = base64.urlsafe_b64encode(payload_data).rstrip(b"=").decode()
         expired_jwt = f"{header}.{payload}.fakesig"
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -872,7 +872,7 @@ class TestExpiredCodexFallback:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
         # Simulate Ollama or custom endpoint
         with patch("agent.auxiliary_client._resolve_custom_runtime",
@@ -884,10 +884,10 @@ class TestExpiredCodexFallback:
                 assert client is not None
 
 
-    def test_lucifer_oauth_file_sets_oauth_flag(self, monkeypatch):
+    def test_neptune_oauth_file_sets_oauth_flag(self, monkeypatch):
         """OAuth-style tokens should get is_oauth=*** (token is not sk-ant-api-*)."""
         # Mock resolve_anthropic_token to return an OAuth-style token
-        with patch("agent.anthropic_adapter.resolve_anthropic_token", return_value="sk-ant-oat-lucifer-token"), \
+        with patch("agent.anthropic_adapter.resolve_anthropic_token", return_value="sk-ant-oat-neptune-token"), \
              patch("agent.anthropic_adapter.build_anthropic_client") as mock_build, \
              patch("agent.auxiliary_client._select_pool_entry", return_value=(False, None)):
             mock_build.return_value = MagicMock()
@@ -905,9 +905,9 @@ class TestExpiredCodexFallback:
         payload = base64.urlsafe_b64encode(payload_data).rstrip(b"=").decode()
         no_exp_jwt = f"{header}.{payload}.fakesig"
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -915,7 +915,7 @@ class TestExpiredCodexFallback:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         result = _read_codex_access_token()
         assert result == no_exp_jwt, "JWT without exp should pass through"
 
@@ -926,9 +926,9 @@ class TestExpiredCodexFallback:
         payload = base64.urlsafe_b64encode(b"not-json-content").rstrip(b"=").decode()
         bad_jwt = f"{header}.{payload}.fakesig"
 
-        lucifer_home = tmp_path / "lucifer"
-        lucifer_home.mkdir(parents=True, exist_ok=True)
-        (lucifer_home / "auth.json").write_text(json.dumps({
+        neptune_home = tmp_path / "neptune"
+        neptune_home.mkdir(parents=True, exist_ok=True)
+        (neptune_home / "auth.json").write_text(json.dumps({
             "version": 1,
             "providers": {
                 "openai-codex": {
@@ -936,7 +936,7 @@ class TestExpiredCodexFallback:
                 },
             },
         }))
-        monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+        monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
         result = _read_codex_access_token()
         assert result == bad_jwt, "JWT with invalid JSON payload should pass through"
 
@@ -1042,7 +1042,7 @@ class TestGetTextAuxiliaryClient:
         with (
             patch("agent.auxiliary_client.load_pool", return_value=_Pool()),
             patch("agent.auxiliary_client.OpenAI"),
-            patch("lucifer_cli.auth._read_codex_tokens", side_effect=AssertionError("legacy codex store should not run")),
+            patch("neptune_cli.auth._read_codex_tokens", side_effect=AssertionError("legacy codex store should not run")),
         ):
             from agent.auxiliary_client import _build_codex_client
 
@@ -1209,11 +1209,11 @@ class TestAuxiliaryPoolAwareness:
         with (
             patch("agent.auxiliary_client.load_pool", return_value=_Pool()),
             patch("agent.auxiliary_client.OpenAI") as mock_openai,
-            patch("lucifer_cli.models.get_nous_recommended_aux_model", return_value=None),
+            patch("neptune_cli.models.get_nous_recommended_aux_model", return_value=None),
         ):
-            from agent.auxiliary_client import _try_nous
+            from agent.auxiliary_client import _try_neptune
 
-            client, model = _try_nous()
+            client, model = _try_neptune()
 
         assert client is not None
         assert model == "google/gemini-3-flash-preview"
@@ -1255,11 +1255,11 @@ class TestAuxiliaryPoolAwareness:
         with (
             patch("agent.auxiliary_client.load_pool", return_value=pool),
             patch("agent.auxiliary_client.OpenAI") as mock_openai,
-            patch("lucifer_cli.models.get_nous_recommended_aux_model", return_value=None),
+            patch("neptune_cli.models.get_nous_recommended_aux_model", return_value=None),
         ):
-            from agent.auxiliary_client import _try_nous
+            from agent.auxiliary_client import _try_neptune
 
-            client, model = _try_nous()
+            client, model = _try_neptune()
 
         assert pool.refreshed is True
         assert client is not None
@@ -1293,7 +1293,7 @@ class TestAuxiliaryPoolAwareness:
         with (
             patch("agent.auxiliary_client.load_pool", return_value=_Pool()),
             patch(
-                "lucifer_cli.auth.resolve_nous_runtime_credentials",
+                "neptune_cli.auth.resolve_nous_runtime_credentials",
                 side_effect=RuntimeError("no singleton auth"),
             ),
         ):
@@ -1304,18 +1304,18 @@ class TestAuxiliaryPoolAwareness:
         assert runtime is None
 
     def test_try_nous_uses_portal_recommendation_for_text(self):
-        """When the Portal recommends a compaction model, _try_nous honors it."""
+        """When the Portal recommends a compaction model, _try_neptune honors it."""
         fresh_base = "https://inference-api.nousresearch.com/v1"
         with (
             patch("agent.auxiliary_client._read_nous_auth", return_value={"access_token": "***"}),
             patch("agent.auxiliary_client._resolve_nous_runtime_api", return_value=("fresh-agent-key", fresh_base)),
-            patch("lucifer_cli.models.get_nous_recommended_aux_model", return_value="minimax/minimax-m2.7") as mock_rec,
+            patch("neptune_cli.models.get_nous_recommended_aux_model", return_value="minimax/minimax-m2.7") as mock_rec,
             patch("agent.auxiliary_client.OpenAI") as mock_openai,
         ):
-            from agent.auxiliary_client import _try_nous
+            from agent.auxiliary_client import _try_neptune
 
             mock_openai.return_value = MagicMock()
-            client, model = _try_nous(vision=False)
+            client, model = _try_neptune(vision=False)
 
         assert client is not None
         assert model == "minimax/minimax-m2.7"
@@ -1327,11 +1327,11 @@ class TestAuxiliaryPoolAwareness:
         with (
             patch("agent.auxiliary_client._read_nous_auth", return_value={"access_token": "***"}),
             patch("agent.auxiliary_client._resolve_nous_runtime_api", return_value=("fresh-agent-key", fresh_base)),
-            patch("lucifer_cli.models.get_nous_recommended_aux_model", return_value="google/gemini-3-flash-preview") as mock_rec,
+            patch("neptune_cli.models.get_nous_recommended_aux_model", return_value="google/gemini-3-flash-preview") as mock_rec,
             patch("agent.auxiliary_client.OpenAI"),
         ):
-            from agent.auxiliary_client import _try_nous
-            client, model = _try_nous(vision=True)
+            from agent.auxiliary_client import _try_neptune
+            client, model = _try_neptune(vision=True)
 
         assert client is not None
         assert model == "google/gemini-3-flash-preview"
@@ -1343,11 +1343,11 @@ class TestAuxiliaryPoolAwareness:
         with (
             patch("agent.auxiliary_client._read_nous_auth", return_value={"access_token": "***"}),
             patch("agent.auxiliary_client._resolve_nous_runtime_api", return_value=("fresh-agent-key", fresh_base)),
-            patch("lucifer_cli.models.get_nous_recommended_aux_model", side_effect=RuntimeError("portal down")),
+            patch("neptune_cli.models.get_nous_recommended_aux_model", side_effect=RuntimeError("portal down")),
             patch("agent.auxiliary_client.OpenAI"),
         ):
-            from agent.auxiliary_client import _try_nous
-            client, model = _try_nous()
+            from agent.auxiliary_client import _try_neptune
+            client, model = _try_neptune()
 
         assert client is not None
         assert model == "google/gemini-3-flash-preview"
@@ -1358,15 +1358,15 @@ class TestAuxiliaryPoolAwareness:
 
         stale_client = MagicMock()
         stale_client.base_url = "https://inference-api.nousresearch.com/v1"
-        stale_client.chat.completions.create.side_effect = _Auth401("stale nous key")
+        stale_client.chat.completions.create.side_effect = _Auth401("stale neptune key")
 
         fresh_client = MagicMock()
         fresh_client.base_url = "https://inference-api.nousresearch.com/v1"
         fresh_client.chat.completions.create.return_value = {"ok": True}
 
         with (
-            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("nous", "nous-model", None, None, None)),
-            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "nous-model")),
+            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("neptune", "neptune-model", None, None, None)),
+            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "neptune-model")),
             patch("agent.auxiliary_client.OpenAI", return_value=fresh_client),
             patch("agent.auxiliary_client._validate_llm_response", side_effect=lambda resp, _task: resp),
             patch("agent.auxiliary_client._resolve_nous_runtime_api", return_value=("fresh-agent-key", "https://inference-api.nousresearch.com/v1")),
@@ -1381,7 +1381,7 @@ class TestAuxiliaryPoolAwareness:
         assert fresh_client.chat.completions.create.call_count == 1
 
     def test_call_llm_refreshes_nous_after_free_tier_block_when_account_paid(self):
-        from lucifer_cli.nous_account import NousPortalAccountInfo
+        from neptune_cli.neptune_account import NousPortalAccountInfo
 
         class _Payment404(Exception):
             status_code = 404
@@ -1397,13 +1397,13 @@ class TestAuxiliaryPoolAwareness:
         fresh_client.chat.completions.create.return_value = {"ok": True}
 
         with (
-            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("nous", "nous-model", None, None, None)),
-            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "nous-model")),
+            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("neptune", "neptune-model", None, None, None)),
+            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "neptune-model")),
             patch("agent.auxiliary_client.OpenAI", return_value=fresh_client),
             patch("agent.auxiliary_client._validate_llm_response", side_effect=lambda resp, _task: resp),
             patch("agent.auxiliary_client._resolve_nous_runtime_api", return_value=("fresh-agent-key", "https://inference-api.nousresearch.com/v1")),
             patch(
-                "lucifer_cli.nous_account.get_nous_portal_account_info",
+                "neptune_cli.neptune_account.get_nous_portal_account_info",
                 return_value=NousPortalAccountInfo(
                     logged_in=True,
                     source="account_api",
@@ -1428,16 +1428,16 @@ class TestAuxiliaryPoolAwareness:
 
         stale_client = MagicMock()
         stale_client.base_url = "https://inference-api.nousresearch.com/v1"
-        stale_client.chat.completions.create = AsyncMock(side_effect=_Auth401("stale nous key"))
+        stale_client.chat.completions.create = AsyncMock(side_effect=_Auth401("stale neptune key"))
 
         fresh_async_client = MagicMock()
         fresh_async_client.base_url = "https://inference-api.nousresearch.com/v1"
         fresh_async_client.chat.completions.create = AsyncMock(return_value={"ok": True})
 
         with (
-            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("nous", "nous-model", None, None, None)),
-            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "nous-model")),
-            patch("agent.auxiliary_client._to_async_client", return_value=(fresh_async_client, "nous-model")),
+            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("neptune", "neptune-model", None, None, None)),
+            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "neptune-model")),
+            patch("agent.auxiliary_client._to_async_client", return_value=(fresh_async_client, "neptune-model")),
             patch("agent.auxiliary_client._validate_llm_response", side_effect=lambda resp, _task: resp),
             patch("agent.auxiliary_client._resolve_nous_runtime_api", return_value=("fresh-agent-key", "https://inference-api.nousresearch.com/v1")),
         ):
@@ -1452,7 +1452,7 @@ class TestAuxiliaryPoolAwareness:
 
     @pytest.mark.asyncio
     async def test_async_call_llm_refreshes_nous_after_free_tier_block_when_account_paid(self):
-        from lucifer_cli.nous_account import NousPortalAccountInfo
+        from neptune_cli.neptune_account import NousPortalAccountInfo
 
         class _Payment404(Exception):
             status_code = 404
@@ -1468,13 +1468,13 @@ class TestAuxiliaryPoolAwareness:
         fresh_async_client.chat.completions.create = AsyncMock(return_value={"ok": True})
 
         with (
-            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("nous", "nous-model", None, None, None)),
-            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "nous-model")),
-            patch("agent.auxiliary_client._to_async_client", return_value=(fresh_async_client, "nous-model")),
+            patch("agent.auxiliary_client._resolve_task_provider_model", return_value=("neptune", "neptune-model", None, None, None)),
+            patch("agent.auxiliary_client._get_cached_client", return_value=(stale_client, "neptune-model")),
+            patch("agent.auxiliary_client._to_async_client", return_value=(fresh_async_client, "neptune-model")),
             patch("agent.auxiliary_client._validate_llm_response", side_effect=lambda resp, _task: resp),
             patch("agent.auxiliary_client._resolve_nous_runtime_api", return_value=("fresh-agent-key", "https://inference-api.nousresearch.com/v1")),
             patch(
-                "lucifer_cli.nous_account.get_nous_portal_account_info",
+                "neptune_cli.neptune_account.get_nous_portal_account_info",
                 return_value=NousPortalAccountInfo(
                     logged_in=True,
                     source="account_api",
@@ -1645,7 +1645,7 @@ class TestIsModelNotFoundError:
 
     def test_nous_openrouter_catalog_404(self):
         """The exact incident error: a Portal-recommended model dropped from
-        the Nous → OpenRouter catalog."""
+        the Neptune → OpenRouter catalog."""
         exc = Exception(
             "Model 'gpt-5.4-mini' not found. The requested model does not "
             "exist in our configuration or OpenRouter catalog."
@@ -1756,7 +1756,7 @@ class TestRefreshNousRecommendedModel:
 
     def test_returns_fresh_portal_recommendation(self, monkeypatch):
         monkeypatch.setattr(
-            "lucifer_cli.models.get_nous_recommended_aux_model",
+            "neptune_cli.models.get_nous_recommended_aux_model",
             lambda **kw: "stepfun/step-3.7-flash:free",
         )
         out = _refresh_nous_recommended_model(
@@ -1767,7 +1767,7 @@ class TestRefreshNousRecommendedModel:
         """If the Portal still recommends the model that just 404'd, fall back
         to the known-good default."""
         monkeypatch.setattr(
-            "lucifer_cli.models.get_nous_recommended_aux_model",
+            "neptune_cli.models.get_nous_recommended_aux_model",
             lambda **kw: "openai/gpt-5.4-mini",
         )
         out = _refresh_nous_recommended_model(
@@ -1778,7 +1778,7 @@ class TestRefreshNousRecommendedModel:
         def _boom(**kw):
             raise RuntimeError("portal down")
         monkeypatch.setattr(
-            "lucifer_cli.models.get_nous_recommended_aux_model", _boom)
+            "neptune_cli.models.get_nous_recommended_aux_model", _boom)
         out = _refresh_nous_recommended_model(
             vision=False, stale_model="some/dead-model")
         assert out == "google/gemini-3-flash-preview"
@@ -1787,7 +1787,7 @@ class TestRefreshNousRecommendedModel:
         """When the failed model IS the default and the Portal has nothing
         else, there's no usable alternative."""
         monkeypatch.setattr(
-            "lucifer_cli.models.get_nous_recommended_aux_model",
+            "neptune_cli.models.get_nous_recommended_aux_model",
             lambda **kw: "google/gemini-3-flash-preview",
         )
         out = _refresh_nous_recommended_model(
@@ -1804,7 +1804,7 @@ class TestIsRateLimitError:
         assert _is_rate_limit_error(exc) is True
 
     def test_429_with_resets_in_message(self):
-        """Nous-style 429: 'resets in 3508s'."""
+        """Neptune-style 429: 'resets in 3508s'."""
         exc = Exception("Hold up for a bit, you've exceeded the rate limit on your API key")
         exc.status_code = 429
         assert _is_rate_limit_error(exc) is True
@@ -1861,7 +1861,7 @@ class TestGetProviderChain:
         chain = _get_provider_chain()
         assert len(chain) == 4
         labels = [label for label, _ in chain]
-        assert labels == ["openrouter", "nous", "local/custom", "api-key"]
+        assert labels == ["openrouter", "neptune", "local/custom", "api-key"]
         # Codex is deliberately NOT in this chain — see _get_provider_chain
         # docstring. ChatGPT-account Codex has a shifting model allow-list;
         # guessing a model to fall back on breaks more often than it helps.
@@ -1895,16 +1895,16 @@ class TestTryPaymentFallback:
     def test_skips_failed_provider(self):
         mock_client = MagicMock()
         with patch("agent.auxiliary_client._try_openrouter", return_value=(None, None)), \
-             patch("agent.auxiliary_client._try_nous", return_value=(mock_client, "nous-model")), \
+             patch("agent.auxiliary_client._try_neptune", return_value=(mock_client, "neptune-model")), \
              patch("agent.auxiliary_client._read_main_provider", return_value="openrouter"):
             client, model, label = _try_payment_fallback("openrouter", task="compression")
         assert client is mock_client
-        assert model == "nous-model"
-        assert label == "nous"
+        assert model == "neptune-model"
+        assert label == "neptune"
 
     def test_returns_none_when_no_fallback(self):
         with patch("agent.auxiliary_client._try_openrouter", return_value=(None, None)), \
-             patch("agent.auxiliary_client._try_nous", return_value=(None, None)), \
+             patch("agent.auxiliary_client._try_neptune", return_value=(None, None)), \
              patch("agent.auxiliary_client._try_custom_endpoint", return_value=(None, None)), \
              patch("agent.auxiliary_client._resolve_api_key_provider", return_value=(None, None)), \
              patch("agent.auxiliary_client._read_main_provider", return_value="openrouter"):
@@ -1924,11 +1924,11 @@ class TestTryPaymentFallback:
     def test_codex_not_in_fallback_chain(self):
         """Codex is deliberately NOT a fallback rung (shifting model allow-list).
 
-        When OR/Nous/custom/api-key all fail, payment-fallback returns None —
+        When OR/Neptune/custom/api-key all fail, payment-fallback returns None —
         Codex is never tried with a guessed model.
         """
         with patch("agent.auxiliary_client._try_openrouter", return_value=(None, None)), \
-             patch("agent.auxiliary_client._try_nous", return_value=(None, None)), \
+             patch("agent.auxiliary_client._try_neptune", return_value=(None, None)), \
              patch("agent.auxiliary_client._try_custom_endpoint", return_value=(None, None)), \
              patch("agent.auxiliary_client._resolve_api_key_provider", return_value=(None, None)), \
              patch("agent.auxiliary_client._read_main_provider", return_value="openrouter"):
@@ -2375,7 +2375,7 @@ class TestAuxiliaryFallbackLayering:
         )
 
     def test_fallback_entry_openai_codex_uses_oauth_pool_without_inline_key(self):
-        """Configured Codex fallback resolves through Lucifer auth / credential pool."""
+        """Configured Codex fallback resolves through Neptune auth / credential pool."""
         from agent.auxiliary_client import _resolve_fallback_entry
 
         pool_entry = MagicMock()
@@ -2452,7 +2452,7 @@ class TestTryMainAgentModelFallback:
 def test_resolve_api_key_provider_skips_unconfigured_anthropic(monkeypatch):
     """_resolve_api_key_provider must not try anthropic when user never configured it."""
     from collections import OrderedDict
-    from lucifer_cli.auth import ProviderConfig
+    from neptune_cli.auth import ProviderConfig
 
     # Build a minimal registry with only "anthropic" so the loop is guaranteed
     # to reach it without being short-circuited by earlier providers.
@@ -2473,9 +2473,9 @@ def test_resolve_api_key_provider_skips_unconfigured_anthropic(monkeypatch):
         return None, None
 
     monkeypatch.setattr("agent.auxiliary_client._try_anthropic", mock_try_anthropic)
-    monkeypatch.setattr("lucifer_cli.auth.PROVIDER_REGISTRY", fake_registry)
+    monkeypatch.setattr("neptune_cli.auth.PROVIDER_REGISTRY", fake_registry)
     monkeypatch.setattr(
-        "lucifer_cli.auth.is_provider_explicitly_configured",
+        "neptune_cli.auth.is_provider_explicitly_configured",
         lambda pid: False,
     )
 
@@ -2681,7 +2681,7 @@ class TestTransientTransportRetry:
 
 class TestAuxClientNoSdkRetries:
     """Auxiliary OpenAI clients are constructed with SDK-internal retries
-    disabled so Lucifer owns the retry/timeout budget (issue #54465). The SDK
+    disabled so Neptune owns the retry/timeout budget (issue #54465). The SDK
     default (max_retries=2 → 3 attempts) silently triples the effective wall
     time of every aux call against a slow/hung endpoint.
     """
@@ -2961,7 +2961,7 @@ class TestAuxiliaryTaskExtraBody:
             }
         }
 
-        with patch("lucifer_cli.config.load_config", return_value=config), patch(
+        with patch("neptune_cli.config.load_config", return_value=config), patch(
             "agent.auxiliary_client._get_cached_client",
             return_value=(client, "glm-4.5-air"),
         ):
@@ -2992,7 +2992,7 @@ class TestAuxiliaryTaskExtraBody:
             }
         }
 
-        with patch("lucifer_cli.config.load_config", return_value=config), patch(
+        with patch("neptune_cli.config.load_config", return_value=config), patch(
             "agent.auxiliary_client._get_cached_client",
             return_value=(client, "glm-4.5-air"),
         ):
@@ -3781,7 +3781,7 @@ class TestVisionAutoSkipsKimiCoding:
         def fake_strict(provider, model=None):
             if provider == "openrouter":
                 return fake_or_client, "google/gemini-3-flash-preview"
-            if provider == "nous":
+            if provider == "neptune":
                 return None, None
             raise AssertionError(
                 f"strict vision backend should not be called for {provider!r} "
@@ -4130,7 +4130,7 @@ class TestAuxiliaryClientPoisonedCacheEviction:
     Otherwise the next auxiliary call (compression retry, memory flush,
     background review) reuses the closed httpx transport and fails with
     ``Connection error`` even though the main provider route is healthy.
-    See https://github.com/NousResearch/lucifer-agent/issues/23432.
+    See https://github.com/NousResearch/neptune-agent/issues/23432.
     """
 
     def test_evict_cached_client_instance_drops_direct_match(self):
@@ -4353,7 +4353,7 @@ class TestBuildCallKwargsToolDedup:
     Providers like Google Vertex, Azure, and Bedrock reject requests with
     duplicate tool names (HTTP 400).  This guard converts a hard failure into
     a warning log so agent turns succeed even if an upstream injection path
-    regresses.  See: https://github.com/NousResearch/lucifer-agent/issues/18478
+    regresses.  See: https://github.com/NousResearch/neptune-agent/issues/18478
     """
 
     def _make_tool(self, name: str) -> dict:
@@ -4437,7 +4437,7 @@ class TestNvidiaBillingHeaders:
         assert model == "nvidia/test-model"
         call_kwargs = mock_openai.call_args[1]
         headers = call_kwargs["default_headers"]
-        assert headers["X-BILLING-INVOKE-ORIGIN"] == "LuciferAgent"
+        assert headers["X-BILLING-INVOKE-ORIGIN"] == "NeptuneAgent"
 
     def test_resolve_provider_client_local_nim_skips_billing_origin_header(self, monkeypatch):
         monkeypatch.setenv("NVIDIA_API_KEY", "nvidia-key")
@@ -4526,7 +4526,7 @@ class TestOpenRouterExplicitApiKey:
 
 def test_pool_runtime_base_url_uses_nous_env_override(monkeypatch):
     entry = SimpleNamespace(
-        provider="nous",
+        provider="neptune",
         runtime_base_url="https://inference-api.nousresearch.com/v1",
         inference_base_url="https://inference-api.nousresearch.com/v1",
         base_url="https://inference-api.nousresearch.com/v1",
@@ -4645,18 +4645,18 @@ class TestAuxUnhealthyCache:
             _resolve_auto,
             _mark_provider_unhealthy,
         )
-        nous_client = MagicMock()
-        # Mark OpenRouter unhealthy → chain should skip it and pick nous.
+        neptune_client = MagicMock()
+        # Mark OpenRouter unhealthy → chain should skip it and pick neptune.
         _mark_provider_unhealthy("openrouter")
         with patch("agent.auxiliary_client._read_main_provider", return_value=""), \
              patch("agent.auxiliary_client._read_main_model", return_value=""), \
              patch("agent.auxiliary_client._try_openrouter") as or_try, \
-             patch("agent.auxiliary_client._try_nous", return_value=(nous_client, "nous-model")), \
+             patch("agent.auxiliary_client._try_neptune", return_value=(neptune_client, "neptune-model")), \
              patch("agent.auxiliary_client._try_custom_endpoint", return_value=(None, None)), \
              patch("agent.auxiliary_client._resolve_api_key_provider", return_value=(None, None)):
             client, model = _resolve_auto()
-        assert client is nous_client
-        assert model == "nous-model"
+        assert client is neptune_client
+        assert model == "neptune-model"
         # The skipped provider's _try_* should NOT have been called at all.
         or_try.assert_not_called()
 
@@ -4668,21 +4668,21 @@ class TestAuxUnhealthyCache:
             _resolve_auto,
             _mark_provider_unhealthy,
         )
-        nous_client = MagicMock()
+        neptune_client = MagicMock()
         _mark_provider_unhealthy("openrouter")
         with patch("agent.auxiliary_client._read_main_provider", return_value="openrouter"), \
              patch("agent.auxiliary_client._read_main_model", return_value="anthropic/claude-sonnet-4.6"), \
              patch("agent.auxiliary_client.resolve_provider_client") as step1, \
              patch("agent.auxiliary_client._try_openrouter") as or_try, \
-             patch("agent.auxiliary_client._try_nous", return_value=(nous_client, "n-model")), \
+             patch("agent.auxiliary_client._try_neptune", return_value=(neptune_client, "n-model")), \
              patch("agent.auxiliary_client._try_custom_endpoint", return_value=(None, None)), \
              patch("agent.auxiliary_client._resolve_api_key_provider", return_value=(None, None)):
             client, model = _resolve_auto()
         # Step-1 was bypassed — resolve_provider_client never invoked
         step1.assert_not_called()
-        # Step-2 also skipped openrouter and landed on nous
+        # Step-2 also skipped openrouter and landed on neptune
         or_try.assert_not_called()
-        assert client is nous_client
+        assert client is neptune_client
 
     def test_payment_fallback_skips_unhealthy(self):
         """_try_payment_fallback also consults the unhealthy cache so a 402
@@ -4692,18 +4692,18 @@ class TestAuxUnhealthyCache:
             _try_payment_fallback,
             _mark_provider_unhealthy,
         )
-        nous_client = MagicMock()
+        neptune_client = MagicMock()
         # Mark BOTH the failed provider (openrouter) and a sibling (custom)
-        # unhealthy. The chain should still find nous.
+        # unhealthy. The chain should still find neptune.
         _mark_provider_unhealthy("local/custom")
         with patch("agent.auxiliary_client._read_main_provider", return_value="openrouter"), \
              patch("agent.auxiliary_client._try_openrouter") as or_try, \
-             patch("agent.auxiliary_client._try_nous", return_value=(nous_client, "n-model")), \
+             patch("agent.auxiliary_client._try_neptune", return_value=(neptune_client, "n-model")), \
              patch("agent.auxiliary_client._try_custom_endpoint") as custom_try, \
              patch("agent.auxiliary_client._resolve_api_key_provider", return_value=(None, None)):
             client, model, label = _try_payment_fallback("openrouter", task="compression")
-        assert client is nous_client
-        assert label == "nous"
+        assert client is neptune_client
+        assert label == "neptune"
         # OR is skipped via skip_chain_labels (failed provider), custom via unhealthy cache.
         or_try.assert_not_called()
         custom_try.assert_not_called()
@@ -4726,17 +4726,17 @@ class TestAuxUnhealthyCache:
         err.status_code = 402
         primary_client.chat.completions.create.side_effect = err
 
-        nous_client = MagicMock()
-        nous_resp = MagicMock()
-        nous_resp.choices = [MagicMock(message=MagicMock(content="ok"))]
-        nous_client.chat.completions.create.return_value = nous_resp
+        neptune_client = MagicMock()
+        neptune_resp = MagicMock()
+        neptune_resp.choices = [MagicMock(message=MagicMock(content="ok"))]
+        neptune_client.chat.completions.create.return_value = neptune_resp
 
         with patch("agent.auxiliary_client._get_cached_client",
                     return_value=(primary_client, "google/gemini-3-flash-preview")), \
              patch("agent.auxiliary_client._resolve_task_provider_model",
                     return_value=("auto", "google/gemini-3-flash-preview", None, None, None)), \
              patch("agent.auxiliary_client._try_payment_fallback",
-                    return_value=(nous_client, "n-model", "nous")), \
+                    return_value=(neptune_client, "n-model", "neptune")), \
              patch("agent.auxiliary_client._build_call_kwargs",
                     return_value={"model": "n-model", "messages": [{"role": "user", "content": "hi"}]}):
             assert _is_provider_unhealthy("openrouter") is False
@@ -4971,7 +4971,7 @@ class TestCompressionFallbackContextFilter:
             return {"tiny-16k": 16_384, "huge-1m": 1_048_576}.get(model, 256_000)
 
         monkeypatch.setattr(
-            "lucifer_cli.fallback_config.get_fallback_chain",
+            "neptune_cli.fallback_config.get_fallback_chain",
             lambda cfg: chain,
         )
 

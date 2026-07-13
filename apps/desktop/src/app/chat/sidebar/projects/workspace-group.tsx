@@ -2,7 +2,7 @@ import type * as React from 'react'
 import { useState } from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
-import type { SessionInfo } from '@/lucifer'
+import type { SessionInfo } from '@/neptune'
 import { useI18n } from '@/i18n'
 import { notifyError } from '@/store/notifications'
 import { newSessionInProfile } from '@/store/profile'

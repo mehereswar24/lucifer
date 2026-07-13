@@ -19,7 +19,7 @@
     /* Path aliases */
     "paths": {
       "@/*": ["./src/*"],
-      "@lucifer/shared": ["../apps/shared/src/index.ts"]
+      "@neptune/shared": ["../apps/shared/src/index.ts"]
     },
 
     /* Linting */

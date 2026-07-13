@@ -1,5 +1,5 @@
 {
-  description = "Lucifer Agent - AI agent framework by Nous Research";
+  description = "Neptune Agent - AI agent framework by Nous Research";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

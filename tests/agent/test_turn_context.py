@@ -15,7 +15,7 @@ import pytest
 
 from agent.context_compressor import ContextCompressor
 from agent.turn_context import TurnContext, build_turn_context
-from lucifer_state import SessionDB
+from neptune_state import SessionDB
 
 
 class _FakeTodoStore:

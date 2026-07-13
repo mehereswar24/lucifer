@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
 import { Switch } from '@/components/ui/switch'
-import type { LuciferGateway } from '@/lucifer'
-import { getGlobalModelOptions } from '@/lucifer'
+import type { NeptuneGateway } from '@/neptune'
+import { getGlobalModelOptions } from '@/neptune'
 import { useI18n } from '@/i18n'
 import { displayModelName, modelDisplayParts } from '@/lib/model-status-label'
 import { normalize } from '@/lib/text'
@@ -19,10 +19,10 @@ import {
   setVisibleModels,
   toggleModelVisibility
 } from '@/store/model-visibility'
-import type { ModelOptionProvider, ModelOptionsResponse } from '@/types/lucifer'
+import type { ModelOptionProvider, ModelOptionsResponse } from '@/types/neptune'
 
 interface ModelVisibilityDialogProps {
-  gw?: LuciferGateway
+  gw?: NeptuneGateway
   onOpenChange: (open: boolean) => void
   onOpenProviders: () => void
   open: boolean

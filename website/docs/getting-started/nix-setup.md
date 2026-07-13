@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: "Nix & NixOS Setup"
-description: "Install and deploy Lucifer Agent with Nix — from quick `nix run` to fully declarative NixOS module with container mode"
+description: "Install and deploy Neptune Agent with Nix — from quick `nix run` to fully declarative NixOS module with container mode"
 ---
 
 # Nix & NixOS Setup
@@ -12,7 +12,7 @@ Nix and NixOS are [Tier 2 platforms](./platform-support.md#tier-2). The flake an
 For a supported setup, use one of the standard [installation](./installation.md) paths - either Docker or an FHS environment.
 :::
 
-Lucifer Agent ships a Nix flake & a NixOS module.
+Neptune Agent ships a Nix flake & a NixOS module.
 
 | Level | Who it's for | What you get |
 |-------|-------------|--------------|
@@ -23,9 +23,9 @@ Lucifer Agent ships a Nix flake & a NixOS module.
 :::info What's different from the standard install
 The `curl | bash` installer manages Python, Node, and dependencies itself. The Nix flake replaces all of that — every Python dependency is a Nix derivation built by [uv2nix](https://github.com/pyproject-nix/uv2nix), and runtime tools (Node.js, git, ripgrep, ffmpeg) are wrapped into the binary's PATH. There is no runtime pip, no venv activation, no `npm install`.
 
-**For non-NixOS users**, this only changes the install step. Everything after (`lucifer setup`, `lucifer gateway install`, config editing) works identically to the standard install.
+**For non-NixOS users**, this only changes the install step. Everything after (`neptune setup`, `neptune gateway install`, config editing) works identically to the standard install.
 
-**For NixOS module users**, the entire lifecycle is different: configuration lives in `configuration.nix`, secrets go through sops-nix/agenix, the service is a systemd unit, and CLI config commands are blocked. You manage lucifer the same way you manage any other NixOS service.
+**For NixOS module users**, the entire lifecycle is different: configuration lives in `configuration.nix`, secrets go through sops-nix/agenix, the service is a systemd unit, and CLI config commands are blocked. You manage neptune the same way you manage any other NixOS service.
 :::
 
 ## Prerequisites
@@ -41,25 +41,25 @@ No clone needed. Nix fetches, builds, and runs everything:
 
 ```bash
 # Run the desktop app
-nix run github:NousResearch/lucifer-agent#desktop
+nix run github:NousResearch/neptune-agent#desktop
 
 # Or install persistently
-nix profile install github:NousResearch/lucifer-agent#desktop
+nix profile install github:NousResearch/neptune-agent#desktop
 
 # run the tui
-nix run github:NousResearch/lucifer-agent -- setup
-nix run github:NousResearch/lucifer-agent -- --tui
+nix run github:NousResearch/neptune-agent -- setup
+nix run github:NousResearch/neptune-agent -- --tui
 
 # or install it in your profile
-nix profile install github:NousResearch/lucifer-agent
-lucifer setup
-lucifer --tui
+nix profile install github:NousResearch/neptune-agent
+neptune setup
+neptune --tui
 ```
 
-After `nix profile install`, `lucifer`, `lucifer-agent`, and `lucifer-acp` are on your PATH. From here, the workflow is identical to the [standard installation](./installation.md) — `lucifer setup` walks you through provider selection, `lucifer gateway install` sets up a launchd (macOS) or systemd user service, and config lives in `~/.lucifer/`.
+After `nix profile install`, `neptune`, `neptune-agent`, and `neptune-acp` are on your PATH. From here, the workflow is identical to the [standard installation](./installation.md) — `neptune setup` walks you through provider selection, `neptune gateway install` sets up a launchd (macOS) or systemd user service, and config lives in `~/.neptune/`.
 
 :::warning Messaging platforms (Discord, Telegram, Slack)
-The default package includes ALL libraries lucifer-agent might need. if you want a smaller variant, check the other flake outputs. 
+The default package includes ALL libraries neptune-agent might need. if you want a smaller variant, check the other flake outputs. 
 
 The `default` package adds ~700 MB to the closure. If you only need messaging platforms, `#messaging` adds just ~33 MB.
 
@@ -69,10 +69,10 @@ The `default` package adds ~700 MB to the closure. If you only need messaging pl
 <summary><strong>Running from a local clone</strong></summary>
 
 ```bash
-git clone https://github.com/NousResearch/lucifer-agent.git
-cd lucifer-agent
+git clone https://github.com/NousResearch/neptune-agent.git
+cd neptune-agent
 nix develop
-lucifer setup
+neptune setup
 ```
 
 </details>
@@ -94,14 +94,14 @@ This module requires NixOS. For non-NixOS systems (macOS, other Linux distros), 
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    lucifer-agent.url = "github:NousResearch/lucifer-agent";
+    neptune-agent.url = "github:NousResearch/neptune-agent";
   };
 
-  outputs = { nixpkgs, lucifer-agent, ... }: {
+  outputs = { nixpkgs, neptune-agent, ... }: {
     nixosConfigurations.your-host = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
-        lucifer-agent.nixosModules.default
+        neptune-agent.nixosModules.default
         ./configuration.nix
       ];
     };
@@ -114,54 +114,54 @@ This module requires NixOS. For non-NixOS systems (macOS, other Linux distros), 
 ```nix
 # configuration.nix
 { config, ... }: {
-  services.lucifer-agent = {
+  services.neptune-agent = {
     enable = true;
     settings.model.default = "anthropic/claude-sonnet-4";
-    environmentFiles = [ config.sops.secrets."lucifer-env".path ];
+    environmentFiles = [ config.sops.secrets."neptune-env".path ];
     addToSystemPackages = true;
   };
 }
 ```
 
-That's it. `nixos-rebuild switch` creates the `lucifer` user, generates `config.yaml`, wires up secrets, and starts the gateway — a long-running service that connects the agent to messaging platforms (Telegram, Discord, etc.) and listens for incoming messages.
+That's it. `nixos-rebuild switch` creates the `neptune` user, generates `config.yaml`, wires up secrets, and starts the gateway — a long-running service that connects the agent to messaging platforms (Telegram, Discord, etc.) and listens for incoming messages.
 
 :::warning Secrets are required
 The `environmentFiles` line above assumes you have [sops-nix](https://github.com/Mic92/sops-nix) or [agenix](https://github.com/ryantm/agenix) configured. The file should contain at least one LLM provider key (e.g., `OPENROUTER_API_KEY=sk-or-...`). See [Secrets Management](#secrets-management) for full setup. If you don't have a secrets manager yet, you can use a plain file as a starting point — just ensure it's not world-readable:
 
 ```bash
-echo "OPENROUTER_API_KEY=sk-or-your-key" | sudo install -m 0600 -o lucifer /dev/stdin /var/lib/lucifer/env
+echo "OPENROUTER_API_KEY=sk-or-your-key" | sudo install -m 0600 -o neptune /dev/stdin /var/lib/neptune/env
 ```
 
 ```nix
-services.lucifer-agent.environmentFiles = [ "/var/lib/lucifer/env" ];
+services.neptune-agent.environmentFiles = [ "/var/lib/neptune/env" ];
 ```
 :::
 
 :::tip addToSystemPackages
-Setting `addToSystemPackages = true` does two things: puts the `lucifer` CLI on your system PATH **and** sets `LUCIFER_HOME` system-wide so the interactive CLI shares state (sessions, skills, cron) with the gateway service. Without it, running `lucifer` in your shell creates a separate `~/.lucifer/` directory.
+Setting `addToSystemPackages = true` does two things: puts the `neptune` CLI on your system PATH **and** sets `NEPTUNE_HOME` system-wide so the interactive CLI shares state (sessions, skills, cron) with the gateway service. Without it, running `neptune` in your shell creates a separate `~/.neptune/` directory.
 :::
 
 ### Container-aware CLI
 
 :::info
-When `container.enable = true` and `addToSystemPackages = true`, **every** `lucifer` command on the host automatically routes into the managed container. This means your interactive CLI session runs inside the same environment as the gateway service — with access to all container-installed packages and tools.
+When `container.enable = true` and `addToSystemPackages = true`, **every** `neptune` command on the host automatically routes into the managed container. This means your interactive CLI session runs inside the same environment as the gateway service — with access to all container-installed packages and tools.
 
-- The routing is transparent: `lucifer chat`, `lucifer sessions list`, `lucifer version`, etc. all exec into the container under the hood
+- The routing is transparent: `neptune chat`, `neptune sessions list`, `neptune version`, etc. all exec into the container under the hood
 - All CLI flags are forwarded as-is
 - If the container isn't running, the CLI retries briefly (5s with a spinner for interactive use, 10s silently for scripts) then fails with a clear error — no silent fallback
-- For developers working on the lucifer codebase, set `LUCIFER_DEV=1` to bypass container routing and run the local checkout directly
+- For developers working on the neptune codebase, set `NEPTUNE_DEV=1` to bypass container routing and run the local checkout directly
 
-Set `container.hostUsers` to create a `~/.lucifer` symlink to the service state directory, so the host CLI and the container share sessions, config, and memories:
+Set `container.hostUsers` to create a `~/.neptune` symlink to the service state directory, so the host CLI and the container share sessions, config, and memories:
 
 ```nix
-services.lucifer-agent = {
+services.neptune-agent = {
   container.enable = true;
   container.hostUsers = [ "your-username" ];
   addToSystemPackages = true;
 };
 ```
 
-Users listed in `hostUsers` are automatically added to the `lucifer` group for file permission access.
+Users listed in `hostUsers` are automatically added to the `neptune` group for file permission access.
 
 **Podman users:** The NixOS service runs the container as root. Docker users get access via the `docker` group socket, but Podman's rootful containers require sudo. Grant passwordless sudo for your container runtime:
 
@@ -175,7 +175,7 @@ security.sudo.extraRules = [{
 }];
 ```
 
-The CLI auto-detects when sudo is needed and uses it transparently. Without this, you'll need to run `sudo lucifer chat` manually.
+The CLI auto-detects when sudo is needed and uses it transparently. Without this, you'll need to run `sudo neptune chat` manually.
 :::
 
 ### Verify It Works
@@ -184,14 +184,14 @@ After `nixos-rebuild switch`, check that the service is running:
 
 ```bash
 # Check service status
-systemctl status lucifer-agent
+systemctl status neptune-agent
 
 # Watch logs (Ctrl+C to stop)
-journalctl -u lucifer-agent -f
+journalctl -u neptune-agent -f
 
 # If addToSystemPackages is true, test the CLI
-lucifer version
-lucifer config       # shows the generated config
+neptune version
+neptune config       # shows the generated config
 ```
 
 ### Choosing a Deployment Mode
@@ -210,7 +210,7 @@ To enable container mode, add one line:
 
 ```nix
 {
-  services.lucifer-agent = {
+  services.neptune-agent = {
     enable = true;
     container.enable = true;
     # ... rest of config is identical
@@ -232,14 +232,14 @@ The `settings` option accepts an arbitrary attrset that is rendered as `config.y
 
 ```nix
 # base.nix
-services.lucifer-agent.settings = {
+services.neptune-agent.settings = {
   model.default = "anthropic/claude-sonnet-4";
   toolsets = [ "all" ];
   terminal = { backend = "local"; timeout = 180; };
 };
 
 # personality.nix
-services.lucifer-agent.settings = {
+services.neptune-agent.settings = {
   display = { compact = false; personality = "kawaii"; };
   memory = { memory_enabled = true; user_profile_enabled = true; };
 };
@@ -248,7 +248,7 @@ services.lucifer-agent.settings = {
 Both are deep-merged at evaluation time. Nix-declared keys always win over keys in an existing `config.yaml` on disk, but **user-added keys that Nix doesn't touch are preserved**. This means if the agent or a manual edit adds keys like `skills.disabled` or `streaming.enabled`, they survive `nixos-rebuild switch`.
 
 :::note Model naming
-`settings.model.default` uses the model identifier your provider expects. With [OpenRouter](https://openrouter.ai) (the default), these look like `"anthropic/claude-sonnet-4"` or `"google/gemini-3-flash"`. If you're using a provider directly (Anthropic, OpenAI), set `settings.model.base_url` to point at their API and use their native model IDs (e.g., `"claude-sonnet-4-20250514"`). When no `base_url` is set, Lucifer defaults to OpenRouter.
+`settings.model.default` uses the model identifier your provider expects. With [OpenRouter](https://openrouter.ai) (the default), these look like `"anthropic/claude-sonnet-4"` or `"google/gemini-3-flash"`. If you're using a provider directly (Anthropic, OpenAI), set `settings.model.base_url` to point at their API and use their native model IDs (e.g., `"claude-sonnet-4-20250514"`). When no `base_url` is set, Neptune defaults to OpenRouter.
 :::
 
 :::tip Discovering available config keys
@@ -260,7 +260,7 @@ Run `nix build .#configKeys && cat result` to see every leaf config key extracte
 
 ```nix
 { config, ... }: {
-  services.lucifer-agent = {
+  services.neptune-agent = {
     enable = true;
     container.enable = true;
 
@@ -284,7 +284,7 @@ Run `nix build .#configKeys && cat result` to see every leaf config key extracte
     };
 
     # ── Secrets ────────────────────────────────────────────────────────
-    environmentFiles = [ config.sops.secrets."lucifer-env".path ];
+    environmentFiles = [ config.sops.secrets."neptune-env".path ];
 
     # ── Documents ──────────────────────────────────────────────────────
     documents = {
@@ -322,10 +322,10 @@ Run `nix build .#configKeys && cat result` to see every leaf config key extracte
 If you'd rather manage `config.yaml` entirely outside Nix, use `configFile`:
 
 ```nix
-services.lucifer-agent.configFile = /etc/lucifer/config.yaml;
+services.neptune-agent.configFile = /etc/neptune/config.yaml;
 ```
 
-This bypasses `settings` entirely — no merge, no generation. The file is copied as-is to `$LUCIFER_HOME/config.yaml` on each activation.
+This bypasses `settings` entirely — no merge, no generation. The file is copied as-is to `$NEPTUNE_HOME/config.yaml` on each activation.
 
 ### Customization Cheatsheet
 
@@ -335,8 +335,8 @@ Quick reference for the most common things Nix users want to customize:
 |---|---|---|
 | Change the LLM model | `settings.model.default` | `"anthropic/claude-sonnet-4"` |
 | Use a different provider endpoint | `settings.model.base_url` | `"https://openrouter.ai/api/v1"` |
-| Add API keys | `environmentFiles` | `[ config.sops.secrets."lucifer-env".path ]` |
-| Give the agent a personality | `${services.lucifer-agent.stateDir}/.lucifer/SOUL.md` | manage the file directly |
+| Add API keys | `environmentFiles` | `[ config.sops.secrets."neptune-env".path ]` |
+| Give the agent a personality | `${services.neptune-agent.stateDir}/.neptune/SOUL.md` | manage the file directly |
 | Add MCP tool servers | `mcpServers.<name>` | See [MCP Servers](#mcp-servers) |
 | Enable Discord/Telegram/Slack | `extraDependencyGroups` | `[ "messaging" ]` |
 | Mount host directories into container | `container.extraVolumes` | `[ "/data:/data:rw" ]` |
@@ -345,8 +345,8 @@ Quick reference for the most common things Nix users want to customize:
 | Share state between host CLI and container | `container.hostUsers` | `[ "sidbin" ]` |
 | Make extra tools available to the agent | `extraPackages` | `[ pkgs.pandoc pkgs.imagemagick ]` |
 | Use a custom base image | `container.image` | `"ubuntu:24.04"` |
-| Override the lucifer package | `package` | `inputs.lucifer-agent.packages.${system}.default.override { ... }` |
-| Change state directory | `stateDir` | `"/opt/lucifer"` |
+| Override the neptune package | `package` | `inputs.neptune-agent.packages.${system}.default.override { ... }` |
+| Change state directory | `stateDir` | `"/opt/neptune"` |
 | Set the agent's working directory | `workingDirectory` | `"/home/user/projects"` |
 
 ---
@@ -357,20 +357,20 @@ Quick reference for the most common things Nix users want to customize:
 Values in Nix expressions end up in `/nix/store`, which is world-readable. Always use `environmentFiles` with a secrets manager.
 :::
 
-Both `environment` (non-secret vars) and `environmentFiles` (secret files) are merged into `$LUCIFER_HOME/.env` at activation time (`nixos-rebuild switch`). Lucifer reads this file on every startup, so changes take effect with a `systemctl restart lucifer-agent` — no container recreation needed.
+Both `environment` (non-secret vars) and `environmentFiles` (secret files) are merged into `$NEPTUNE_HOME/.env` at activation time (`nixos-rebuild switch`). Neptune reads this file on every startup, so changes take effect with a `systemctl restart neptune-agent` — no container recreation needed.
 
 ### sops-nix
 
 ```nix
 {
   sops = {
-    defaultSopsFile = ./secrets/lucifer.yaml;
+    defaultSopsFile = ./secrets/neptune.yaml;
     age.keyFile = "/home/user/.config/sops/age/keys.txt";
-    secrets."lucifer-env" = { format = "yaml"; };
+    secrets."neptune-env" = { format = "yaml"; };
   };
 
-  services.lucifer-agent.environmentFiles = [
-    config.sops.secrets."lucifer-env".path
+  services.neptune-agent.environmentFiles = [
+    config.sops.secrets."neptune-env".path
   ];
 }
 ```
@@ -378,8 +378,8 @@ Both `environment` (non-secret vars) and `environmentFiles` (secret files) are m
 The secrets file contains key-value pairs:
 
 ```yaml
-# secrets/lucifer.yaml (encrypted with sops)
-lucifer-env: |
+# secrets/neptune.yaml (encrypted with sops)
+neptune-env: |
     OPENROUTER_API_KEY=sk-or-...
     TELEGRAM_BOT_TOKEN=123456:ABC...
     ANTHROPIC_API_KEY=sk-ant-...
@@ -389,10 +389,10 @@ lucifer-env: |
 
 ```nix
 {
-  age.secrets.lucifer-env.file = ./secrets/lucifer-env.age;
+  age.secrets.neptune-env.file = ./secrets/neptune-env.age;
 
-  services.lucifer-agent.environmentFiles = [
-    config.age.secrets.lucifer-env.path
+  services.neptune-agent.environmentFiles = [
+    config.age.secrets.neptune-env.path
   ];
 }
 ```
@@ -403,8 +403,8 @@ For platforms requiring OAuth (e.g., Discord), use `authFile` to seed credential
 
 ```nix
 {
-  services.lucifer-agent = {
-    authFile = config.sops.secrets."lucifer/auth.json".path;
+  services.neptune-agent = {
+    authFile = config.sops.secrets."neptune/auth.json".path;
     # authFileForceOverwrite = true;  # overwrite on every activation
   };
 }
@@ -416,16 +416,16 @@ The file is only copied if `auth.json` doesn't already exist (unless `authFileFo
 
 ## Documents
 
-The `documents` option installs files into the agent's working directory (the `workingDirectory`, which the agent reads as its workspace). Lucifer looks for specific filenames by convention:
+The `documents` option installs files into the agent's working directory (the `workingDirectory`, which the agent reads as its workspace). Neptune looks for specific filenames by convention:
 
 - **`USER.md`** — context about the user the agent is interacting with.
 - Any other files you place here are visible to the agent as workspace files.
 
-The agent identity file is separate: Lucifer loads its primary `SOUL.md` from `$LUCIFER_HOME/SOUL.md`, which in the NixOS module is `${services.lucifer-agent.stateDir}/.lucifer/SOUL.md`. Putting `SOUL.md` in `documents` only creates a workspace file and will not replace the main persona file.
+The agent identity file is separate: Neptune loads its primary `SOUL.md` from `$NEPTUNE_HOME/SOUL.md`, which in the NixOS module is `${services.neptune-agent.stateDir}/.neptune/SOUL.md`. Putting `SOUL.md` in `documents` only creates a workspace file and will not replace the main persona file.
 
 ```nix
 {
-  services.lucifer-agent.documents = {
+  services.neptune-agent.documents = {
     "USER.md" = ./documents/USER.md;  # path reference, copied from Nix store
   };
 }
@@ -443,7 +443,7 @@ The `mcpServers` option declaratively configures [MCP (Model Context Protocol)](
 
 ```nix
 {
-  services.lucifer-agent.mcpServers = {
+  services.neptune-agent.mcpServers = {
     filesystem = {
       command = "npx";
       args = [ "-y" "@modelcontextprotocol/server-filesystem" "/data/workspace" ];
@@ -458,14 +458,14 @@ The `mcpServers` option declaratively configures [MCP (Model Context Protocol)](
 ```
 
 :::tip
-Environment variables in `env` values are resolved from `$LUCIFER_HOME/.env` at runtime. Use `environmentFiles` to inject secrets — never put tokens directly in Nix config.
+Environment variables in `env` values are resolved from `$NEPTUNE_HOME/.env` at runtime. Use `environmentFiles` to inject secrets — never put tokens directly in Nix config.
 :::
 
 ### HTTP Transport (Remote Servers)
 
 ```nix
 {
-  services.lucifer-agent.mcpServers.remote-api = {
+  services.neptune-agent.mcpServers.remote-api = {
     url = "https://mcp.example.com/v1/mcp";
     headers.Authorization = "Bearer \${MCP_REMOTE_API_KEY}";
     timeout = 180;
@@ -475,34 +475,34 @@ Environment variables in `env` values are resolved from `$LUCIFER_HOME/.env` at 
 
 ### HTTP Transport with OAuth
 
-Set `auth = "oauth"` for servers using OAuth 2.1. Lucifer implements the full PKCE flow — metadata discovery, dynamic client registration, token exchange, and automatic refresh.
+Set `auth = "oauth"` for servers using OAuth 2.1. Neptune implements the full PKCE flow — metadata discovery, dynamic client registration, token exchange, and automatic refresh.
 
 ```nix
 {
-  services.lucifer-agent.mcpServers.my-oauth-server = {
+  services.neptune-agent.mcpServers.my-oauth-server = {
     url = "https://mcp.example.com/mcp";
     auth = "oauth";
   };
 }
 ```
 
-Tokens are stored in `$LUCIFER_HOME/mcp-tokens/<server-name>.json` and persist across restarts and rebuilds.
+Tokens are stored in `$NEPTUNE_HOME/mcp-tokens/<server-name>.json` and persist across restarts and rebuilds.
 
 <details>
 <summary><strong>Initial OAuth authorization on headless servers</strong></summary>
 
-The first OAuth authorization requires a browser-based consent flow. In a headless deployment, Lucifer prints the authorization URL to stdout/logs instead of opening a browser.
+The first OAuth authorization requires a browser-based consent flow. In a headless deployment, Neptune prints the authorization URL to stdout/logs instead of opening a browser.
 
-**Option A: Interactive bootstrap** — run the flow once via `docker exec` (container) or `sudo -u lucifer` (native):
+**Option A: Interactive bootstrap** — run the flow once via `docker exec` (container) or `sudo -u neptune` (native):
 
 ```bash
 # Container mode
-docker exec -it lucifer-agent \
-  lucifer mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
+docker exec -it neptune-agent \
+  neptune mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
 
 # Native mode
-sudo -u lucifer LUCIFER_HOME=/var/lib/lucifer/.lucifer \
-  lucifer mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
+sudo -u neptune NEPTUNE_HOME=/var/lib/neptune/.neptune \
+  neptune mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
 ```
 
 The container uses `--network=host`, so the OAuth callback listener on `127.0.0.1` is reachable from the host browser.
@@ -510,10 +510,10 @@ The container uses `--network=host`, so the OAuth callback listener on `127.0.0.
 **Option B: Pre-seed tokens** — complete the flow on a workstation, then copy tokens:
 
 ```bash
-lucifer mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
-scp ~/.lucifer/mcp-tokens/my-oauth-server{,.client}.json \
-    server:/var/lib/lucifer/.lucifer/mcp-tokens/
-# Ensure: chown lucifer:lucifer, chmod 0600
+neptune mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
+scp ~/.neptune/mcp-tokens/my-oauth-server{,.client}.json \
+    server:/var/lib/neptune/.neptune/mcp-tokens/
+# Ensure: chown neptune:neptune, chmod 0600
 ```
 
 </details>
@@ -524,7 +524,7 @@ Some MCP servers can request LLM completions from the agent:
 
 ```nix
 {
-  services.lucifer-agent.mcpServers.analysis = {
+  services.neptune-agent.mcpServers.analysis = {
     command = "npx";
     args = [ "-y" "analysis-server" ];
     sampling = {
@@ -542,20 +542,20 @@ Some MCP servers can request LLM completions from the agent:
 
 ## Managed Mode
 
-When lucifer runs via the NixOS module, the following CLI commands are **blocked** with a descriptive error pointing you to `configuration.nix`:
+When neptune runs via the NixOS module, the following CLI commands are **blocked** with a descriptive error pointing you to `configuration.nix`:
 
 | Blocked command | Why |
 |---|---|
-| `lucifer setup` | Config is declarative — edit `settings` in your Nix config |
-| `lucifer config edit` | Config is generated from `settings` |
-| `lucifer config set <key> <value>` | Config is generated from `settings` |
-| `lucifer gateway install` | The systemd service is managed by NixOS |
-| `lucifer gateway uninstall` | The systemd service is managed by NixOS |
+| `neptune setup` | Config is declarative — edit `settings` in your Nix config |
+| `neptune config edit` | Config is generated from `settings` |
+| `neptune config set <key> <value>` | Config is generated from `settings` |
+| `neptune gateway install` | The systemd service is managed by NixOS |
+| `neptune gateway uninstall` | The systemd service is managed by NixOS |
 
 This prevents drift between what Nix declares and what's on disk. Detection uses two signals:
 
-1. **`LUCIFER_MANAGED=true`** environment variable — set by the systemd service, visible to the gateway process
-2. **`.managed` marker file** in `LUCIFER_HOME` — set by the activation script, visible to interactive shells (e.g., `docker exec -it lucifer-agent lucifer config set ...` is also blocked)
+1. **`NEPTUNE_MANAGED=true`** environment variable — set by the systemd service, visible to the gateway process
+2. **`.managed` marker file** in `NEPTUNE_HOME` — set by the activation script, visible to interactive shells (e.g., `docker exec -it neptune-agent neptune config set ...` is also blocked)
 
 To change configuration, edit your Nix config and run `sudo nixos-rebuild switch`.
 
@@ -567,25 +567,25 @@ To change configuration, edit your Nix config and run `sudo nixos-rebuild switch
 This section is only relevant if you're using `container.enable = true`. Skip it for native mode deployments.
 :::
 
-When container mode is enabled, lucifer runs inside a persistent Ubuntu container with the Nix-built binary bind-mounted read-only from the host:
+When container mode is enabled, neptune runs inside a persistent Ubuntu container with the Nix-built binary bind-mounted read-only from the host:
 
 ```
 Host                                    Container
 ────                                    ─────────
-/nix/store/...-lucifer-agent-0.1.0  ──►  /nix/store/... (ro)
-~/.lucifer -> /var/lib/lucifer/.lucifer       (symlink bridge, per hostUsers)
-/var/lib/lucifer/                    ──►  /data/          (rw)
+/nix/store/...-neptune-agent-0.1.0  ──►  /nix/store/... (ro)
+~/.neptune -> /var/lib/neptune/.neptune       (symlink bridge, per hostUsers)
+/var/lib/neptune/                    ──►  /data/          (rw)
   ├── current-package -> /nix/store/...    (symlink, updated each rebuild)
   ├── .gc-root -> /nix/store/...           (prevents nix-collect-garbage)
   ├── .container-identity                  (sha256 hash, triggers recreation)
-  ├── .lucifer/                             (LUCIFER_HOME)
+  ├── .neptune/                             (NEPTUNE_HOME)
   │   ├── .env                             (merged from environment + environmentFiles)
   │   ├── config.yaml                      (Nix-generated, deep-merged by activation)
   │   ├── .managed                         (marker file)
   │   ├── .container-mode                  (routing metadata: backend, exec_user, etc.)
   │   ├── state.db, sessions/, memories/   (runtime state)
   │   └── mcp-tokens/                      (OAuth tokens for MCP servers)
-  ├── home/                                ──►  /home/lucifer    (rw)
+  ├── home/                                ──►  /home/neptune    (rw)
   └── workspace/                           (agent working directory)
       ├── SOUL.md                          (from documents option)
       └── (agent-created files)
@@ -593,13 +593,13 @@ Host                                    Container
 Container writable layer (apt/pip/npm):   /usr, /usr/local, /tmp
 ```
 
-The Nix-built binary works inside the Ubuntu container because `/nix/store` is bind-mounted — it brings its own interpreter and all dependencies, so there's no reliance on the container's system libraries. The container entrypoint resolves through a `current-package` symlink: `/data/current-package/bin/lucifer gateway run --replace`. On `nixos-rebuild switch`, only the symlink is updated — the container keeps running.
+The Nix-built binary works inside the Ubuntu container because `/nix/store` is bind-mounted — it brings its own interpreter and all dependencies, so there's no reliance on the container's system libraries. The container entrypoint resolves through a `current-package` symlink: `/data/current-package/bin/neptune gateway run --replace`. On `nixos-rebuild switch`, only the symlink is updated — the container keeps running.
 
 ### What Persists Across What
 
-| Event | Container recreated? | `/data` (state) | `/home/lucifer` | Writable layer (`apt`/`pip`/`npm`) |
+| Event | Container recreated? | `/data` (state) | `/home/neptune` | Writable layer (`apt`/`pip`/`npm`) |
 |---|---|---|---|---|
-| `systemctl restart lucifer-agent` | No | Persists | Persists | Persists |
+| `systemctl restart neptune-agent` | No | Persists | Persists | Persists |
 | `nixos-rebuild switch` (code change) | No (symlink updated) | Persists | Persists | Persists |
 | Host reboot | No | Persists | Persists | Persists |
 | `nix-collect-garbage` | No (GC root) | Persists | Persists | Persists |
@@ -607,53 +607,53 @@ The Nix-built binary works inside the Ubuntu container because `/nix/store` is b
 | Volume/options change | **Yes** | Persists | Persists | **Lost** |
 | `environment`/`environmentFiles` change | No | Persists | Persists | Persists |
 
-The container is only recreated when its **identity hash** changes. The hash covers: schema version, image, `extraVolumes`, `extraOptions`, and the entrypoint script. Changes to environment variables, settings, documents, or the lucifer package itself do **not** trigger recreation.
+The container is only recreated when its **identity hash** changes. The hash covers: schema version, image, `extraVolumes`, `extraOptions`, and the entrypoint script. Changes to environment variables, settings, documents, or the neptune package itself do **not** trigger recreation.
 
 :::warning Writable layer loss
-When the identity hash changes (image upgrade, new volumes, new container options), the container is destroyed and recreated from a fresh pull of `container.image`. Any `apt install`, `pip install`, or `npm install` packages in the writable layer are lost. State in `/data` and `/home/lucifer` is preserved (these are bind mounts).
+When the identity hash changes (image upgrade, new volumes, new container options), the container is destroyed and recreated from a fresh pull of `container.image`. Any `apt install`, `pip install`, or `npm install` packages in the writable layer are lost. State in `/data` and `/home/neptune` is preserved (these are bind mounts).
 
-If the agent relies on specific packages, consider baking them into a custom image (`container.image = "my-registry/lucifer-base:latest"`) or scripting their installation in the agent's SOUL.md.
+If the agent relies on specific packages, consider baking them into a custom image (`container.image = "my-registry/neptune-base:latest"`) or scripting their installation in the agent's SOUL.md.
 :::
 
 ### GC Root Protection
 
-The `preStart` script creates a GC root at `${stateDir}/.gc-root` pointing to the current lucifer package. This prevents `nix-collect-garbage` from removing the running binary. If the GC root somehow breaks, restarting the service recreates it.
+The `preStart` script creates a GC root at `${stateDir}/.gc-root` pointing to the current neptune package. This prevents `nix-collect-garbage` from removing the running binary. If the GC root somehow breaks, restarting the service recreates it.
 
 ---
 
 ## Plugins
 
-The NixOS module supports declarative plugin installation — no imperative `lucifer plugins install` needed.
+The NixOS module supports declarative plugin installation — no imperative `neptune plugins install` needed.
 
 ### Directory Plugins (`extraPlugins`)
 
-For plugins that are just a source tree with `plugin.yaml` + `__init__.py` (e.g., [lucifer-lcm](https://github.com/stephenschoettler/lucifer-lcm)):
+For plugins that are just a source tree with `plugin.yaml` + `__init__.py` (e.g., [neptune-lcm](https://github.com/stephenschoettler/neptune-lcm)):
 
 ```nix
-services.lucifer-agent.extraPlugins = [
+services.neptune-agent.extraPlugins = [
   (pkgs.fetchFromGitHub {
     owner = "stephenschoettler";
-    repo = "lucifer-lcm";
+    repo = "neptune-lcm";
     rev = "v0.7.0";
     hash = "sha256-...";
   })
 ];
 ```
 
-Plugins are symlinked into `$LUCIFER_HOME/plugins/` at activation time. Lucifer discovers them via its normal directory scan. Removing a plugin from the list and running `nixos-rebuild switch` removes the symlink.
+Plugins are symlinked into `$NEPTUNE_HOME/plugins/` at activation time. Neptune discovers them via its normal directory scan. Removing a plugin from the list and running `nixos-rebuild switch` removes the symlink.
 
 ### Entry-Point Plugins (`extraPythonPackages`)
 
-For pip-packaged plugins that register via `[project.entry-points."lucifer_agent.plugins"]` (e.g., [rtk-lucifer](https://github.com/ogallotti/rtk-lucifer)):
+For pip-packaged plugins that register via `[project.entry-points."neptune_agent.plugins"]` (e.g., [rtk-neptune](https://github.com/ogallotti/rtk-neptune)):
 
 ```nix
-services.lucifer-agent.extraPythonPackages = [
+services.neptune-agent.extraPythonPackages = [
   (pkgs.python312Packages.buildPythonPackage {
-    pname = "rtk-lucifer";
+    pname = "rtk-neptune";
     version = "1.0.0";
     src = pkgs.fetchFromGitHub {
       owner = "ogallotti";
-      repo = "rtk-lucifer";
+      repo = "rtk-neptune";
       rev = "v1.0.0";
       hash = "sha256-...";
     };
@@ -663,20 +663,20 @@ services.lucifer-agent.extraPythonPackages = [
 ];
 ```
 
-The package's `site-packages` is added to PYTHONPATH in the lucifer wrapper. `importlib.metadata` discovers the entry point at session start.
+The package's `site-packages` is added to PYTHONPATH in the neptune wrapper. `importlib.metadata` discovers the entry point at session start.
 
 ### Optional Dependency Groups (`extraDependencyGroups`)
 
-For optional extras declared in lucifer-agent's `pyproject.toml`, use `extraDependencyGroups` to include them in the sealed venv at build time. This is required for any extra not in the default `[all]` set — on Nix, runtime installation into the read-only store is not possible.
+For optional extras declared in neptune-agent's `pyproject.toml`, use `extraDependencyGroups` to include them in the sealed venv at build time. This is required for any extra not in the default `[all]` set — on Nix, runtime installation into the read-only store is not possible.
 
 ```nix
 # Enable Discord, Telegram, Slack
-services.lucifer-agent.extraDependencyGroups = [ "messaging" ];
+services.neptune-agent.extraDependencyGroups = [ "messaging" ];
 ```
 
 ```nix
 # Enable a memory provider
-services.lucifer-agent = {
+services.neptune-agent = {
   extraDependencyGroups = [ "hindsight" ];
   settings.memory.provider = "hindsight";
 };
@@ -720,7 +720,7 @@ Or use the pre-built `#messaging` or `#full` flake packages instead of per-extra
 A directory plugin with third-party Python dependencies needs both options:
 
 ```nix
-services.lucifer-agent = {
+services.neptune-agent = {
   extraPlugins = [ my-plugin-src ];          # plugin source
   extraPythonPackages = [ pkgs.python312Packages.redis ];  # its Python dep
   extraPackages = [ pkgs.redis ];            # system binary it needs
@@ -733,12 +733,12 @@ External flakes can override the package directly:
 
 ```nix
 {
-  inputs.lucifer-agent.url = "github:NousResearch/lucifer-agent";
-  outputs = { lucifer-agent, nixpkgs, ... }: {
-    nixpkgs.overlays = [ lucifer-agent.overlays.default ];
+  inputs.neptune-agent.url = "github:NousResearch/neptune-agent";
+  outputs = { neptune-agent, nixpkgs, ... }: {
+    nixpkgs.overlays = [ neptune-agent.overlays.default ];
     # Then:
-    #   pkgs.lucifer-agent.override { extraPythonPackages = [...]; }
-    #   pkgs.lucifer-agent.override { extraDependencyGroups = [ "hindsight" ]; }
+    #   pkgs.neptune-agent.override { extraPythonPackages = [...]; }
+    #   pkgs.neptune-agent.override { extraDependencyGroups = [ "hindsight" ]; }
   };
 }
 ```
@@ -748,14 +748,14 @@ External flakes can override the package directly:
 Plugins still need to be enabled in `config.yaml`. Add them via the declarative settings:
 
 ```nix
-services.lucifer-agent.settings.plugins.enabled = [
-  "lucifer-lcm"
+services.neptune-agent.settings.plugins.enabled = [
+  "neptune-lcm"
   "rtk-rewrite"
 ];
 ```
 
 :::note
-A build-time collision check prevents plugin packages from shadowing core lucifer dependencies. If a plugin provides a package already in the sealed venv, `nixos-rebuild` fails with a clear error.
+A build-time collision check prevents plugin packages from shadowing core neptune dependencies. If a plugin provides a package already in the sealed venv, `nixos-rebuild` fails with a clear error.
 :::
 
 ---
@@ -767,7 +767,7 @@ A build-time collision check prevents plugin packages from shadowing core lucife
 The flake provides a development shell with Python 3.12, uv, Node.js, and all runtime tools:
 
 ```bash
-cd lucifer-agent
+cd neptune-agent
 nix develop
 
 # Shell provides:
@@ -775,8 +775,8 @@ nix develop
 #   - Node.js 22, ripgrep, git, openssh, ffmpeg on PATH
 #   - Stamp-file optimization: re-entry is near-instant if deps haven't changed
 
-lucifer setup
-lucifer chat
+neptune setup
+neptune chat
 ```
 
 ### direnv (Recommended)
@@ -784,7 +784,7 @@ lucifer chat
 The included `.envrc` activates the dev shell automatically:
 
 ```bash
-cd lucifer-agent
+cd neptune-agent
 direnv allow    # one-time
 # Subsequent entries are near-instant (stamp file skips dep install)
 ```
@@ -801,7 +801,7 @@ nix flake check
 nix build .#checks.x86_64-linux.package-contents   # binaries exist + version
 nix build .#checks.x86_64-linux.entry-points-sync  # pyproject.toml ↔ Nix package sync
 nix build .#checks.x86_64-linux.cli-commands        # gateway/config subcommands
-nix build .#checks.x86_64-linux.managed-guard       # LUCIFER_MANAGED blocks mutation
+nix build .#checks.x86_64-linux.managed-guard       # NEPTUNE_MANAGED blocks mutation
 nix build .#checks.x86_64-linux.bundled-skills      # skills present in package
 nix build .#checks.x86_64-linux.config-roundtrip    # merge script preserves user keys
 ```
@@ -811,11 +811,11 @@ nix build .#checks.x86_64-linux.config-roundtrip    # merge script preserves use
 
 | Check | What it tests |
 |---|---|
-| `package-contents` | `lucifer` and `lucifer-agent` binaries exist and `lucifer version` runs |
+| `package-contents` | `neptune` and `neptune-agent` binaries exist and `neptune version` runs |
 | `entry-points-sync` | Every `[project.scripts]` entry in `pyproject.toml` has a wrapped binary in the Nix package |
-| `cli-commands` | `lucifer --help` exposes `gateway` and `config` subcommands |
-| `managed-guard` | `LUCIFER_MANAGED=true lucifer config set ...` prints the NixOS error |
-| `bundled-skills` | Skills directory exists, contains SKILL.md files, `LUCIFER_BUNDLED_SKILLS` is set in wrapper |
+| `cli-commands` | `neptune --help` exposes `gateway` and `config` subcommands |
+| `managed-guard` | `NEPTUNE_MANAGED=true neptune config set ...` prints the NixOS error |
+| `bundled-skills` | Skills directory exists, contains SKILL.md files, `NEPTUNE_BUNDLED_SKILLS` is set in wrapper |
 | `config-roundtrip` | 7 merge scenarios: fresh install, Nix override, user key preservation, mixed merge, MCP additive merge, nested deep merge, idempotency |
 
 </details>
@@ -828,14 +828,14 @@ nix build .#checks.x86_64-linux.config-roundtrip    # merge script preserves use
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `enable` | `bool` | `false` | Enable the lucifer-agent service |
-| `package` | `package` | `lucifer-agent` | The lucifer-agent package to use |
-| `user` | `str` | `"lucifer"` | System user |
-| `group` | `str` | `"lucifer"` | System group |
+| `enable` | `bool` | `false` | Enable the neptune-agent service |
+| `package` | `package` | `neptune-agent` | The neptune-agent package to use |
+| `user` | `str` | `"neptune"` | System user |
+| `group` | `str` | `"neptune"` | System group |
 | `createUser` | `bool` | `true` | Auto-create user/group |
-| `stateDir` | `str` | `"/var/lib/lucifer"` | State directory (`LUCIFER_HOME` parent) |
+| `stateDir` | `str` | `"/var/lib/neptune"` | State directory (`NEPTUNE_HOME` parent) |
 | `workingDirectory` | `str` | `"${stateDir}/workspace"` | Agent working directory |
-| `addToSystemPackages` | `bool` | `false` | Add `lucifer` CLI to system PATH and set `LUCIFER_HOME` system-wide |
+| `addToSystemPackages` | `bool` | `false` | Add `neptune` CLI to system PATH and set `NEPTUNE_HOME` system-wide |
 
 ### Configuration
 
@@ -848,7 +848,7 @@ nix build .#checks.x86_64-linux.config-roundtrip    # merge script preserves use
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `environmentFiles` | `listOf str` | `[]` | Paths to env files with secrets. Merged into `$LUCIFER_HOME/.env` at activation time |
+| `environmentFiles` | `listOf str` | `[]` | Paths to env files with secrets. Merged into `$NEPTUNE_HOME/.env` at activation time |
 | `environment` | `attrsOf str` | `{}` | Non-secret env vars. **Visible in Nix store** — do not put secrets here |
 | `authFile` | `null` or `path` | `null` | OAuth credentials seed. Only copied on first deploy |
 | `authFileForceOverwrite` | `bool` | `false` | Always overwrite `auth.json` from `authFile` on activation |
@@ -880,9 +880,9 @@ nix build .#checks.x86_64-linux.config-roundtrip    # merge script preserves use
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `extraArgs` | `listOf str` | `[]` | Extra args for `lucifer gateway` |
-| `extraPackages` | `listOf package` | `[]` | Extra packages available to the agent. Added to the lucifer user's per-user profile so terminal commands, skills, and cron jobs all see them |
-| `extraPlugins` | `listOf package` | `[]` | Directory plugin packages to symlink into `$LUCIFER_HOME/plugins/`. Each must contain `plugin.yaml` |
+| `extraArgs` | `listOf str` | `[]` | Extra args for `neptune gateway` |
+| `extraPackages` | `listOf package` | `[]` | Extra packages available to the agent. Added to the neptune user's per-user profile so terminal commands, skills, and cron jobs all see them |
+| `extraPlugins` | `listOf package` | `[]` | Directory plugin packages to symlink into `$NEPTUNE_HOME/plugins/`. Each must contain `plugin.yaml` |
 | `extraPythonPackages` | `listOf package` | `[]` | Python packages added to PYTHONPATH for entry-point plugin discovery. Build with `python312Packages` |
 | `extraDependencyGroups` | `listOf str` | `[]` | pyproject.toml optional extras to include in the sealed venv (e.g. `["hindsight"]`). Resolved by uv — no collisions |
 | `restart` | `str` | `"always"` | systemd `Restart=` policy |
@@ -897,7 +897,7 @@ nix build .#checks.x86_64-linux.config-roundtrip    # merge script preserves use
 | `container.image` | `str` | `"ubuntu:24.04"` | Base image (pulled at runtime) |
 | `container.extraVolumes` | `listOf str` | `[]` | Extra volume mounts (`host:container:mode`) |
 | `container.extraOptions` | `listOf str` | `[]` | Extra args passed to `docker create` |
-| `container.hostUsers` | `listOf str` | `[]` | Interactive users who get a `~/.lucifer` symlink to the service stateDir and are auto-added to the `lucifer` group |
+| `container.hostUsers` | `listOf str` | `[]` | Interactive users who get a `~/.neptune` symlink to the service stateDir and are auto-added to the `neptune` group |
 
 ---
 
@@ -906,8 +906,8 @@ nix build .#checks.x86_64-linux.config-roundtrip    # merge script preserves use
 ### Native Mode
 
 ```
-/var/lib/lucifer/                     # stateDir (owned by lucifer:lucifer, 0750)
-├── .lucifer/                         # LUCIFER_HOME
+/var/lib/neptune/                     # stateDir (owned by neptune:neptune, 0750)
+├── .neptune/                         # NEPTUNE_HOME
 │   ├── config.yaml                  # Nix-generated (deep-merged each rebuild)
 │   ├── .managed                     # Marker: CLI config mutation blocked
 │   ├── .env                         # Merged from environment + environmentFiles
@@ -932,9 +932,9 @@ Same layout, mounted into the container:
 
 | Container path | Host path | Mode | Notes |
 |---|---|---|---|
-| `/nix/store` | `/nix/store` | `ro` | Lucifer binary + all Nix deps |
-| `/data` | `/var/lib/lucifer` | `rw` | All state, config, workspace |
-| `/home/lucifer` | `${stateDir}/home` | `rw` | Persistent agent home — `pip install --user`, tool caches |
+| `/nix/store` | `/nix/store` | `ro` | Neptune binary + all Nix deps |
+| `/data` | `/var/lib/neptune` | `rw` | All state, config, workspace |
+| `/home/neptune` | `${stateDir}/home` | `rw` | Persistent agent home — `pip install --user`, tool caches |
 | `/usr`, `/usr/local`, `/tmp` | (writable layer) | `rw` | `apt`/`pip`/`npm` installs — persists across restarts, lost on recreation |
 
 ---
@@ -943,7 +943,7 @@ Same layout, mounted into the container:
 
 ```bash
 # Update the flake input (run from the directory containing flake.nix)
-cd /etc/nixos && nix flake update lucifer-agent
+cd /etc/nixos && nix flake update neptune-agent
 
 # Rebuild
 sudo nixos-rebuild switch
@@ -963,21 +963,21 @@ All `docker` commands below work the same with `podman`. Substitute accordingly 
 
 ```bash
 # Both modes use the same systemd unit
-journalctl -u lucifer-agent -f
+journalctl -u neptune-agent -f
 
 # Container mode: also available directly
-docker logs -f lucifer-agent
+docker logs -f neptune-agent
 ```
 
 ### Container Inspection
 
 ```bash
-systemctl status lucifer-agent
-docker ps -a --filter name=lucifer-agent
-docker inspect lucifer-agent --format='{{.State.Status}}'
-docker exec -it lucifer-agent bash
-docker exec lucifer-agent readlink /data/current-package
-docker exec lucifer-agent cat /data/.container-identity
+systemctl status neptune-agent
+docker ps -a --filter name=neptune-agent
+docker inspect neptune-agent --format='{{.State.Status}}'
+docker exec -it neptune-agent bash
+docker exec neptune-agent readlink /data/current-package
+docker exec neptune-agent cat /data/.container-identity
 ```
 
 ### Force Container Recreation
@@ -985,10 +985,10 @@ docker exec lucifer-agent cat /data/.container-identity
 If you need to reset the writable layer (fresh Ubuntu):
 
 ```bash
-sudo systemctl stop lucifer-agent
-docker rm -f lucifer-agent
-sudo rm /var/lib/lucifer/.container-identity
-sudo systemctl start lucifer-agent
+sudo systemctl stop neptune-agent
+docker rm -f neptune-agent
+sudo rm /var/lib/neptune/.container-identity
+sudo systemctl start neptune-agent
 ```
 
 ### Verify Secrets Are Loaded
@@ -997,16 +997,16 @@ If the agent starts but can't authenticate with the LLM provider, check that the
 
 ```bash
 # Native mode
-sudo -u lucifer cat /var/lib/lucifer/.lucifer/.env
+sudo -u neptune cat /var/lib/neptune/.neptune/.env
 
 # Container mode
-docker exec lucifer-agent cat /data/.lucifer/.env
+docker exec neptune-agent cat /data/.neptune/.env
 ```
 
 ### GC Root Verification
 
 ```bash
-nix-store --query --roots $(docker exec lucifer-agent readlink /data/current-package)
+nix-store --query --roots $(docker exec neptune-agent readlink /data/current-package)
 ```
 
 ### Common Issues
@@ -1014,11 +1014,11 @@ nix-store --query --roots $(docker exec lucifer-agent readlink /data/current-pac
 | Symptom | Cause | Fix |
 |---|---|---|
 | `Cannot save configuration: managed by NixOS` | CLI guards active | Edit `configuration.nix` and `nixos-rebuild switch` |
-| `No adapter available for discord` (or telegram/slack) | Messaging deps missing from the sealed Nix venv | Install `#messaging` variant: `nix profile install ...#messaging`. For NixOS module: `extraDependencyGroups = [ "messaging" ]`. Check `journalctl -u lucifer-agent` for `FeatureUnavailable` or `requirements not met` for the underlying error. |
+| `No adapter available for discord` (or telegram/slack) | Messaging deps missing from the sealed Nix venv | Install `#messaging` variant: `nix profile install ...#messaging`. For NixOS module: `extraDependencyGroups = [ "messaging" ]`. Check `journalctl -u neptune-agent` for `FeatureUnavailable` or `requirements not met` for the underlying error. |
 | Container recreated unexpectedly | `extraVolumes`, `extraOptions`, or `image` changed | Expected — writable layer resets. Reinstall packages or use a custom image |
-| `lucifer version` shows old version | Container not restarted | `systemctl restart lucifer-agent` |
-| Permission denied on `/var/lib/lucifer` | State dir is `0750 lucifer:lucifer` | Use `docker exec` or `sudo -u lucifer` |
-| `nix-collect-garbage` removed lucifer | GC root missing | Restart the service (preStart recreates the GC root) |
-| `no container with name or ID "lucifer-agent"` (Podman) | Podman rootful container not visible to regular user | Add passwordless sudo for podman (see [Container Mode](#container-mode) section) |
-| `unable to find user lucifer` | Container still starting (entrypoint hasn't created user yet) | Wait a few seconds and retry — the CLI retries automatically |
-| Tool added via `extraPackages` not found in terminal | Requires `nixos-rebuild switch` to update the per-user profile | Rebuild and restart: `nixos-rebuild switch && systemctl restart lucifer-agent` |
+| `neptune version` shows old version | Container not restarted | `systemctl restart neptune-agent` |
+| Permission denied on `/var/lib/neptune` | State dir is `0750 neptune:neptune` | Use `docker exec` or `sudo -u neptune` |
+| `nix-collect-garbage` removed neptune | GC root missing | Restart the service (preStart recreates the GC root) |
+| `no container with name or ID "neptune-agent"` (Podman) | Podman rootful container not visible to regular user | Add passwordless sudo for podman (see [Container Mode](#container-mode) section) |
+| `unable to find user neptune` | Container still starting (entrypoint hasn't created user yet) | Wait a few seconds and retry — the CLI retries automatically |
+| Tool added via `extraPackages` not found in terminal | Requires `nixos-rebuild switch` to update the per-user profile | Rebuild and restart: `nixos-rebuild switch && systemctl restart neptune-agent` |

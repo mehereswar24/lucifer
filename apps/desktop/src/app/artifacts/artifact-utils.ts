@@ -1,6 +1,6 @@
 import { readDesktopFileDataUrl } from '@/lib/desktop-fs'
 import { filePathFromMediaPath, isRemoteGateway, mediaExternalUrl } from '@/lib/media'
-import type { SessionInfo, SessionMessage } from '@/types/lucifer'
+import type { SessionInfo, SessionMessage } from '@/types/neptune'
 
 export type ArtifactKind = 'image' | 'file' | 'link'
 export type ArtifactFilter = 'all' | ArtifactKind
@@ -105,7 +105,7 @@ export async function artifactImageSrc(value: string, href = artifactHref(value)
     return href
   }
 
-  if (typeof window !== 'undefined' && window.luciferDesktop && isRemoteGateway()) {
+  if (typeof window !== 'undefined' && window.neptuneDesktop && isRemoteGateway()) {
     return readDesktopFileDataUrl(filePathFromMediaPath(value))
   }
 

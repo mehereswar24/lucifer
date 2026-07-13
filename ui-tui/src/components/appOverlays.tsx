@@ -1,4 +1,4 @@
-import { Box, Text } from '@lucifer/ink'
+import { Box, Text } from '@neptune/ink'
 import { useStore } from '@nanostores/react'
 
 import { useGateway } from '../app/gatewayContext.js'

@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { SanitizedInput } from '@/components/ui/sanitized-input'
-import type { LuciferGitBranch } from '@/global'
+import type { NeptuneGitBranch } from '@/global'
 import { useI18n } from '@/i18n'
 import { gitRef } from '@/lib/sanitize'
 import { cn } from '@/lib/utils'
@@ -54,7 +54,7 @@ interface BranchActionCopy {
   branchSwitchHome: string
 }
 
-const branchActionLabel = (branch: LuciferGitBranch, copy: BranchActionCopy) => {
+const branchActionLabel = (branch: NeptuneGitBranch, copy: BranchActionCopy) => {
   if (branch.checkedOut) {
     return copy.branchOpenExisting
   }
@@ -141,7 +141,7 @@ export function WorkspaceMenu({ path, onRemove }: { path: null | string; onRemov
 
 // "New worktree": prompt for a branch name, then git spins up a fresh worktree
 // for that branch under the repo (the lightest way) and we open a new session
-// inside it. Naming is explicit — no auto-generated `lucifer/work-<ts>` trees.
+// inside it. Naming is explicit — no auto-generated `neptune/work-<ts>` trees.
 export function StartWorkButton({ repoPath, onStarted }: { repoPath: string; onStarted: (path: string) => void }) {
   const { t } = useI18n()
   const s = t.sidebar
@@ -150,7 +150,7 @@ export function StartWorkButton({ repoPath, onStarted }: { repoPath: string; onS
   const [name, setName] = useState('')
   const [pending, setPending] = useState(false)
   const [convertMode, setConvertMode] = useState(false)
-  const [branches, setBranches] = useState<LuciferGitBranch[]>([])
+  const [branches, setBranches] = useState<NeptuneGitBranch[]>([])
   const [branchesLoading, setBranchesLoading] = useState(false)
 
   const loadBranches = useCallback(async () => {
@@ -195,7 +195,7 @@ export function StartWorkButton({ repoPath, onStarted }: { repoPath: string; onS
     }
   }
 
-  const convert = async (branch: LuciferGitBranch) => {
+  const convert = async (branch: NeptuneGitBranch) => {
     if (pending || !repoPath || !branch) {
       return
     }

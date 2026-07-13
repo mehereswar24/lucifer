@@ -46,11 +46,11 @@ MAX_TEXT_LENGTH = 4000
 
 # BlueBubbles/iMessage does not expose a stable bot mention identity like
 # Slack (<@U...>), Telegram (@botname), or Matrix (MXID). When users opt into
-# group mention gating without custom aliases, use conservative Lucifer wake
+# group mention gating without custom aliases, use conservative Neptune wake
 # words so `require_mention: true` is a one-line enablement path.
 DEFAULT_MENTION_PATTERNS = [
-    r"(?<![\w@])@?lucifer\s+agent\b[,:\-]?",
-    r"(?<![\w@])@?lucifer\b[,:\-]?",
+    r"(?<![\w@])@?neptune\s+agent\b[,:\-]?",
+    r"(?<![\w@])@?neptune\b[,:\-]?",
 ]
 
 # Tapback reaction codes (BlueBubbles associatedMessageType values)
@@ -165,7 +165,7 @@ class BlueBubblesAdapter(BasePlatformAdapter):
         """Compile group-mention wake words from config/env.
 
         ``raw`` is a list (from config or env JSON), a string (raw env var:
-        JSON list, or comma/newline-separated), or None (use Lucifer defaults).
+        JSON list, or comma/newline-separated), or None (use Neptune defaults).
         """
         if raw is None:
             patterns = list(DEFAULT_MENTION_PATTERNS)

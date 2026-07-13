@@ -37,15 +37,15 @@ async function resolveImageSrc(path: string): Promise<string> {
     return path
   }
 
-  if (window.luciferDesktop && isRemoteGateway()) {
+  if (window.neptuneDesktop && isRemoteGateway()) {
     return gatewayMediaDataUrl(path)
   }
 
-  if (!window.luciferDesktop?.readFileDataUrl) {
+  if (!window.neptuneDesktop?.readFileDataUrl) {
     return mediaExternalUrl(path)
   }
 
-  return window.luciferDesktop.readFileDataUrl(filePathFromMediaPath(path))
+  return window.neptuneDesktop.readFileDataUrl(filePathFromMediaPath(path))
 }
 
 export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({ aspectRatio, result }) => {
@@ -100,7 +100,7 @@ export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({
         href="#"
         onClick={event => {
           event.preventDefault()
-          void window.luciferDesktop?.openExternal(mediaExternalUrl(image))
+          void window.neptuneDesktop?.openExternal(mediaExternalUrl(image))
         }}
       >
         {copy.openImage}: {mediaName(image)}

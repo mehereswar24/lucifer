@@ -1,10 +1,10 @@
 """Tests for /save — the conversation snapshot slash command.
 
-Regression: the old implementation wrote ``lucifer_conversation_<ts>.json``
+Regression: the old implementation wrote ``neptune_conversation_<ts>.json``
 to the current working directory (CWD). Users who ran /save expected the
-file to be discoverable via ``lucifer sessions browse``, but CWD-resident
+file to be discoverable via ``neptune sessions browse``, but CWD-resident
 snapshots are not indexed in the state DB and are generally invisible.
-The fix writes snapshots under ``~/.lucifer/sessions/saved/`` and prints
+The fix writes snapshots under ``~/.neptune/sessions/saved/`` and prints
 the absolute path plus the resume hint for the live session.
 """
 
@@ -20,15 +20,15 @@ import pytest
 
 
 @pytest.fixture
-def lucifer_home(tmp_path, monkeypatch):
-    home = tmp_path / ".lucifer"
+def neptune_home(tmp_path, monkeypatch):
+    home = tmp_path / ".neptune"
     home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setenv("LUCIFER_HOME", str(home))
-    # Clear any cached lucifer_home computation
-    import lucifer_constants
-    if hasattr(lucifer_constants, "_lucifer_home_cache"):
-        lucifer_constants._lucifer_home_cache = None
+    monkeypatch.setenv("NEPTUNE_HOME", str(home))
+    # Clear any cached neptune_home computation
+    import neptune_constants
+    if hasattr(neptune_constants, "_neptune_home_cache"):
+        neptune_constants._neptune_home_cache = None
     return home
 
 
@@ -42,15 +42,15 @@ def _make_stub_cli(history):
     )
 
 
-def test_save_conversation_writes_under_lucifer_home(lucifer_home, tmp_path, monkeypatch, capsys):
-    """Snapshot must land under ~/.lucifer/sessions/saved/, not CWD."""
+def test_save_conversation_writes_under_neptune_home(neptune_home, tmp_path, monkeypatch, capsys):
+    """Snapshot must land under ~/.neptune/sessions/saved/, not CWD."""
     # Change CWD to a different directory to prove the file does NOT go there.
     work = tmp_path / "somewhere-else"
     work.mkdir()
     monkeypatch.chdir(work)
 
-    # Import fresh to pick up the LUCIFER_HOME fixture
-    for mod in [m for m in sys.modules if m.startswith("cli") or m == "lucifer_constants"]:
+    # Import fresh to pick up the NEPTUNE_HOME fixture
+    for mod in [m for m in sys.modules if m.startswith("cli") or m == "neptune_constants"]:
         sys.modules.pop(mod, None)
 
     import cli  # noqa: F401  (module under test)
@@ -61,16 +61,16 @@ def test_save_conversation_writes_under_lucifer_home(lucifer_home, tmp_path, mon
     ])
 
     # Call the unbound method against our stub.
-    cli.LuciferCLI.save_conversation(stub)
+    cli.NeptuneCLI.save_conversation(stub)
 
     # File must NOT be in CWD
-    cwd_leak = list(work.glob("lucifer_conversation_*.json"))
+    cwd_leak = list(work.glob("neptune_conversation_*.json"))
     assert not cwd_leak, f"snapshot leaked to CWD: {cwd_leak}"
 
-    # File MUST be under ~/.lucifer/sessions/saved/
-    saved_dir = lucifer_home / "sessions" / "saved"
+    # File MUST be under ~/.neptune/sessions/saved/
+    saved_dir = neptune_home / "sessions" / "saved"
     assert saved_dir.is_dir(), "expected saved/ subdirectory to be created"
-    files = list(saved_dir.glob("lucifer_conversation_*.json"))
+    files = list(saved_dir.glob("neptune_conversation_*.json"))
     assert len(files) == 1, files
 
     payload = json.loads(files[0].read_text())
@@ -84,18 +84,18 @@ def test_save_conversation_writes_under_lucifer_home(lucifer_home, tmp_path, mon
     # User-facing message must include the absolute path AND the resume hint.
     out = capsys.readouterr().out
     assert str(files[0]) in out, out
-    assert "lucifer --resume 20260101_120000_abc123" in out, out
+    assert "neptune --resume 20260101_120000_abc123" in out, out
 
 
-def test_save_conversation_empty_history_does_nothing(lucifer_home, capsys):
-    for mod in [m for m in sys.modules if m.startswith("cli") or m == "lucifer_constants"]:
+def test_save_conversation_empty_history_does_nothing(neptune_home, capsys):
+    for mod in [m for m in sys.modules if m.startswith("cli") or m == "neptune_constants"]:
         sys.modules.pop(mod, None)
     import cli
 
     stub = _make_stub_cli([])
-    cli.LuciferCLI.save_conversation(stub)
+    cli.NeptuneCLI.save_conversation(stub)
 
-    saved_dir = lucifer_home / "sessions" / "saved"
+    saved_dir = neptune_home / "sessions" / "saved"
     assert not saved_dir.exists() or not list(saved_dir.iterdir())
     out = capsys.readouterr().out
     assert "No conversation to save" in out

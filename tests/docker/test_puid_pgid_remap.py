@@ -2,8 +2,8 @@
 
 Build the real image and verify the actual runtime behavior:
 
-  1. PUID/PGID env vars remap the lucifer user UID/GID at boot
-  2. LUCIFER_UID/LUCIFER_GID take precedence over PUID/PGID aliases
+  1. PUID/PGID env vars remap the neptune user UID/GID at boot
+  2. NEPTUNE_UID/NEPTUNE_GID take precedence over PUID/PGID aliases
   3. NAS-style low UIDs (99:100) are accepted and remapped
   4. Invalid UIDs are rejected
   5. The remapped user can write to the data volume
@@ -13,45 +13,45 @@ from __future__ import annotations
 from tests.docker.conftest import docker_exec_sh, start_container
 
 
-def test_puid_pgid_remaps_lucifer_user(
+def test_puid_pgid_remaps_neptune_user(
     built_image: str, container_name: str,
 ) -> None:
-    """PUID=1000 PGID=1000 must remap the lucifer user to UID 1000."""
+    """PUID=1000 PGID=1000 must remap the neptune user to UID 1000."""
     start_container(built_image, container_name, "PUID=1000", "PGID=1000")
 
     r = docker_exec_sh(
         container_name,
-        "id -u lucifer",
+        "id -u neptune",
         timeout=10,
     )
     assert r.stdout.strip() == "1000", (
-        f"expected lucifer UID 1000 after PUID remap, got: {r.stdout.strip()}"
+        f"expected neptune UID 1000 after PUID remap, got: {r.stdout.strip()}"
     )
 
     r = docker_exec_sh(
         container_name,
-        "id -g lucifer",
+        "id -g neptune",
         timeout=10,
     )
     assert r.stdout.strip() == "1000", (
-        f"expected lucifer GID 1000 after PGID remap, got: {r.stdout.strip()}"
+        f"expected neptune GID 1000 after PGID remap, got: {r.stdout.strip()}"
     )
 
 
-def test_lucifer_uid_gid_take_precedence_over_aliases(
+def test_neptune_uid_gid_take_precedence_over_aliases(
     built_image: str, container_name: str,
 ) -> None:
-    """LUCIFER_UID/LUCIFER_GID must win over PUID/PGID when both are set."""
-    start_container(built_image, container_name, "LUCIFER_UID=2000", "LUCIFER_GID=2001", "PUID=1000", "PGID=1000")
+    """NEPTUNE_UID/NEPTUNE_GID must win over PUID/PGID when both are set."""
+    start_container(built_image, container_name, "NEPTUNE_UID=2000", "NEPTUNE_GID=2001", "PUID=1000", "PGID=1000")
 
-    r = docker_exec_sh(container_name, "id -u lucifer", timeout=10)
+    r = docker_exec_sh(container_name, "id -u neptune", timeout=10)
     assert r.stdout.strip() == "2000", (
-        f"expected lucifer UID 2000 (LUCIFER_UID wins), got: {r.stdout.strip()}"
+        f"expected neptune UID 2000 (NEPTUNE_UID wins), got: {r.stdout.strip()}"
     )
 
-    r = docker_exec_sh(container_name, "id -g lucifer", timeout=10)
+    r = docker_exec_sh(container_name, "id -g neptune", timeout=10)
     assert r.stdout.strip() == "2001", (
-        f"expected lucifer GID 2001 (LUCIFER_GID wins), got: {r.stdout.strip()}"
+        f"expected neptune GID 2001 (NEPTUNE_GID wins), got: {r.stdout.strip()}"
     )
 
 
@@ -61,21 +61,21 @@ def test_nas_low_uid_accepted(
     """NAS-style low UIDs (99:100, common on Unraid) must be accepted."""
     start_container(built_image, container_name, "PUID=99", "PGID=100")
 
-    r = docker_exec_sh(container_name, "id -u lucifer", timeout=10)
+    r = docker_exec_sh(container_name, "id -u neptune", timeout=10)
     assert r.stdout.strip() == "99", (
-        f"expected lucifer UID 99, got: {r.stdout.strip()}"
+        f"expected neptune UID 99, got: {r.stdout.strip()}"
     )
 
-    r = docker_exec_sh(container_name, "id -g lucifer", timeout=10)
+    r = docker_exec_sh(container_name, "id -g neptune", timeout=10)
     assert r.stdout.strip() == "100", (
-        f"expected lucifer GID 100, got: {r.stdout.strip()}"
+        f"expected neptune GID 100, got: {r.stdout.strip()}"
     )
 
 
 def test_remap_enables_data_volume_writes(
     built_image: str, container_name: str,
 ) -> None:
-    """After remap, the lucifer user must be able to write to /opt/data."""
+    """After remap, the neptune user must be able to write to /opt/data."""
     start_container(built_image, container_name, "PUID=1000", "PGID=1000")
 
     r = docker_exec_sh(
@@ -84,5 +84,5 @@ def test_remap_enables_data_volume_writes(
         timeout=10,
     )
     assert "WRITE_OK" in r.stdout, (
-        f"lucifer user cannot write to /opt/data after remap: {r.stdout}"
+        f"neptune user cannot write to /opt/data after remap: {r.stdout}"
     )

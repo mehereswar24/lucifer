@@ -305,10 +305,10 @@ class TestConfigMigration:
         }
         config_path.write_text(yaml.dump(config), encoding="utf-8")
 
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
-        # Re-import to pick up the new LUCIFER_HOME
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
+        # Re-import to pick up the new NEPTUNE_HOME
         import importlib
-        import lucifer_cli.config as cfg_mod
+        import neptune_cli.config as cfg_mod
         importlib.reload(cfg_mod)
 
         result = cfg_mod.migrate_config(interactive=False, quiet=True)
@@ -332,9 +332,9 @@ class TestConfigMigration:
         }
         config_path.write_text(yaml.dump(config), encoding="utf-8")
 
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
         import importlib
-        import lucifer_cli.config as cfg_mod
+        import neptune_cli.config as cfg_mod
         importlib.reload(cfg_mod)
 
         cfg_mod.migrate_config(interactive=False, quiet=True)

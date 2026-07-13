@@ -106,8 +106,8 @@ export interface PetGenProvider {
   default: boolean
 }
 
-const PROVIDER_KEY = 'lucifer.desktop.petgen.provider'
-const REMIX_CONFIRMED_KEY = 'lucifer.desktop.petgen.remixConfirmed'
+const PROVIDER_KEY = 'neptune.desktop.petgen.provider'
+const REMIX_CONFIRMED_KEY = 'neptune.desktop.petgen.remixConfirmed'
 
 /** Reference-capable providers available to pick (from `pet.generate.status`). */
 export const $petGenProviders = atom<PetGenProvider[]>([])

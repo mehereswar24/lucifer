@@ -2,7 +2,7 @@
  * desktop-uninstall.cjs
  *
  * Pure, electron-free helpers for the desktop Chat GUI uninstaller. These map
- * the three user-facing uninstall modes to the `lucifer uninstall` CLI flags,
+ * the three user-facing uninstall modes to the `neptune uninstall` CLI flags,
  * resolve the running app bundle/exe so a detached cleanup script can remove
  * it after the app quits, and build that cleanup script for each OS.
  *
@@ -12,14 +12,14 @@
  *
  * The three modes mirror the CLI's options exactly:
  *   - 'gui'  → remove ONLY the Chat GUI, keep the agent + all user data.
- *              `lucifer uninstall --gui --yes`
+ *              `neptune uninstall --gui --yes`
  *   - 'lite' → remove the GUI + agent code, KEEP user data (config / sessions
- *              / .env) for a future reinstall. `lucifer uninstall --yes`
+ *              / .env) for a future reinstall. `neptune uninstall --yes`
  *   - 'full' → remove everything: GUI + agent + all user data.
- *              `lucifer uninstall --full --yes`
+ *              `neptune uninstall --full --yes`
  *
  * Why a detached cleanup script: 'lite'/'full' delete the very venv the
- * `lucifer` command runs from, and every mode may need to delete the running
+ * `neptune` command runs from, and every mode may need to delete the running
  * app bundle (locked on macOS/Windows while the process is alive). So we hand
  * the work to a detached child that waits for this app's PID to exit, runs the
  * Python uninstall, then removes the app bundle — then the app quits. Same
@@ -31,9 +31,9 @@ const path = require('node:path')
 const UNINSTALL_MODES = ['gui', 'lite', 'full']
 
 /**
- * Map an uninstall mode to the `python -m lucifer_cli.uninstall` argv (after the
+ * Map an uninstall mode to the `python -m neptune_cli.uninstall` argv (after the
  * python executable). Uses the dedicated lightweight module entrypoint (not
- * `lucifer_cli.main`) so it can run under a system Python OUTSIDE the venv that
+ * `neptune_cli.main`) so it can run under a system Python OUTSIDE the venv that
  * lite/full delete — see the Finding-3 note in buildWindowsCleanupScript.
  * Throws on an unknown mode so a typo can't silently become a full wipe.
  */
@@ -41,7 +41,7 @@ function uninstallArgsForMode(mode) {
   if (!UNINSTALL_MODES.includes(mode)) {
     throw new Error(`Unknown uninstall mode: ${mode}`)
   }
-  return ['-m', 'lucifer_cli.uninstall', '--mode', mode]
+  return ['-m', 'neptune_cli.uninstall', '--mode', mode]
 }
 
 /** True when `mode` removes the agent (lite/full), false for gui-only. */
@@ -58,8 +58,8 @@ function modeRemovesUserData(mode) {
  * Resolve the on-disk app bundle/dir to remove for the running desktop app,
  * given the path to the running executable (`process.execPath`) and platform.
  *
- *   macOS:   …/Lucifer.app/Contents/MacOS/Lucifer  → …/Lucifer.app
- *   Windows: …\Lucifer\Lucifer.exe                 → …\Lucifer  (install dir)
+ *   macOS:   …/Neptune.app/Contents/MacOS/Neptune  → …/Neptune.app
+ *   Windows: …\Neptune\Neptune.exe                 → …\Neptune  (install dir)
  *   Linux:   AppImage → the APPIMAGE env path; unpacked → the *-unpacked dir
  *
  * Returns null when we can't confidently identify a removable bundle (e.g.
@@ -75,24 +75,24 @@ function resolveRemovableAppPath(execPath, platform, env = {}) {
   const p = platform === 'win32' ? path.win32 : path.posix
 
   if (platform === 'darwin') {
-    // …/Lucifer.app/Contents/MacOS/Lucifer → strip 3 segments to the .app
+    // …/Neptune.app/Contents/MacOS/Neptune → strip 3 segments to the .app
     const macOsDir = p.dirname(exe) // …/Contents/MacOS
     const contents = p.dirname(macOsDir) // …/Contents
-    const appBundle = p.dirname(contents) // …/Lucifer.app
+    const appBundle = p.dirname(contents) // …/Neptune.app
     if (appBundle.endsWith('.app')) return appBundle
     return null
   }
 
   if (platform === 'win32') {
-    // NSIS per-user installs Lucifer.exe directly in the install dir.
+    // NSIS per-user installs Neptune.exe directly in the install dir.
     const dir = p.dirname(exe)
-    if (/[\\/]Lucifer$/i.test(dir) || /[\\/]lucifer-desktop$/i.test(dir)) return dir
+    if (/[\\/]Neptune$/i.test(dir) || /[\\/]neptune-desktop$/i.test(dir)) return dir
     return null
   }
 
   // Linux: an AppImage exposes its own path via the APPIMAGE env var.
   if (env.APPIMAGE) return env.APPIMAGE
-  // Unpacked electron-builder tree: …/linux-unpacked/lucifer
+  // Unpacked electron-builder tree: …/linux-unpacked/neptune
   const dir = p.dirname(exe)
   if (/-unpacked$/.test(dir)) return dir
   return null
@@ -115,11 +115,11 @@ function shouldRemoveAppBundle(isPackaged, appPath) {
  *   3. removes the app bundle if one was resolved.
  *
  * `pythonExe` should be a Python OUTSIDE the venv for lite/full (the venv is
- * being deleted); `pythonPath` is prepended to PYTHONPATH so `import lucifer_cli`
+ * being deleted); `pythonPath` is prepended to PYTHONPATH so `import neptune_cli`
  * resolves from the agent source. `q()` single-quote-escapes for the shell
  * (closes-escapes-reopens any embedded apostrophe), defending against spaces.
  */
-function buildPosixCleanupScript({ desktopPid, pythonExe, pythonPath, agentRoot, uninstallArgs, appPath, luciferHome }) {
+function buildPosixCleanupScript({ desktopPid, pythonExe, pythonPath, agentRoot, uninstallArgs, appPath, neptuneHome }) {
   const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`
   const lines = [
     '#!/bin/bash',
@@ -133,7 +133,7 @@ function buildPosixCleanupScript({ desktopPid, pythonExe, pythonPath, agentRoot,
     '    sleep 0.5',
     '  done',
     'fi',
-    `export LUCIFER_HOME=${q(luciferHome)}`
+    `export NEPTUNE_HOME=${q(neptuneHome)}`
   ]
   if (pythonPath) {
     lines.push(`export PYTHONPATH=${q(pythonPath)}\${PYTHONPATH:+:$PYTHONPATH}`)
@@ -155,7 +155,7 @@ function buildPosixCleanupScript({ desktopPid, pythonExe, pythonPath, agentRoot,
  * the venv that contains `python.exe`. A running .exe is mandatory-locked on
  * Windows, so running the uninstall from the venv's OWN python half-fails. The
  * desktop passes a system Python (findSystemPython) as `pythonExe` for those
- * modes + `pythonPath`=agentRoot so `import lucifer_cli` resolves from source
+ * modes + `pythonPath`=agentRoot so `import neptune_cli` resolves from source
  * while the venv is torn down. gui-only doesn't touch the venv, so it can use
  * either interpreter.
  *
@@ -173,17 +173,17 @@ function buildWindowsCleanupScript({
   agentRoot,
   uninstallArgs,
   appPath,
-  luciferHome
+  neptuneHome
 }) {
   const pid = Number(desktopPid) || 0
   // cmd.exe has no string escaping inside quotes; strip embedded quotes (paths
   // under %LOCALAPPDATA% never contain them). `&`/`^` in a path would still be
-  // a problem, but Lucifer install paths don't use them.
+  // a problem, but Neptune install paths don't use them.
   const q = s => `"${String(s).replace(/"/g, '')}"`
   const lines = [
     '@echo off',
     'setlocal enableextensions',
-    `set "LUCIFER_HOME=${String(luciferHome).replace(/"/g, '')}"`,
+    `set "NEPTUNE_HOME=${String(neptuneHome).replace(/"/g, '')}"`,
     `set "PID=${pid}"`
   ]
   if (pythonPath) {

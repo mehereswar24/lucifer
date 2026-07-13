@@ -27,7 +27,7 @@ import {
   type SessionInfo,
   triggerCronJob,
   updateCronJob
-} from '@/lucifer'
+} from '@/neptune'
 import { type Translations, useI18n } from '@/i18n'
 import { AlertTriangle } from '@/lib/icons'
 import { asText } from '@/lib/text'

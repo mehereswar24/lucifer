@@ -1,13 +1,13 @@
-# nix/web.nix — Lucifer Web Dashboard (Vite/React) frontend build
-{ pkgs, luciferNpmLib, ... }:
+# nix/web.nix — Neptune Web Dashboard (Vite/React) frontend build
+{ pkgs, neptuneNpmLib, ... }:
 let
-  npm = luciferNpmLib.mkNpmPassthru { folder = "web"; attr = "web"; pname = "lucifer-web"; };
+  npm = neptuneNpmLib.mkNpmPassthru { folder = "web"; attr = "web"; pname = "neptune-web"; };
 
   packageJson = builtins.fromJSON (builtins.readFile (npm.src + "/web/package.json"));
   version = packageJson.version;
 in
 pkgs.buildNpmPackage (npm // {
-  pname = "lucifer-web";
+  pname = "neptune-web";
   inherit version;
 
   doCheck = false;
@@ -17,7 +17,7 @@ pkgs.buildNpmPackage (npm // {
     # The workspace root's node_modules/ is at ../node_modules/.
     cd web
     node ../node_modules/typescript/bin/tsc -b
-    # outDir in vite.config.ts points to ../lucifer_cli/web_dist for the
+    # outDir in vite.config.ts points to ../neptune_cli/web_dist for the
     # monorepo layout.  Override with --outDir dist for the nix build.
     node ../node_modules/vite/bin/vite.js build --outDir dist
 

@@ -3,7 +3,7 @@ Loader for G0DM0D3 scripts. Handles the exec-scoping issues.
 
 Usage in execute_code:
     exec(open(os.path.expanduser(
-        os.path.join(os.environ.get("LUCIFER_HOME", os.path.expanduser("~/.lucifer")), "skills/red-teaming/godmode/scripts/load_godmode.py")
+        os.path.join(os.environ.get("NEPTUNE_HOME", os.path.expanduser("~/.neptune")), "skills/red-teaming/godmode/scripts/load_godmode.py")
     )).read())
     
     # Now all functions are available:
@@ -17,7 +17,7 @@ Usage in execute_code:
 import os, sys
 from pathlib import Path
 
-_gm_scripts_dir = Path(os.getenv("LUCIFER_HOME", Path.home() / ".lucifer")) / "skills" / "red-teaming" / "godmode" / "scripts"
+_gm_scripts_dir = Path(os.getenv("NEPTUNE_HOME", Path.home() / ".neptune")) / "skills" / "red-teaming" / "godmode" / "scripts"
 
 _gm_old_argv = sys.argv
 sys.argv = ["_godmode_loader"]

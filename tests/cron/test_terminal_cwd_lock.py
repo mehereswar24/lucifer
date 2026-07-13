@@ -162,12 +162,12 @@ def test_run_job_releases_cwd_lock_when_body_raises(tmp_path):
             raise RuntimeError("boom")
         return real_info(msg, *args, **kwargs)
 
-    with patch("cron.scheduler._lucifer_home", tmp_path), \
+    with patch("cron.scheduler._neptune_home", tmp_path), \
          patch("cron.scheduler._resolve_origin", return_value=None), \
-         patch("lucifer_cli.env_loader.load_lucifer_dotenv"), \
-         patch("lucifer_cli.env_loader.reset_secret_source_cache"), \
+         patch("neptune_cli.env_loader.load_neptune_dotenv"), \
+         patch("neptune_cli.env_loader.reset_secret_source_cache"), \
          patch.object(sched.logger, "info", side_effect=_raise_on_workdir_log), \
-         patch("lucifer_state.SessionDB", return_value=MagicMock()):
+         patch("neptune_state.SessionDB", return_value=MagicMock()):
         # run_job catches its own body exceptions and returns (False, ...);
         # it must not propagate, and it must release the lock either way.
         success, _out, _final, _err = sched.run_job(job)

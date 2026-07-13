@@ -1,4 +1,4 @@
-import type { SessionInfo } from '@/lucifer'
+import type { SessionInfo } from '@/neptune'
 
 // Cheap signature compare so a poll only swaps the atom (and re-renders the
 // sidebar) when the visible rows actually changed.

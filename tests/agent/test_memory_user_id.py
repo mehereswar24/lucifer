@@ -165,8 +165,8 @@ class TestMem0UserIdScoping:
         # Mock _load_config to return a config with default user_id
         with patch("plugins.memory.mem0._load_config", return_value={
             "api_key": "test-key",
-            "user_id": "lucifer-user",
-            "agent_id": "lucifer",
+            "user_id": "neptune-user",
+            "agent_id": "neptune",
             "rerank": True,
         }):
             provider.initialize(session_id="test-sess", user_id="tg_user_99")
@@ -181,26 +181,26 @@ class TestMem0UserIdScoping:
         with patch("plugins.memory.mem0._load_config", return_value={
             "api_key": "test-key",
             "user_id": "custom-default",
-            "agent_id": "lucifer",
+            "agent_id": "neptune",
             "rerank": True,
         }):
             provider.initialize(session_id="test-sess")
 
         assert provider._user_id == "custom-default"
 
-    def test_no_user_id_no_config_uses_lucifer_user(self):
-        """Without user_id or config override, should default to 'lucifer-user'."""
+    def test_no_user_id_no_config_uses_neptune_user(self):
+        """Without user_id or config override, should default to 'neptune-user'."""
         from plugins.memory.mem0 import Mem0MemoryProvider
 
         provider = Mem0MemoryProvider()
         with patch("plugins.memory.mem0._load_config", return_value={
             "api_key": "test-key",
-            "agent_id": "lucifer",
+            "agent_id": "neptune",
             "rerank": True,
         }):
             provider.initialize(session_id="test-sess")
 
-        assert provider._user_id == "lucifer-user"
+        assert provider._user_id == "neptune-user"
 
     def test_different_users_get_different_ids(self):
         """Two providers initialized with different user_ids should be scoped differently."""
@@ -211,8 +211,8 @@ class TestMem0UserIdScoping:
 
         with patch("plugins.memory.mem0._load_config", return_value={
             "api_key": "test-key",
-            "user_id": "lucifer-user",
-            "agent_id": "lucifer",
+            "user_id": "neptune-user",
+            "agent_id": "neptune",
             "rerank": True,
         }):
             p1.initialize(session_id="sess-1", user_id="alice_123")
@@ -248,7 +248,7 @@ class TestHonchoUserIdScoping:
         mock_cfg.dialectic_depth = 1
         mock_cfg.dialectic_depth_levels = None
         mock_cfg.init_on_session_start = False
-        mock_cfg.ai_peer = "lucifer"
+        mock_cfg.ai_peer = "neptune"
         mock_cfg.resolve_session_name.return_value = "test-sess"
         mock_cfg.session_strategy = "shared"
 
@@ -279,7 +279,7 @@ class TestHonchoUserIdScoping:
 
         mock_cfg = MagicMock()
         mock_cfg.peer_name = "static-user"
-        mock_cfg.ai_peer = "lucifer"
+        mock_cfg.ai_peer = "neptune"
         mock_cfg.write_frequency = "sync"
         mock_cfg.dialectic_reasoning_level = "low"
         mock_cfg.dialectic_dynamic = True
@@ -341,7 +341,7 @@ class TestAIAgentUserIdPropagation:
 
     def test_user_id_stored_on_agent(self):
         """AIAgent should store user_id as instance attribute."""
-        with patch.dict(os.environ, {"LUCIFER_HOME": "/tmp/test_lucifer"}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": "/tmp/test_neptune"}):
             from run_agent import AIAgent
             agent = object.__new__(AIAgent)
             # Manually set the attribute as __init__ does
@@ -350,7 +350,7 @@ class TestAIAgentUserIdPropagation:
 
     def test_user_id_none_by_default(self):
         """AIAgent should have None user_id when not provided (CLI mode)."""
-        with patch.dict(os.environ, {"LUCIFER_HOME": "/tmp/test_lucifer"}):
+        with patch.dict(os.environ, {"NEPTUNE_HOME": "/tmp/test_neptune"}):
             from run_agent import AIAgent
             agent = object.__new__(AIAgent)
             agent._user_id = None

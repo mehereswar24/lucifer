@@ -1,12 +1,12 @@
 ---
 sidebar_position: 15
 title: "MiniMax OAuth"
-description: "通过浏览器 OAuth 登录 MiniMax，在 Lucifer Agent 中使用 MiniMax-M2.7 模型——无需 API 密钥"
+description: "通过浏览器 OAuth 登录 MiniMax，在 Neptune Agent 中使用 MiniMax-M2.7 模型——无需 API 密钥"
 ---
 
 # MiniMax OAuth
 
-Lucifer Agent 通过基于浏览器的 OAuth 登录流程支持 **MiniMax**，使用与 [MiniMax 门户](https://www.minimax.io) 相同的凭据。无需 API 密钥或信用卡——登录一次，Lucifer 即可自动刷新您的会话。
+Neptune Agent 通过基于浏览器的 OAuth 登录流程支持 **MiniMax**，使用与 [MiniMax 门户](https://www.minimax.io) 相同的凭据。无需 API 密钥或信用卡——登录一次，Neptune 即可自动刷新您的会话。
 
 该传输层复用了 `anthropic_messages` 适配器（MiniMax 在 `/anthropic` 路径暴露了一个兼容 Anthropic Messages 的端点），因此所有现有的工具调用、流式传输和上下文功能无需任何适配器改动即可正常使用。
 
@@ -26,7 +26,7 @@ Lucifer Agent 通过基于浏览器的 OAuth 登录流程支持 **MiniMax**，�
 ## 前提条件
 
 - Python 3.9+
-- 已安装 Lucifer Agent
+- 已安装 Neptune Agent
 - 在 [minimax.io](https://www.minimax.io)（全球）或 [minimaxi.com](https://www.minimaxi.com)（中国）注册的 MiniMax 账户
 - 本地机器上可用的浏览器（远程会话请使用 `--no-browser`）
 
@@ -34,24 +34,24 @@ Lucifer Agent 通过基于浏览器的 OAuth 登录流程支持 **MiniMax**，�
 
 ```bash
 # 启动 provider 和模型选择器
-lucifer model
+neptune model
 # → 从 provider 列表中选择 "MiniMax (OAuth)"
-# → Lucifer 在浏览器中打开 MiniMax 授权页面
+# → Neptune 在浏览器中打开 MiniMax 授权页面
 # → 在浏览器中批准访问
 # → 选择模型（MiniMax-M2.7 或 MiniMax-M2.7-highspeed）
 # → 开始对话
 
-lucifer
+neptune
 ```
 
-首次登录后，凭据将存储在 `~/.lucifer/auth.json` 下，并在每次会话前自动刷新。
+首次登录后，凭据将存储在 `~/.neptune/auth.json` 下，并在每次会话前自动刷新。
 
 ## 手动登录
 
 您可以在不经过模型选择器的情况下触发登录：
 
 ```bash
-lucifer auth add minimax-oauth
+neptune auth add minimax-oauth
 ```
 
 ### 中国区域
@@ -59,9 +59,9 @@ lucifer auth add minimax-oauth
 如果您的账户在中国平台（`minimaxi.com`），请改用中国区域 OAuth provider id `minimax-cn`，或跳过 OAuth 直接配置 `MINIMAX_CN_API_KEY` / `MINIMAX_CN_BASE_URL`。旧版文档中描述的 `--region cn` 标志**未**接入 CLI 的参数解析器；请改用 `minimax-cn` provider：
 
 ```bash
-lucifer auth add minimax-cn --type oauth   # 如果您的中国账户支持 OAuth
+neptune auth add minimax-cn --type oauth   # 如果您的中国账户支持 OAuth
 # 或更简单的方式：
-echo 'MINIMAX_CN_API_KEY=your-key' >> ~/.lucifer/.env
+echo 'MINIMAX_CN_API_KEY=your-key' >> ~/.neptune/.env
 ```
 
 ### 远程/无头会话
@@ -69,27 +69,27 @@ echo 'MINIMAX_CN_API_KEY=your-key' >> ~/.lucifer/.env
 在没有浏览器的服务器或容器上：
 
 ```bash
-lucifer auth add minimax-oauth --no-browser
+neptune auth add minimax-oauth --no-browser
 ```
 
-Lucifer 将打印验证 URL 和用户码——在任意设备上打开该 URL，并在提示时输入用户码。
+Neptune 将打印验证 URL 和用户码——在任意设备上打开该 URL，并在提示时输入用户码。
 
 ## OAuth 流程
 
-Lucifer 针对 MiniMax OAuth 端点实现了 PKCE 设备码流程：
+Neptune 针对 MiniMax OAuth 端点实现了 PKCE 设备码流程：
 
-1. Lucifer 生成 PKCE verifier/challenge 对和一个随机 state 值。
+1. Neptune 生成 PKCE verifier/challenge 对和一个随机 state 值。
 2. 携带 challenge 向 `{base_url}/oauth/code` 发送 POST 请求，获取 `user_code` 和 `verification_uri`。
 3. 浏览器打开 `verification_uri`。如有提示，输入 `user_code`。
-4. Lucifer 轮询 `{base_url}/oauth/token`，直到令牌到达（或超过截止时间）。
-5. 令牌（`access_token`、`refresh_token`、过期时间）以 `minimax-oauth` 为键保存到 `~/.lucifer/auth.json`。
+4. Neptune 轮询 `{base_url}/oauth/token`，直到令牌到达（或超过截止时间）。
+5. 令牌（`access_token`、`refresh_token`、过期时间）以 `minimax-oauth` 为键保存到 `~/.neptune/auth.json`。
 
 令牌刷新（标准 OAuth `refresh_token` 授权）在每次会话启动时自动执行，当 access token 距过期不足 60 秒时触发。
 
 ## 检查登录状态
 
 ```bash
-lucifer doctor
+neptune doctor
 ```
 
 `◆ Auth Providers` 部分将显示：
@@ -107,7 +107,7 @@ lucifer doctor
 ## 切换模型
 
 ```bash
-lucifer model
+neptune model
 # → 选择 "MiniMax (OAuth)"
 # → 从模型列表中选择
 ```
@@ -115,13 +115,13 @@ lucifer model
 或直接设置模型：
 
 ```bash
-lucifer config set model MiniMax-M2.7
-lucifer config set provider minimax-oauth
+neptune config set model MiniMax-M2.7
+neptune config set provider minimax-oauth
 ```
 
 ## 配置参考
 
-登录后，`~/.lucifer/config.yaml` 将包含类似如下的条目：
+登录后，`~/.neptune/config.yaml` 将包含类似如下的条目：
 
 ```yaml
 model:
@@ -142,10 +142,10 @@ model:
 以下所有别名均解析为 `minimax-oauth`：
 
 ```bash
-lucifer --provider minimax-oauth    # 规范名称
-lucifer --provider minimax-portal   # 别名
-lucifer --provider minimax-global   # 别名
-lucifer --provider minimax_oauth    # 别名（下划线形式）
+neptune --provider minimax-oauth    # 规范名称
+neptune --provider minimax-portal   # 别名
+neptune --provider minimax-global   # 别名
+neptune --provider minimax_oauth    # 别名（下划线形式）
 ```
 
 ## 环境变量
@@ -157,10 +157,10 @@ lucifer --provider minimax_oauth    # 别名（下划线形式）
 | `MINIMAX_API_KEY` | 仅用于 `minimax` provider——对 `minimax-oauth` 无效 |
 | `MINIMAX_CN_API_KEY` | 仅用于 `minimax-cn` provider——对 `minimax-oauth` 无效 |
 
-要将 `minimax-oauth` 设为活跃 provider，请在 `config.yaml` 中设置 `model.provider: minimax-oauth`（使用 `lucifer setup` 进行引导式配置），或在单次调用时传入 `--provider minimax-oauth`：
+要将 `minimax-oauth` 设为活跃 provider，请在 `config.yaml` 中设置 `model.provider: minimax-oauth`（使用 `neptune setup` 进行引导式配置），或在单次调用时传入 `--provider minimax-oauth`：
 
 ```bash
-lucifer --provider minimax-oauth
+neptune --provider minimax-oauth
 ```
 
 ## 模型
@@ -178,46 +178,46 @@ lucifer --provider minimax-oauth
 
 ### 令牌已过期——未自动重新登录
 
-Lucifer 在每次会话启动时，若 access token 距过期不足 60 秒则刷新令牌。如果 access token 已经过期（例如长时间离线后），刷新将在下一次请求时自动触发。如果刷新失败并返回 `refresh_token_reused` 或 `invalid_grant`，Lucifer 会将会话标记为需要重新登录。
+Neptune 在每次会话启动时，若 access token 距过期不足 60 秒则刷新令牌。如果 access token 已经过期（例如长时间离线后），刷新将在下一次请求时自动触发。如果刷新失败并返回 `refresh_token_reused` 或 `invalid_grant`，Neptune 会将会话标记为需要重新登录。
 
-当刷新失败为终态（HTTP 4xx、`invalid_grant`、授权已撤销等）时，Lucifer 将 refresh token 标记为失效并在本地隔离，避免持续重放注定失败的交换。Agent 会显示一条"需要重新认证"的消息，并在您再次登录之前保持等待。
+当刷新失败为终态（HTTP 4xx、`invalid_grant`、授权已撤销等）时，Neptune 将 refresh token 标记为失效并在本地隔离，避免持续重放注定失败的交换。Agent 会显示一条"需要重新认证"的消息，并在您再次登录之前保持等待。
 
-**解决方法：** 再次运行 `lucifer auth add minimax-oauth` 以开始全新登录。下一次成功交换后隔离状态将自动清除。
+**解决方法：** 再次运行 `neptune auth add minimax-oauth` 以开始全新登录。下一次成功交换后隔离状态将自动清除。
 
 ### 授权超时
 
-设备码流程有有限的过期窗口。如果您未在规定时间内批准登录，Lucifer 将抛出超时错误。
+设备码流程有有限的过期窗口。如果您未在规定时间内批准登录，Neptune 将抛出超时错误。
 
-**解决方法：** 重新运行 `lucifer auth add minimax-oauth`（或 `lucifer model`）。流程将重新开始。
+**解决方法：** 重新运行 `neptune auth add minimax-oauth`（或 `neptune model`）。流程将重新开始。
 
 ### State 不匹配（可能的 CSRF）
 
-Lucifer 检测到授权服务器返回的 `state` 值与其发送的值不匹配。
+Neptune 检测到授权服务器返回的 `state` 值与其发送的值不匹配。
 
 **解决方法：** 重新运行登录。如果问题持续，请检查是否有代理或重定向正在修改 OAuth 响应。
 
 ### 从远程服务器登录
 
-如果 `lucifer` 无法打开浏览器窗口，请使用 `--no-browser`：
+如果 `neptune` 无法打开浏览器窗口，请使用 `--no-browser`：
 
 ```bash
-lucifer auth add minimax-oauth --no-browser
+neptune auth add minimax-oauth --no-browser
 ```
 
-Lucifer 将打印 URL 和用户码。在任意设备上打开该 URL 并在那里完成流程。
+Neptune 将打印 URL 和用户码。在任意设备上打开该 URL 并在那里完成流程。
 
 ### 运行时出现"未登录 MiniMax OAuth"错误
 
 auth 存储中没有 `minimax-oauth` 的凭据。您尚未登录，或凭据文件已被删除。
 
-**解决方法：** 运行 `lucifer model` 并选择 MiniMax (OAuth)，或运行 `lucifer auth add minimax-oauth`。
+**解决方法：** 运行 `neptune model` 并选择 MiniMax (OAuth)，或运行 `neptune auth add minimax-oauth`。
 
 ## 退出登录
 
 要移除已存储的 MiniMax OAuth 凭据：
 
 ```bash
-lucifer auth logout minimax-oauth
+neptune auth logout minimax-oauth
 ```
 
 ## 另请参阅
@@ -225,4 +225,4 @@ lucifer auth logout minimax-oauth
 - [AI Providers 参考](../integrations/providers.md)
 - [环境变量](../reference/environment-variables.md)
 - [配置](../user-guide/configuration.md)
-- [lucifer doctor](../reference/cli-commands.md)
+- [neptune doctor](../reference/cli-commands.md)

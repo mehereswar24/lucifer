@@ -1,4 +1,4 @@
-import { Box, Text, useInput, wrapAnsi } from '@lucifer/ink'
+import { Box, Text, useInput, wrapAnsi } from '@neptune/ink'
 import { useState } from 'react'
 
 import { isMac } from '../lib/platform.js'

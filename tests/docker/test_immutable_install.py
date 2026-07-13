@@ -2,11 +2,11 @@
 
 Build the real image and verify at runtime:
 
-  1. /opt/lucifer is not writable by the lucifer user (immutable install tree)
-  2. PYTHONDONTWRITEBYTECODE and LUCIFER_DISABLE_LAZY_INSTALLS are set
-  3. /opt/lucifer/.install_method contains "docker" (code-scoped stamp)
-  4. $LUCIFER_HOME/.install_method is NOT stamped as "docker" by stage2
-  5. A stale "docker" stamp in $LUCIFER_HOME is healed (removed) on boot
+  1. /opt/neptune is not writable by the neptune user (immutable install tree)
+  2. PYTHONDONTWRITEBYTECODE and NEPTUNE_DISABLE_LAZY_INSTALLS are set
+  3. /opt/neptune/.install_method contains "docker" (code-scoped stamp)
+  4. $NEPTUNE_HOME/.install_method is NOT stamped as "docker" by stage2
+  5. A stale "docker" stamp in $NEPTUNE_HOME is healed (removed) on boot
 """
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from tests.docker.conftest import (
 )
 
 
-def test_install_tree_not_writable_by_lucifer(
+def test_install_tree_not_writable_by_neptune(
     built_image: str, container_name: str,
 ) -> None:
-    """The lucifer user must not be able to modify /opt/lucifer.
+    """The neptune user must not be able to modify /opt/neptune.
 
     The install tree (source, venv, TUI bundle, node_modules) must remain
     root-owned and non-writable so an agent session cannot self-modify
@@ -31,46 +31,46 @@ def test_install_tree_not_writable_by_lucifer(
 
     r = docker_exec_sh(
         container_name,
-        # Try to create a file under /opt/lucifer as the lucifer user
-        "touch /opt/lucifer/test_write 2>&1 && "
+        # Try to create a file under /opt/neptune as the neptune user
+        "touch /opt/neptune/test_write 2>&1 && "
         "echo WRITE_SUCCEEDED || echo WRITE_FAILED",
         timeout=10,
     )
     assert "WRITE_FAILED" in r.stdout, (
-        f"lucifer user can write to /opt/lucifer (install tree not immutable): "
+        f"neptune user can write to /opt/neptune (install tree not immutable): "
         f"{r.stdout}"
     )
 
     # Also check a key subdirectory
     r = docker_exec_sh(
         container_name,
-        "touch /opt/lucifer/.venv/test_write 2>&1 && "
+        "touch /opt/neptune/.venv/test_write 2>&1 && "
         "echo WRITE_SUCCEEDED || echo WRITE_FAILED",
         timeout=10,
     )
     assert "WRITE_FAILED" in r.stdout, (
-        f"lucifer user can write to /opt/lucifer/.venv: {r.stdout}"
+        f"neptune user can write to /opt/neptune/.venv: {r.stdout}"
     )
 
 
-def test_lucifer_disable_lazy_installs_and_dont_write_bytecode(
+def test_neptune_disable_lazy_installs_and_dont_write_bytecode(
     built_image: str, container_name: str,
 ) -> None:
     """The container must set PYTHONDONTWRITEBYTECODE and
-    LUCIFER_DISABLE_LAZY_INSTALLS=1 so no .pyc files are written to the
+    NEPTUNE_DISABLE_LAZY_INSTALLS=1 so no .pyc files are written to the
     immutable install tree and no lazy installs attempt to modify it."""
     start_container(built_image, container_name)
 
     r = docker_exec_sh(
         container_name,
         'test "$PYTHONDONTWRITEBYTECODE" = "1" && '
-        'test "$LUCIFER_DISABLE_LAZY_INSTALLS" = "1" && '
+        'test "$NEPTUNE_DISABLE_LAZY_INSTALLS" = "1" && '
         'echo ENV_OK || echo ENV_MISSING',
         timeout=10,
     )
     assert "ENV_OK" in r.stdout, (
         f"expected PYTHONDONTWRITEBYTECODE=1 and "
-        f"LUCIFER_DISABLE_LAZY_INSTALLS=1, got: {r.stdout} stderr={r.stderr}"
+        f"NEPTUNE_DISABLE_LAZY_INSTALLS=1, got: {r.stdout} stderr={r.stderr}"
     )
 
 
@@ -78,30 +78,30 @@ def test_install_method_stamp_is_code_scoped(
     built_image: str, container_name: str,
 ) -> None:
     """The 'docker' install-method stamp must be baked at
-    /opt/lucifer/.install_method (code-scoped), NOT in $LUCIFER_HOME."""
+    /opt/neptune/.install_method (code-scoped), NOT in $NEPTUNE_HOME."""
     start_container(built_image, container_name)
 
     # Code-scoped stamp must exist and say "docker"
     r = docker_exec_sh(
         container_name,
-        "cat /opt/lucifer/.install_method",
+        "cat /opt/neptune/.install_method",
         timeout=10,
     )
     assert r.returncode == 0, (
-        f"/opt/lucifer/.install_method not found: {r.stderr}"
+        f"/opt/neptune/.install_method not found: {r.stderr}"
     )
     assert r.stdout.strip() == "docker", (
         f"expected 'docker' stamp, got: {r.stdout.strip()!r}"
     )
 
-    # $LUCIFER_HOME must NOT have a 'docker' stamp
+    # $NEPTUNE_HOME must NOT have a 'docker' stamp
     r = docker_exec_sh(
         container_name,
         "cat /opt/data/.install_method 2>/dev/null || echo NONE",
         timeout=10,
     )
     assert r.stdout.strip() != "docker", (
-        f"$LUCIFER_HOME/.install_method is stamped 'docker' - stage2 must "
+        f"$NEPTUNE_HOME/.install_method is stamped 'docker' - stage2 must "
         f"not stamp the data volume (shared with host installs)"
     )
 
@@ -109,7 +109,7 @@ def test_install_method_stamp_is_code_scoped(
 def test_stale_docker_stamp_in_home_is_healed_on_boot(
     built_image: str, container_name: str,
 ) -> None:
-    """A stale 'docker' stamp left in $LUCIFER_HOME by an older image
+    """A stale 'docker' stamp left in $NEPTUNE_HOME by an older image
     must be removed on boot so shared homes self-heal."""
     # Start container, write a stale stamp
     start_container(built_image, container_name)
@@ -135,6 +135,6 @@ def test_stale_docker_stamp_in_home_is_healed_on_boot(
         timeout=10,
     )
     assert "HEALED" in r.stdout or r.stdout.strip() != "docker", (
-        f"stale 'docker' stamp in $LUCIFER_HOME was not healed on boot: "
+        f"stale 'docker' stamp in $NEPTUNE_HOME was not healed on boot: "
         f"{r.stdout}"
     )

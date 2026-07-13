@@ -1,27 +1,27 @@
 @echo off
 REM ============================================================================
-REM Lucifer Agent Installer for Windows (CMD wrapper)
+REM Neptune Agent Installer for Windows (CMD wrapper)
 REM ============================================================================
 REM This batch file launches the PowerShell installer for users running CMD.
 REM
 REM Usage:
-REM   curl -fsSL https://raw.githubusercontent.com/NousResearch/lucifer-agent/main/scripts/install.cmd -o install.cmd && install.cmd && del install.cmd
+REM   curl -fsSL https://raw.githubusercontent.com/NousResearch/neptune-agent/main/scripts/install.cmd -o install.cmd && install.cmd && del install.cmd
 REM
 REM Or if you're already in PowerShell, use the direct command instead:
-REM   iex (irm https://lucifer-agent.nousresearch.com/install.ps1)
+REM   iex (irm https://neptune-agent.nousresearch.com/install.ps1)
 REM ============================================================================
 
 echo.
-echo  Lucifer Agent Installer
+echo  Neptune Agent Installer
 echo  Launching PowerShell installer...
 echo.
 
-powershell -ExecutionPolicy ByPass -NoProfile -Command "iex (irm https://lucifer-agent.nousresearch.com/install.ps1)"
+powershell -ExecutionPolicy ByPass -NoProfile -Command "iex (irm https://neptune-agent.nousresearch.com/install.ps1)"
 
 if %ERRORLEVEL% NEQ 0 (
     echo.
     echo  Installation failed. Please try running PowerShell directly:
-    echo    powershell -ExecutionPolicy ByPass -c "iex (irm https://lucifer-agent.nousresearch.com/install.ps1)"
+    echo    powershell -ExecutionPolicy ByPass -c "iex (irm https://neptune-agent.nousresearch.com/install.ps1)"
     echo.
     pause
     exit /b 1

@@ -35,11 +35,11 @@ class TestHandleDebugCommand:
         runner = _make_runner()
         event = _make_event()
 
-        with patch("lucifer_cli.debug._sweep_expired_pastes", return_value=(0, 0)) as mock_sweep, \
-             patch("lucifer_cli.debug._capture_dump", return_value="dump"), \
-             patch("lucifer_cli.debug.collect_debug_report", return_value="report"), \
-             patch("lucifer_cli.debug.upload_to_pastebin", return_value="https://paste.rs/report"), \
-             patch("lucifer_cli.debug._schedule_auto_delete"):
+        with patch("neptune_cli.debug._sweep_expired_pastes", return_value=(0, 0)) as mock_sweep, \
+             patch("neptune_cli.debug._capture_dump", return_value="dump"), \
+             patch("neptune_cli.debug.collect_debug_report", return_value="report"), \
+             patch("neptune_cli.debug.upload_to_pastebin", return_value="https://paste.rs/report"), \
+             patch("neptune_cli.debug._schedule_auto_delete"):
             result = await runner._handle_debug_command(event)
 
         mock_sweep.assert_called_once()
@@ -50,11 +50,11 @@ class TestHandleDebugCommand:
         runner = _make_runner()
         event = _make_event()
 
-        with patch("lucifer_cli.debug._sweep_expired_pastes", side_effect=RuntimeError("offline")), \
-             patch("lucifer_cli.debug._capture_dump", return_value="dump"), \
-             patch("lucifer_cli.debug.collect_debug_report", return_value="report"), \
-             patch("lucifer_cli.debug.upload_to_pastebin", return_value="https://paste.rs/report"), \
-             patch("lucifer_cli.debug._schedule_auto_delete"):
+        with patch("neptune_cli.debug._sweep_expired_pastes", side_effect=RuntimeError("offline")), \
+             patch("neptune_cli.debug._capture_dump", return_value="dump"), \
+             patch("neptune_cli.debug.collect_debug_report", return_value="report"), \
+             patch("neptune_cli.debug.upload_to_pastebin", return_value="https://paste.rs/report"), \
+             patch("neptune_cli.debug._schedule_auto_delete"):
             result = await runner._handle_debug_command(event)
 
         assert "https://paste.rs/report" in result

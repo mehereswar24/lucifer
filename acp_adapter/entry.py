@@ -1,6 +1,6 @@
-"""CLI entry point for the lucifer-agent ACP adapter.
+"""CLI entry point for the neptune-agent ACP adapter.
 
-Loads environment variables from ``~/.lucifer/.env``, configures logging
+Loads environment variables from ``~/.neptune/.env``, configures logging
 to write to stderr (so stdout is reserved for ACP JSON-RPC transport),
 and starts the ACP agent server.
 
@@ -8,33 +8,33 @@ Usage::
 
     python -m acp_adapter.entry
     # or
-    lucifer acp
+    neptune acp
     # or
-    lucifer-acp
+    neptune-acp
 """
 
-# IMPORTANT: lucifer_bootstrap must be the very first import — UTF-8 stdio
-# on Windows.  No-op on POSIX.  See lucifer_bootstrap.py for full rationale.
+# IMPORTANT: neptune_bootstrap must be the very first import — UTF-8 stdio
+# on Windows.  No-op on POSIX.  See neptune_bootstrap.py for full rationale.
 try:
-    import lucifer_bootstrap  # noqa: F401
+    import neptune_bootstrap  # noqa: F401
 except ModuleNotFoundError:
-    # Graceful fallback when lucifer_bootstrap isn't registered in the venv
-    # yet — happens during partial ``lucifer update`` where git-reset landed
+    # Graceful fallback when neptune_bootstrap isn't registered in the venv
+    # yet — happens during partial ``neptune update`` where git-reset landed
     # new code but ``uv pip install -e .`` didn't finish.  Missing bootstrap
     # means UTF-8 stdio setup is skipped on Windows; POSIX is unaffected.
     pass
 else:
     # Stop a ``utils/``/``proxy/``/``ui/`` package in the launch directory from
-    # shadowing Lucifer's own modules — ``lucifer acp`` can be started from any
+    # shadowing Neptune's own modules — ``neptune acp`` can be started from any
     # cwd, including a project that has same-named packages on its path.
-    lucifer_bootstrap.harden_import_path()
+    neptune_bootstrap.harden_import_path()
 
 import argparse
 import asyncio
 import logging
 import sys
 from pathlib import Path
-from lucifer_constants import get_lucifer_home
+from neptune_constants import get_neptune_home
 
 
 # Methods clients send as periodic liveness probes. They are not part of the
@@ -99,26 +99,26 @@ def _setup_logging() -> None:
 
 
 def _load_env() -> None:
-    """Load .env from LUCIFER_HOME (default ``~/.lucifer``)."""
-    from lucifer_cli.env_loader import load_lucifer_dotenv
+    """Load .env from NEPTUNE_HOME (default ``~/.neptune``)."""
+    from neptune_cli.env_loader import load_neptune_dotenv
 
-    lucifer_home = get_lucifer_home()
-    loaded = load_lucifer_dotenv(lucifer_home=lucifer_home)
+    neptune_home = get_neptune_home()
+    loaded = load_neptune_dotenv(neptune_home=neptune_home)
     if loaded:
         for env_file in loaded:
             logging.getLogger(__name__).info("Loaded env from %s", env_file)
     else:
         logging.getLogger(__name__).info(
-            "No .env found at %s, using system env", lucifer_home / ".env"
+            "No .env found at %s, using system env", neptune_home / ".env"
         )
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="lucifer-acp",
-        description="Run Lucifer as an ACP stdio server.",
+        prog="neptune-acp",
+        description="Run Neptune as an ACP stdio server.",
     )
-    parser.add_argument("--version", action="store_true", help="Print Lucifer version and exit")
+    parser.add_argument("--version", action="store_true", help="Print Neptune version and exit")
     parser.add_argument(
         "--check",
         action="store_true",
@@ -127,12 +127,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--setup",
         action="store_true",
-        help="Run interactive Lucifer provider/model setup for ACP terminal auth",
+        help="Run interactive Neptune provider/model setup for ACP terminal auth",
     )
     parser.add_argument(
         "--setup-browser",
         action="store_true",
-        help="Install agent-browser + Playwright Chromium into ~/.lucifer/node/ "
+        help="Install agent-browser + Playwright Chromium into ~/.neptune/node/ "
              "for browser tool support. Idempotent.",
     )
     parser.add_argument(
@@ -147,25 +147,25 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def _print_version() -> None:
-    from lucifer_cli import __version__ as lucifer_version
+    from neptune_cli import __version__ as neptune_version
 
-    print(lucifer_version)
+    print(neptune_version)
 
 
 def _run_check() -> None:
     import acp  # noqa: F401
-    from acp_adapter.server import LuciferACPAgent  # noqa: F401
+    from acp_adapter.server import NeptuneACPAgent  # noqa: F401
 
-    print("Lucifer ACP check OK")
+    print("Neptune ACP check OK")
 
 
 def _run_setup() -> None:
-    from lucifer_cli.main import main as lucifer_main
+    from neptune_cli.main import main as neptune_main
 
     old_argv = sys.argv[:]
     try:
-        sys.argv = [old_argv[0] if old_argv else "lucifer", "model"]
-        lucifer_main()
+        sys.argv = [old_argv[0] if old_argv else "neptune", "model"]
+        neptune_main()
     finally:
         sys.argv = old_argv
 
@@ -190,11 +190,11 @@ def _run_setup_browser(assume_yes: bool = False) -> int:
     """Bootstrap agent-browser + Chromium.
 
     Routes through dep_ensure -> install.{sh,ps1} --ensure, sharing code
-    with ``lucifer postinstall`` and the runtime lazy installer.
+    with ``neptune postinstall`` and the runtime lazy installer.
 
     Returns 0 on success, 1 on failure.
     """
-    from lucifer_cli.dep_ensure import ensure_dependency
+    from neptune_cli.dep_ensure import ensure_dependency
 
     try:
         node_ok = ensure_dependency("node", interactive=not assume_yes)
@@ -236,7 +236,7 @@ def main(argv: list[str] | None = None) -> None:
     _load_env()
 
     logger = logging.getLogger(__name__)
-    logger.info("Starting lucifer-agent ACP adapter")
+    logger.info("Starting neptune-agent ACP adapter")
 
     # Ensure the project root is on sys.path so ``from run_agent import AIAgent`` works
     project_root = str(Path(__file__).resolve().parent.parent)
@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> None:
         sys.path.insert(0, project_root)
 
     import acp
-    from .server import LuciferACPAgent
+    from .server import NeptuneACPAgent
 
     # MCP tool discovery from config.yaml — run before asyncio.run() so
     # it's safe to use blocking waits.  (ACP also registers per-session
@@ -257,7 +257,7 @@ def main(argv: list[str] | None = None) -> None:
     except Exception:
         logger.debug("MCP tool discovery failed at ACP startup", exc_info=True)
 
-    agent = LuciferACPAgent()
+    agent = NeptuneACPAgent()
     try:
         asyncio.run(acp.run_agent(agent, use_unstable_protocol=True))
     except KeyboardInterrupt:

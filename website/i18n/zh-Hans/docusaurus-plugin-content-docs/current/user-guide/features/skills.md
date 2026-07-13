@@ -8,9 +8,9 @@ description: "按需加载的知识文档——渐进式披露、agent 管理的
 
 Skills 是 agent 在需要时可以加载的按需知识文档。它们遵循**渐进式披露**（progressive disclosure）模式以最小化 token 用量，并兼容 [agentskills.io](https://agentskills.io/specification) 开放标准。
 
-所有 skills 存放在 **`~/.lucifer/skills/`** 中——这是主目录和唯一可信来源。全新安装时，捆绑的 skills 会从仓库复制过来。通过 Hub 安装和 agent 创建的 skills 也存放在此处。agent 可以修改或删除任何 skill。
+所有 skills 存放在 **`~/.neptune/skills/`** 中——这是主目录和唯一可信来源。全新安装时，捆绑的 skills 会从仓库复制过来。通过 Hub 安装和 agent 创建的 skills 也存放在此处。agent 可以修改或删除任何 skill。
 
-你也可以让 Lucifer 指向**外部 skill 目录**——与本地目录一起扫描的额外文件夹。参见下方的[外部 Skill 目录](#external-skill-directories)。
+你也可以让 Neptune 指向**外部 skill 目录**——与本地目录一起扫描的额外文件夹。参见下方的[外部 Skill 目录](#external-skill-directories)。
 
 另请参阅：
 
@@ -32,13 +32,13 @@ Skills 是 agent 在需要时可以加载的按需知识文档。它们遵循**�
 /excalidraw
 ```
 
-捆绑的 `plan` skill 是一个很好的示例。运行 `/plan [request]` 会加载该 skill 的指令，告知 Lucifer 在需要时检查上下文、编写 markdown 实现计划而非直接执行任务，并将结果保存在相对于当前工作区/后端工作目录的 `.lucifer/plans/` 下。
+捆绑的 `plan` skill 是一个很好的示例。运行 `/plan [request]` 会加载该 skill 的指令，告知 Neptune 在需要时检查上下文、编写 markdown 实现计划而非直接执行任务，并将结果保存在相对于当前工作区/后端工作目录的 `.neptune/plans/` 下。
 
 你也可以通过自然对话与 skills 交互：
 
 ```bash
-lucifer chat --toolsets skills -q "What skills do you have?"
-lucifer chat --toolsets skills -q "Show me the axolotl skill"
+neptune chat --toolsets skills -q "What skills do you have?"
+neptune chat --toolsets skills -q "Show me the axolotl skill"
 ```
 
 ## 渐进式披露
@@ -62,7 +62,7 @@ description: Brief description of what this skill does
 version: 1.0.0
 platforms: [macos, linux]     # Optional — restrict to specific OS platforms
 metadata:
-  lucifer:
+  neptune:
     tags: [python, automation]
     category: devops
     fallback_for_toolsets: [web]    # Optional — conditional activation (see below)
@@ -122,7 +122,7 @@ platforms: [macos, linux]     # macOS and Linux
 ```
 Here is your rendered chart:
 
-/home/user/.lucifer/cache/chart-q4-2025.png
+/home/user/.neptune/cache/chart-q4-2025.png
 
 [[as_document]]
 ```
@@ -142,7 +142,7 @@ Skills 可以根据当前会话中可用的工具自动显示或隐藏自身。�
 
 ```yaml
 metadata:
-  lucifer:
+  neptune:
     fallback_for_toolsets: [web]      # Show ONLY when these toolsets are unavailable
     requires_toolsets: [terminal]     # Show ONLY when these toolsets are available
     fallback_for_tools: [web_search]  # Show ONLY when these specific tools are unavailable
@@ -172,7 +172,7 @@ required_environment_variables:
     required_for: full functionality
 ```
 
-当遇到缺失的值时，Lucifer 仅在本地 CLI 中实际加载 skill 时才会安全地请求输入。你可以跳过设置并继续使用该 skill。消息平台不会在聊天中请求密钥——它们会告诉你改用本地的 `lucifer setup` 或 `~/.lucifer/.env`。
+当遇到缺失的值时，Neptune 仅在本地 CLI 中实际加载 skill 时才会安全地请求输入。你可以跳过设置并继续使用该 skill。消息平台不会在聊天中请求密钥——它们会告诉你改用本地的 `neptune setup` 或 `~/.neptune/.env`。
 
 一旦设置，声明的环境变量会**自动传递**到 `execute_code` 和 `terminal` 沙箱——skill 的脚本可以直接使用 `$TENOR_API_KEY`。对于非 skill 的环境变量，使用 `terminal.env_passthrough` 配置选项。详情参见[环境变量传递](/user-guide/security#environment-variable-passthrough)。
 
@@ -182,7 +182,7 @@ Skills 还可以声明存储在 `config.yaml` 中的非密钥配置设置（路�
 
 ```yaml
 metadata:
-  lucifer:
+  neptune:
     config:
       - key: myplugin.path
         description: Path to the plugin data directory
@@ -190,14 +190,14 @@ metadata:
         prompt: Plugin data directory path
 ```
 
-设置存储在 config.yaml 的 `skills.config` 下。`lucifer config migrate` 会提示配置未设置的项，`lucifer config show` 会显示它们。当 skill 加载时，其解析后的配置值会注入到上下文中，agent 会自动知晓已配置的值。
+设置存储在 config.yaml 的 `skills.config` 下。`neptune config migrate` 会提示配置未设置的项，`neptune config show` 会显示它们。当 skill 加载时，其解析后的配置值会注入到上下文中，agent 会自动知晓已配置的值。
 
 详情参见 [Skill 设置](/user-guide/configuration#skill-settings) 和[创建 Skills——配置设置](/developer-guide/creating-skills#config-settings-configyaml)。
 
 ## Skill 目录结构
 
 ```text
-~/.lucifer/skills/                  # Single source of truth
+~/.neptune/skills/                  # Single source of truth
 ├── mlops/                         # Category directory
 │   ├── axolotl/
 │   │   ├── SKILL.md               # Main instructions (required)
@@ -220,9 +220,9 @@ metadata:
 
 ## 外部 Skill 目录
 
-如果你在 Lucifer 之外维护 skills——例如，供多个 AI 工具使用的共享 `~/.agents/skills/` 目录——你可以告诉 Lucifer 也扫描这些目录。
+如果你在 Neptune 之外维护 skills——例如，供多个 AI 工具使用的共享 `~/.agents/skills/` 目录——你可以告诉 Neptune 也扫描这些目录。
 
-在 `~/.lucifer/config.yaml` 的 `skills` 部分下添加 `external_dirs`：
+在 `~/.neptune/config.yaml` 的 `skills` 部分下添加 `external_dirs`：
 
 ```yaml
 skills:
@@ -236,16 +236,16 @@ skills:
 
 ### 工作原理
 
-- **本地创建，就地更新**：新的 agent 创建的 skills 写入 `~/.lucifer/skills/`。现有 skills 在找到的位置被修改，包括 `external_dirs` 下的 skills，当 agent 使用 `skill_manage` 操作（如 `patch`、`edit`、`write_file`、`remove_file` 或 `delete`）时。
-- **外部目录不是写保护边界**：如果外部 skill 目录对 Lucifer 进程可写，agent 管理的 skill 更新可以修改该目录中的文件。如果共享的外部 skills 必须保持只读，请使用文件系统权限或单独的 profile/toolset 设置。
+- **本地创建，就地更新**：新的 agent 创建的 skills 写入 `~/.neptune/skills/`。现有 skills 在找到的位置被修改，包括 `external_dirs` 下的 skills，当 agent 使用 `skill_manage` 操作（如 `patch`、`edit`、`write_file`、`remove_file` 或 `delete`）时。
+- **外部目录不是写保护边界**：如果外部 skill 目录对 Neptune 进程可写，agent 管理的 skill 更新可以修改该目录中的文件。如果共享的外部 skills 必须保持只读，请使用文件系统权限或单独的 profile/toolset 设置。
 - **本地优先**：如果同一 skill 名称同时存在于本地目录和外部目录中，本地版本优先。
 - **完整集成**：外部 skills 出现在系统提示词索引、`skills_list`、`skill_view` 以及 `/skill-name` 斜杠命令中——与本地 skills 无异。
-- **不存在的路径会被静默跳过**：如果配置的目录不存在，Lucifer 会忽略它而不报错。适用于可能不在每台机器上都存在的可选共享目录。
+- **不存在的路径会被静默跳过**：如果配置的目录不存在，Neptune 会忽略它而不报错。适用于可能不在每台机器上都存在的可选共享目录。
 
 ### 示例
 
 ```text
-~/.lucifer/skills/               # Local (primary, read-write)
+~/.neptune/skills/               # Local (primary, read-write)
 ├── devops/deploy-k8s/
 │   └── SKILL.md
 └── mlops/axolotl/
@@ -268,7 +268,7 @@ Skill 捆绑包是将多个 skills 归组在单个斜杠命令下的小型 YAML 
 
 ```bash
 # 为后端功能开发创建一个捆绑包
-lucifer bundles create backend-dev \
+neptune bundles create backend-dev \
   --skill github-code-review \
   --skill test-driven-development \
   --skill github-pr-workflow \
@@ -285,7 +285,7 @@ agent 接收到所有三个 skills 加载到一条用户消息中，斜杠命令
 
 ### YAML 模式
 
-捆绑包存放在 **`~/.lucifer/skill-bundles/<slug>.yaml`** 中，格式如下：
+捆绑包存放在 **`~/.neptune/skill-bundles/<slug>.yaml`** 中，格式如下：
 
 ```yaml
 name: backend-dev
@@ -301,7 +301,7 @@ instruction: |
 
 字段说明：
 - `name`（可选——默认为文件名主干）——捆绑包的显示名称。规范化为连字符 slug 用于斜杠命令（`Backend Dev` → `/backend-dev`）。
-- `description`（可选）——在 `/bundles` 和 `lucifer bundles list` 中显示的简短文本。
+- `description`（可选）——在 `/bundles` 和 `neptune bundles list` 中显示的简短文本。
 - `skills`（必填，非空列表）——skill 名称或相对于你的 skills 目录的路径。使用与 `/<skill-name>` 相同的标识符。
 - `instruction`（可选）——附加在加载的 skill 内容前的额外指导。适用于固化"我们总是这样一起使用这些 skills"的方式。
 
@@ -309,22 +309,22 @@ instruction: |
 
 ```bash
 # 列出所有已安装的捆绑包
-lucifer bundles list
+neptune bundles list
 
 # 查看某个捆绑包
-lucifer bundles show backend-dev
+neptune bundles show backend-dev
 
 # 交互式创建捆绑包（省略 --skill 标志以逐行输入）
-lucifer bundles create research
+neptune bundles create research
 
 # 覆盖现有捆绑包
-lucifer bundles create backend-dev --skill ... --force
+neptune bundles create backend-dev --skill ... --force
 
 # 删除捆绑包
-lucifer bundles delete backend-dev
+neptune bundles delete backend-dev
 
-# 重新扫描 ~/.lucifer/skill-bundles/ 并报告变更
-lucifer bundles reload
+# 重新扫描 ~/.neptune/skill-bundles/ 并报告变更
+neptune bundles reload
 ```
 
 在聊天会话中，`/bundles` 会列出每个已安装的捆绑包及其 skills。
@@ -341,9 +341,9 @@ lucifer bundles reload
 在以下情况下使用捆绑包：
 - 你总是为某个重复任务配对相同的 skills（`/backend-dev`、`/release-prep`、`/incident-response`）。
 - 你想要比依次输入多个 `/skill` 调用更简洁的心智模型。
-- 你想通过将捆绑包 YAML 提交到共享 dotfiles 仓库并符号链接到 `~/.lucifer/skill-bundles/` 来发布团队范围的"任务配置文件"。
+- 你想通过将捆绑包 YAML 提交到共享 dotfiles 仓库并符号链接到 `~/.neptune/skill-bundles/` 来发布团队范围的"任务配置文件"。
 
-捆绑包只是一个 YAML 别名——它不会为你安装 skills。Skills 本身必须已经存在（在 `~/.lucifer/skills/` 或外部 skill 目录中）。否则捆绑包调用只会跳过缺失的 skills。
+捆绑包只是一个 YAML 别名——它不会为你安装 skills。Skills 本身必须已经存在（在 `~/.neptune/skills/` 或外部 skill 目录中）。否则捆绑包调用只会跳过缺失的 skills。
 
 ## Agent 管理的 Skills（skill_manage 工具）
 
@@ -378,36 +378,36 @@ agent 可以通过 `skill_manage` 工具创建、更新和删除自己的 skills
 ### 常用命令
 
 ```bash
-lucifer skills browse                              # Browse all hub skills (official first)
-lucifer skills browse --source official            # Browse only official optional skills
-lucifer skills search kubernetes                   # Search all sources
-lucifer skills search react --source skills-sh     # Search the skills.sh directory
-lucifer skills search https://mintlify.com/docs --source well-known
-lucifer skills inspect openai/skills/k8s           # Preview before installing
-lucifer skills install openai/skills/k8s           # Install with security scan
-lucifer skills install official/security/1password
-lucifer skills install skills-sh/vercel-labs/json-render/json-render-react --force
-lucifer skills install well-known:https://mintlify.com/docs/.well-known/skills/mintlify
-lucifer skills install https://sharethis.chat/SKILL.md              # Direct URL (single-file SKILL.md)
-lucifer skills install https://example.com/SKILL.md --name my-skill # Override name when frontmatter has none
-lucifer skills list --source hub                   # List hub-installed skills
-lucifer skills check                               # Check installed hub skills for upstream updates
-lucifer skills update                              # Reinstall hub skills with upstream changes when needed
-lucifer skills audit                               # Re-scan all hub skills for security
-lucifer skills uninstall k8s                       # Remove a hub skill
-lucifer skills reset google-workspace              # Un-stick a bundled skill from "user-modified" (see below)
-lucifer skills reset google-workspace --restore    # Also restore the bundled version, deleting your local edits
-lucifer skills publish skills/my-skill --to github --repo owner/repo
-lucifer skills snapshot export setup.json          # Export skill config
-lucifer skills tap add myorg/skills-repo           # Add a custom GitHub source
+neptune skills browse                              # Browse all hub skills (official first)
+neptune skills browse --source official            # Browse only official optional skills
+neptune skills search kubernetes                   # Search all sources
+neptune skills search react --source skills-sh     # Search the skills.sh directory
+neptune skills search https://mintlify.com/docs --source well-known
+neptune skills inspect openai/skills/k8s           # Preview before installing
+neptune skills install openai/skills/k8s           # Install with security scan
+neptune skills install official/security/1password
+neptune skills install skills-sh/vercel-labs/json-render/json-render-react --force
+neptune skills install well-known:https://mintlify.com/docs/.well-known/skills/mintlify
+neptune skills install https://sharethis.chat/SKILL.md              # Direct URL (single-file SKILL.md)
+neptune skills install https://example.com/SKILL.md --name my-skill # Override name when frontmatter has none
+neptune skills list --source hub                   # List hub-installed skills
+neptune skills check                               # Check installed hub skills for upstream updates
+neptune skills update                              # Reinstall hub skills with upstream changes when needed
+neptune skills audit                               # Re-scan all hub skills for security
+neptune skills uninstall k8s                       # Remove a hub skill
+neptune skills reset google-workspace              # Un-stick a bundled skill from "user-modified" (see below)
+neptune skills reset google-workspace --restore    # Also restore the bundled version, deleting your local edits
+neptune skills publish skills/my-skill --to github --repo owner/repo
+neptune skills snapshot export setup.json          # Export skill config
+neptune skills tap add myorg/skills-repo           # Add a custom GitHub source
 ```
 
 ### 支持的 hub 来源
 
 | 来源 | 示例 | 说明 |
 |--------|---------|-------|
-| `official` | `official/security/1password` | Lucifer 随附的可选 skills。 |
-| `skills-sh` | `skills-sh/vercel-labs/agent-skills/vercel-react-best-practices` | 可通过 `lucifer skills search <query> --source skills-sh` 搜索。当 skills.sh slug 与仓库文件夹不同时，Lucifer 会解析别名式 skills。 |
+| `official` | `official/security/1password` | Neptune 随附的可选 skills。 |
+| `skills-sh` | `skills-sh/vercel-labs/agent-skills/vercel-react-best-practices` | 可通过 `neptune skills search <query> --source skills-sh` 搜索。当 skills.sh slug 与仓库文件夹不同时，Neptune 会解析别名式 skills。 |
 | `well-known` | `well-known:https://mintlify.com/docs/.well-known/skills/mintlify` | 直接从网站的 `/.well-known/skills/index.json` 提供的 skills。使用站点或文档 URL 搜索。 |
 | `url` | `https://sharethis.chat/SKILL.md` | 指向单文件 `SKILL.md` 的直接 HTTP(S) URL。名称解析顺序：frontmatter → URL slug → 交互式提示 → `--name` 标志。 |
 | `github` | `openai/skills/k8s` | 直接从 GitHub 仓库/路径安装以及基于 GitHub 的自定义 tap。 |
@@ -415,24 +415,24 @@ lucifer skills tap add myorg/skills-repo           # Add a custom GitHub source
 
 ### 集成的 hub 和注册表
 
-Lucifer 目前与以下 skills 生态系统和发现来源集成：
+Neptune 目前与以下 skills 生态系统和发现来源集成：
 
 #### 1. 官方可选 skills（`official`）
 
-这些 skills 在 Lucifer 仓库中维护，以内置信任级别安装。
+这些 skills 在 Neptune 仓库中维护，以内置信任级别安装。
 
 - 目录：[官方可选 Skills 目录](../../reference/optional-skills-catalog)
 - 仓库中的来源：`optional-skills/`
 - 示例：
 
 ```bash
-lucifer skills browse --source official
-lucifer skills install official/security/1password
+neptune skills browse --source official
+neptune skills install official/security/1password
 ```
 
 #### 2. skills.sh（`skills-sh`）
 
-这是 Vercel 的公共 skills 目录。Lucifer 可以直接搜索它、查看 skill 详情页、解析别名式 slug，并从底层源仓库安装。
+这是 Vercel 的公共 skills 目录。Neptune 可以直接搜索它、查看 skill 详情页、解析别名式 slug，并从底层源仓库安装。
 
 - 目录：[skills.sh](https://skills.sh/)
 - CLI/工具仓库：[vercel-labs/skills](https://github.com/vercel-labs/skills)
@@ -440,9 +440,9 @@ lucifer skills install official/security/1password
 - 示例：
 
 ```bash
-lucifer skills search react --source skills-sh
-lucifer skills inspect skills-sh/vercel-labs/json-render/json-render-react
-lucifer skills install skills-sh/vercel-labs/json-render/json-render-react --force
+neptune skills search react --source skills-sh
+neptune skills inspect skills-sh/vercel-labs/json-render/json-render-react
+neptune skills install skills-sh/vercel-labs/json-render/json-render-react --force
 ```
 
 #### 3. Well-known skill 端点（`well-known`）
@@ -454,14 +454,14 @@ lucifer skills install skills-sh/vercel-labs/json-render/json-render-react --for
 - 示例：
 
 ```bash
-lucifer skills search https://mintlify.com/docs --source well-known
-lucifer skills inspect well-known:https://mintlify.com/docs/.well-known/skills/mintlify
-lucifer skills install well-known:https://mintlify.com/docs/.well-known/skills/mintlify
+neptune skills search https://mintlify.com/docs --source well-known
+neptune skills inspect well-known:https://mintlify.com/docs/.well-known/skills/mintlify
+neptune skills install well-known:https://mintlify.com/docs/.well-known/skills/mintlify
 ```
 
 #### 4. 直接 GitHub skills（`github`）
 
-Lucifer 可以直接从 GitHub 仓库和基于 GitHub 的 tap 安装。当你已知仓库/路径或想添加自己的自定义源仓库时非常有用。
+Neptune 可以直接从 GitHub 仓库和基于 GitHub 的 tap 安装。当你已知仓库/路径或想添加自己的自定义源仓库时非常有用。
 
 默认 tap（无需任何设置即可浏览）：
 - [openai/skills](https://github.com/openai/skills)
@@ -474,8 +474,8 @@ Lucifer 可以直接从 GitHub 仓库和基于 GitHub 的 tap 安装。当你已
 - 示例：
 
 ```bash
-lucifer skills install openai/skills/k8s
-lucifer skills tap add myorg/skills-repo
+neptune skills install openai/skills/k8s
+neptune skills tap add myorg/skills-repo
 ```
 
 #### 5. ClawHub（`clawhub`）
@@ -483,55 +483,55 @@ lucifer skills tap add myorg/skills-repo
 作为社区来源集成的第三方 skills 市场。
 
 - 站点：[clawhub.ai](https://clawhub.ai/)
-- Lucifer 来源 id：`clawhub`
+- Neptune 来源 id：`clawhub`
 
 #### 6. Claude 市场式仓库（`claude-marketplace`）
 
-Lucifer 支持发布 Claude 兼容插件/市场清单的市场仓库。
+Neptune 支持发布 Claude 兼容插件/市场清单的市场仓库。
 
 已知集成来源包括：
 - [anthropics/skills](https://github.com/anthropics/skills)
 - [aiskillstore/marketplace](https://github.com/aiskillstore/marketplace)
 
-Lucifer 来源 id：`claude-marketplace`
+Neptune 来源 id：`claude-marketplace`
 
 #### 7. LobeHub（`lobehub`）
 
-Lucifer 可以从 LobeHub 的公共目录中搜索并将 agent 条目转换为可安装的 Lucifer skills。
+Neptune 可以从 LobeHub 的公共目录中搜索并将 agent 条目转换为可安装的 Neptune skills。
 
 - 站点：[LobeHub](https://lobehub.com/)
 - 公共 agents 索引：[chat-agents.lobehub.com](https://chat-agents.lobehub.com/)
 - 后端仓库：[lobehub/lobe-chat-agents](https://github.com/lobehub/lobe-chat-agents)
-- Lucifer 来源 id：`lobehub`
+- Neptune 来源 id：`lobehub`
 
 #### 8. browse.sh（`browse-sh`）
 
-Lucifer 与 [browse.sh](https://browse.sh) 集成，这是 Browserbase 的目录，包含 200+ 个针对特定站点的浏览器自动化 SKILL.md 文件（Airbnb、Amazon、arXiv、12306.cn、Etsy、Xero 等）。每个 skill 描述如何端到端驱动一个网站，适合与 Lucifer 的浏览器工具以及你已安装的任何浏览器自动化 skills 配合使用。
+Neptune 与 [browse.sh](https://browse.sh) 集成，这是 Browserbase 的目录，包含 200+ 个针对特定站点的浏览器自动化 SKILL.md 文件（Airbnb、Amazon、arXiv、12306.cn、Etsy、Xero 等）。每个 skill 描述如何端到端驱动一个网站，适合与 Neptune 的浏览器工具以及你已安装的任何浏览器自动化 skills 配合使用。
 
 - 站点：[browse.sh](https://browse.sh/)
 - 目录 API：`https://browse.sh/api/skills`
-- Lucifer 来源 id：`browse-sh`
+- Neptune 来源 id：`browse-sh`
 - 信任级别：`community`
 
 ```bash
-lucifer skills search airbnb --source browse-sh
-lucifer skills inspect browse-sh/airbnb.com/search-listings-ddgioa
-lucifer skills install browse-sh/airbnb.com/search-listings-ddgioa
+neptune skills search airbnb --source browse-sh
+neptune skills inspect browse-sh/airbnb.com/search-listings-ddgioa
+neptune skills install browse-sh/airbnb.com/search-listings-ddgioa
 ```
 
 标识符使用 `browse-sh/<hostname>/<task-id>` 的形式，与 browse.sh 目录公开的 slug 匹配。内容通过每个 skill 的详情端点（`/api/skills/<slug>` → `skillMdUrl`）解析，而不是通过目录的 GitHub `sourceUrl`。
 
 #### 9. 直接 URL（`url`）
 
-直接从任何 HTTP(S) URL 安装单文件 `SKILL.md`——当作者在自己的站点上托管 skill 时非常有用（无 hub 列表，无需输入 GitHub 路径）。Lucifer 获取 URL，解析 YAML frontmatter，进行安全扫描并安装。
+直接从任何 HTTP(S) URL 安装单文件 `SKILL.md`——当作者在自己的站点上托管 skill 时非常有用（无 hub 列表，无需输入 GitHub 路径）。Neptune 获取 URL，解析 YAML frontmatter，进行安全扫描并安装。
 
-- Lucifer 来源 id：`url`
+- Neptune 来源 id：`url`
 - 标识符：URL 本身（无需前缀）
 - 范围：**仅限单文件 `SKILL.md`**。包含 `references/` 或 `scripts/` 的多文件 skills 需要清单，应通过上述其他来源之一发布。
 
 ```bash
-lucifer skills install https://sharethis.chat/SKILL.md
-lucifer skills install https://example.com/my-skill/SKILL.md --category productivity
+neptune skills install https://sharethis.chat/SKILL.md
+neptune skills install https://example.com/my-skill/SKILL.md --category productivity
 ```
 
 名称解析顺序：
@@ -542,19 +542,19 @@ lucifer skills install https://example.com/my-skill/SKILL.md --category producti
 
 ```bash
 # Frontmatter 没有名称且 URL slug 无意义——手动提供：
-lucifer skills install https://example.com/SKILL.md --name sharethis-chat
+neptune skills install https://example.com/SKILL.md --name sharethis-chat
 
 # 或在聊天会话中：
 /skills install https://example.com/SKILL.md --name sharethis-chat
 ```
 
-信任级别始终为 `community`——与所有其他来源一样运行相同的安全扫描。URL 作为安装标识符存储，因此当你想刷新时，`lucifer skills update` 会自动从同一 URL 重新获取。
+信任级别始终为 `community`——与所有其他来源一样运行相同的安全扫描。URL 作为安装标识符存储，因此当你想刷新时，`neptune skills update` 会自动从同一 URL 重新获取。
 
 ### 安全扫描与 `--force`
 
 所有通过 hub 安装的 skills 都经过**安全扫描器**检查，检测数据泄露、prompt 注入、破坏性命令、供应链信号及其他威胁。
 
-`lucifer skills inspect ...` 现在还会在可用时显示上游元数据：
+`neptune skills inspect ...` 现在还会在可用时显示上游元数据：
 - 仓库 URL
 - skills.sh 详情页 URL
 - 安装命令
@@ -565,7 +565,7 @@ lucifer skills install https://example.com/SKILL.md --name sharethis-chat
 当你已审查第三方 skill 并希望覆盖非危险性策略阻止时，使用 `--force`：
 
 ```bash
-lucifer skills install skills-sh/anthropics/skills/pdf --force
+neptune skills install skills-sh/anthropics/skills/pdf --force
 ```
 
 重要行为：
@@ -577,7 +577,7 @@ lucifer skills install skills-sh/anthropics/skills/pdf --force
 
 | 级别 | 来源 | 策略 |
 |-------|--------|--------|
-| `builtin` | 随 Lucifer 附带 | 始终受信任 |
+| `builtin` | 随 Neptune 附带 | 始终受信任 |
 | `official` | 仓库中的 `optional-skills/` | 内置信任，无第三方警告 |
 | `trusted` | 受信任的注册表/仓库，如 `openai/skills`、`anthropics/skills`、`huggingface/skills`、`NVIDIA/skills` | 比社区来源更宽松的策略 |
 | `community` | 其他所有来源（`skills.sh`、well-known 端点、自定义 GitHub 仓库、大多数市场） | 非危险性发现可用 `--force` 覆盖；`dangerous` 结论保持阻止 |
@@ -587,9 +587,9 @@ lucifer skills install skills-sh/anthropics/skills/pdf --force
 hub 现在跟踪足够的来源信息以重新检查已安装 skills 的上游副本：
 
 ```bash
-lucifer skills check          # Report which installed hub skills changed upstream
-lucifer skills update         # Reinstall only the skills with updates available
-lucifer skills update react   # Update one specific installed hub skill
+neptune skills check          # Report which installed hub skills changed upstream
+neptune skills update         # Reinstall only the skills with updates available
+neptune skills update react   # Update one specific installed hub skill
 ```
 
 这使用存储的来源标识符加上当前上游捆绑包内容哈希来检测漂移。
@@ -600,7 +600,7 @@ Skills hub 操作使用 GitHub API，未认证用户的速率限制为每小时 
 
 ### 发布自定义 skill tap
 
-如果你想分享一组精选的 skills——为你的团队、组织或公开分享——你可以将它们发布为 **tap**：其他 Lucifer 用户通过 `lucifer skills tap add <owner/repo>` 添加的 GitHub 仓库。无需服务器，无需注册表注册，无需发布流水线。只需一个包含 `SKILL.md` 文件的目录。
+如果你想分享一组精选的 skills——为你的团队、组织或公开分享——你可以将它们发布为 **tap**：其他 Neptune 用户通过 `neptune skills tap add <owner/repo>` 添加的 GitHub 仓库。无需服务器，无需注册表注册，无需发布流水线。只需一个包含 `SKILL.md` 文件的目录。
 
 #### 仓库布局
 
@@ -624,16 +624,16 @@ owner/repo
 规则：
 - 每个 skill 存放在 tap 根路径（默认 `skills/`）下的独立目录中。
 - 目录名成为 skill 的安装 slug。
-- 每个 skill 目录必须包含一个带有标准 [SKILL.md frontmatter](#skillmd-format) 的 `SKILL.md`（`name`、`description`，以及可选的 `metadata.lucifer.tags`、`version`、`author`、`platforms`、`metadata.lucifer.config`）。
+- 每个 skill 目录必须包含一个带有标准 [SKILL.md frontmatter](#skillmd-format) 的 `SKILL.md`（`name`、`description`，以及可选的 `metadata.neptune.tags`、`version`、`author`、`platforms`、`metadata.neptune.config`）。
 - `references/`、`templates/`、`scripts/`、`assets/` 等子目录在安装时与 `SKILL.md` 一起下载。
 - 目录名以 `.` 或 `_` 开头的 skills 会被忽略。
 
-Lucifer 通过列出 tap 路径的每个子目录并探测每个目录中的 `SKILL.md` 来发现 skills。
+Neptune 通过列出 tap 路径的每个子目录并探测每个目录中的 `SKILL.md` 来发现 skills。
 
 #### 最小 tap 示例
 
 ```
-my-org/lucifer-skills
+my-org/neptune-skills
 └── skills/
     └── deploy-runbook/
         └── SKILL.md
@@ -648,7 +648,7 @@ description: Our deployment runbook — services, rollback, Slack channels
 version: 1.0.0
 author: My Org Platform Team
 metadata:
-  lucifer:
+  neptune:
     tags: [deployment, runbook, internal]
 ---
 
@@ -657,17 +657,17 @@ metadata:
 Step 1: ...
 ```
 
-将其推送到 GitHub 后，任何 Lucifer 用户都可以订阅并安装：
+将其推送到 GitHub 后，任何 Neptune 用户都可以订阅并安装：
 
 ```bash
-lucifer skills tap add my-org/lucifer-skills
-lucifer skills search deploy
-lucifer skills install my-org/lucifer-skills/deploy-runbook
+neptune skills tap add my-org/neptune-skills
+neptune skills search deploy
+neptune skills install my-org/neptune-skills/deploy-runbook
 ```
 
 #### 非默认路径
 
-如果你的 skills 不在 `skills/` 下（当你向现有项目添加 `skills/` 子树时很常见），请编辑 `~/.lucifer/.hub/taps.json` 中的 tap 条目：
+如果你的 skills 不在 `skills/` 下（当你向现有项目添加 `skills/` 子树时很常见），请编辑 `~/.neptune/.hub/taps.json` 中的 tap 条目：
 
 ```json
 {
@@ -677,28 +677,28 @@ lucifer skills install my-org/lucifer-skills/deploy-runbook
 }
 ```
 
-`lucifer skills tap add` CLI 默认将新 tap 的 `path` 设为 `"skills/"`；如果需要不同路径，请直接编辑该文件。`lucifer skills tap list` 显示每个 tap 的有效路径。
+`neptune skills tap add` CLI 默认将新 tap 的 `path` 设为 `"skills/"`；如果需要不同路径，请直接编辑该文件。`neptune skills tap list` 显示每个 tap 的有效路径。
 
 #### 直接安装单个 skills（无需添加 tap）
 
 用户也可以从任何公开 GitHub 仓库安装单个 skill，而无需将整个仓库添加为 tap：
 
 ```bash
-lucifer skills install owner/repo/skills/my-workflow
+neptune skills install owner/repo/skills/my-workflow
 ```
 
 当你想分享一个 skill 而不要求用户订阅你的整个注册表时非常有用。
 
 #### tap 的信任级别
 
-新 tap 默认分配 `community` 信任级别。从中安装的 skills 经过标准安全扫描，首次安装时显示第三方警告面板。如果你的组织或广泛受信任的来源应获得更高信任，请将其仓库添加到 `tools/skills_hub.py` 中的 `TRUSTED_REPOS`（需要 Lucifer 核心 PR）。
+新 tap 默认分配 `community` 信任级别。从中安装的 skills 经过标准安全扫描，首次安装时显示第三方警告面板。如果你的组织或广泛受信任的来源应获得更高信任，请将其仓库添加到 `tools/skills_hub.py` 中的 `TRUSTED_REPOS`（需要 Neptune 核心 PR）。
 
 #### Tap 管理
 
 ```bash
-lucifer skills tap list                                # show all configured taps
-lucifer skills tap add myorg/skills-repo               # add (default path: skills/)
-lucifer skills tap remove myorg/skills-repo            # remove
+neptune skills tap list                                # show all configured taps
+neptune skills tap add myorg/skills-repo               # add (default path: skills/)
+neptune skills tap remove myorg/skills-repo            # remove
 ```
 
 在运行中的会话内：
@@ -709,32 +709,32 @@ lucifer skills tap remove myorg/skills-repo            # remove
 /skills tap remove myorg/skills-repo
 ```
 
-Tap 存储在 `~/.lucifer/.hub/taps.json` 中（按需创建）。
+Tap 存储在 `~/.neptune/.hub/taps.json` 中（按需创建）。
 
-## 捆绑 skill 更新（`lucifer skills reset`）
+## 捆绑 skill 更新（`neptune skills reset`）
 
-Lucifer 在仓库的 `skills/` 中附带一组捆绑 skills。在安装时以及每次 `lucifer update` 时，同步过程会将这些 skills 复制到 `~/.lucifer/skills/` 中，并在 `~/.lucifer/skills/.bundled_manifest` 记录一个清单，将每个 skill 名称映射到同步时的内容哈希（**origin hash**）。
+Neptune 在仓库的 `skills/` 中附带一组捆绑 skills。在安装时以及每次 `neptune update` 时，同步过程会将这些 skills 复制到 `~/.neptune/skills/` 中，并在 `~/.neptune/skills/.bundled_manifest` 记录一个清单，将每个 skill 名称映射到同步时的内容哈希（**origin hash**）。
 
-每次同步时，Lucifer 重新计算本地副本的哈希并与 origin hash 比较：
+每次同步时，Neptune 重新计算本地副本的哈希并与 origin hash 比较：
 
 - **未更改** → 可以安全拉取上游变更，复制新的捆绑版本，记录新的 origin hash。
 - **已更改** → 视为**用户修改**并永久跳过，因此你的编辑不会被覆盖。
 
-这种保护机制很好，但有一个棘手的边缘情况。如果你编辑了一个捆绑 skill，后来想通过从 `~/.lucifer/lucifer-agent/skills/` 复制粘贴来放弃更改并回到捆绑版本，清单仍然保存着上次成功同步时的*旧* origin hash。你新复制粘贴的内容（当前捆绑哈希）与那个过时的 origin hash 不匹配，因此同步继续将其标记为用户修改。
+这种保护机制很好，但有一个棘手的边缘情况。如果你编辑了一个捆绑 skill，后来想通过从 `~/.neptune/neptune-agent/skills/` 复制粘贴来放弃更改并回到捆绑版本，清单仍然保存着上次成功同步时的*旧* origin hash。你新复制粘贴的内容（当前捆绑哈希）与那个过时的 origin hash 不匹配，因此同步继续将其标记为用户修改。
 
-`lucifer skills reset` 是解决此问题的方法：
+`neptune skills reset` 是解决此问题的方法：
 
 ```bash
 # 安全：清除此 skill 的清单条目。你当前的副本被保留，
 # 但下次同步会重新以其为基准，使未来的更新正常工作。
-lucifer skills reset google-workspace
+neptune skills reset google-workspace
 
 # 完全恢复：同时删除你的本地副本并重新复制当前捆绑版本。
 # 当你想要恢复原始上游 skill 时使用此选项。
-lucifer skills reset google-workspace --restore
+neptune skills reset google-workspace --restore
 
 # 非交互式（例如在脚本或 TUI 模式中）——跳过 --restore 确认。
-lucifer skills reset google-workspace --restore --yes
+neptune skills reset google-workspace --restore --yes
 ```
 
 同样的命令也可以作为斜杠命令在聊天中使用：
@@ -745,7 +745,7 @@ lucifer skills reset google-workspace --restore --yes
 ```
 
 :::note Profiles
-每个 profile 在其自己的 `LUCIFER_HOME` 下有自己的 `.bundled_manifest`，因此 `lucifer -p coder skills reset <name>` 只影响该 profile。
+每个 profile 在其自己的 `NEPTUNE_HOME` 下有自己的 `.bundled_manifest`，因此 `neptune -p coder skills reset <name>` 只影响该 profile。
 :::
 
 ### 斜杠命令（在聊天中）

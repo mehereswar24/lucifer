@@ -29,10 +29,10 @@ load_dotenv()
 # Default datasets to sample from
 DEFAULT_DATASETS = [
     "NousResearch/swe-terminus-agent-glm-kimi-minimax",
-    "NousResearch/lucifer-agent-megascience-sft1",
-    "NousResearch/Lucifer-Agent-Thinking-GLM-4.7-SFT2",
-    "NousResearch/Lucifer-Agent-Thinking-GLM-4.7-SFT1",
-    "NousResearch/terminal-tasks-glm-lucifer-agent"
+    "NousResearch/neptune-agent-megascience-sft1",
+    "NousResearch/Neptune-Agent-Thinking-GLM-4.7-SFT2",
+    "NousResearch/Neptune-Agent-Thinking-GLM-4.7-SFT1",
+    "NousResearch/terminal-tasks-glm-neptune-agent"
 ]
 
 

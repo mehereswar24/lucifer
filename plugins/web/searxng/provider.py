@@ -32,9 +32,9 @@ logger = logging.getLogger(__name__)
 
 
 def _searxng_url() -> str:
-    """Return SEARXNG_URL from Lucifer config-aware env, falling back to process env."""
+    """Return SEARXNG_URL from Neptune config-aware env, falling back to process env."""
     try:
-        from lucifer_cli.config import get_env_value
+        from neptune_cli.config import get_env_value
 
         val = get_env_value("SEARXNG_URL")
     except Exception:

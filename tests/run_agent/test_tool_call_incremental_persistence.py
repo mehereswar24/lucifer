@@ -47,8 +47,8 @@ def _make_tool_defs(*names: str) -> list:
 
 
 def _make_agent():
-    lucifer_home = Path(tempfile.mkdtemp(prefix="lucifer-test-home-"))
-    (lucifer_home / "logs").mkdir(parents=True, exist_ok=True)
+    neptune_home = Path(tempfile.mkdtemp(prefix="neptune-test-home-"))
+    (neptune_home / "logs").mkdir(parents=True, exist_ok=True)
     with (
         patch(
             "run_agent.get_tool_definitions",
@@ -56,7 +56,7 @@ def _make_agent():
         ),
         patch("run_agent.check_toolset_requirements", return_value={}),
         patch("run_agent.OpenAI"),
-        patch("run_agent._lucifer_home", lucifer_home),
+        patch("run_agent._neptune_home", neptune_home),
         patch("agent.model_metadata.fetch_model_metadata", return_value={}),
     ):
         agent = AIAgent(

@@ -1,4 +1,4 @@
-import { Box, NoSelect, Text } from '@lucifer/ink'
+import { Box, NoSelect, Text } from '@neptune/ink'
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react'
 import spinners, { type BrailleSpinnerName } from 'unicode-animations'
 

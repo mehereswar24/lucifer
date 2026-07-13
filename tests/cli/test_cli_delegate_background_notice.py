@@ -9,11 +9,11 @@ dispatch so the idle prompt doesn't read as "nothing happened".
 import json
 
 import cli
-from cli import LuciferCLI
+from cli import NeptuneCLI
 
 
 def _make_cli():
-    cli_obj = LuciferCLI.__new__(LuciferCLI)
+    cli_obj = NeptuneCLI.__new__(NeptuneCLI)
     cli_obj._pending_edit_snapshots = {}
     return cli_obj
 

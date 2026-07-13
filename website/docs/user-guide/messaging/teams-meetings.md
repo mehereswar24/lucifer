@@ -6,11 +6,11 @@ description: "Set up the Microsoft Teams meeting summary pipeline with Microsoft
 
 # Microsoft Teams Meetings
 
-Use the Teams meeting pipeline when you want Lucifer to ingest Microsoft Graph meeting events, fetch transcripts first, fall back to recordings plus STT when needed, and deliver a structured summary to downstream sinks.
+Use the Teams meeting pipeline when you want Neptune to ingest Microsoft Graph meeting events, fetch transcripts first, fall back to recordings plus STT when needed, and deliver a structured summary to downstream sinks.
 
 Prerequisites: see [Microsoft Teams](./teams.md) for the underlying bot/credential setup.
 
-> Run `lucifer gateway setup` and pick **Teams Meetings** for a guided walk-through.
+> Run `neptune gateway setup` and pick **Teams Meetings** for a guided walk-through.
 
 This page focuses on setup and enablement:
 - Graph credentials
@@ -29,19 +29,19 @@ The pipeline:
 4. stores durable job state and sink records locally
 5. can write summaries to Notion, Linear, and Microsoft Teams
 
-Operator actions stay in the CLI (the `teams-pipeline` subcommand is registered by the `teams_pipeline` plugin — enable it via `lucifer plugins enable teams_pipeline` or set `plugins.enabled: [teams_pipeline]` in `config.yaml`):
+Operator actions stay in the CLI (the `teams-pipeline` subcommand is registered by the `teams_pipeline` plugin — enable it via `neptune plugins enable teams_pipeline` or set `plugins.enabled: [teams_pipeline]` in `config.yaml`):
 
 ```bash
-lucifer teams-pipeline validate
-lucifer teams-pipeline list
-lucifer teams-pipeline maintain-subscriptions
+neptune teams-pipeline validate
+neptune teams-pipeline list
+neptune teams-pipeline maintain-subscriptions
 ```
 
 ## Prerequisites
 
 Before enabling the meetings pipeline, make sure you have:
 
-- a working Lucifer install
+- a working Neptune install
 - the existing [Microsoft Teams bot setup](/user-guide/messaging/teams) if you want Teams outbound delivery
 - Microsoft Graph application credentials with the permissions required for the meeting resources you plan to subscribe to
 - a public HTTPS URL that Microsoft Graph can call for webhook delivery
@@ -49,7 +49,7 @@ Before enabling the meetings pipeline, make sure you have:
 
 ## Step 1: Add Microsoft Graph Credentials
 
-Add Graph app-only credentials to `~/.lucifer/.env`:
+Add Graph app-only credentials to `~/.neptune/.env`:
 
 ```bash
 MSGRAPH_TENANT_ID=<tenant-id>
@@ -89,7 +89,7 @@ https://ops.example.com/msgraph/webhook
 
 The meeting pipeline reads its runtime config from the existing `teams` platform entry. Pipeline-specific knobs live under `teams.extra.meeting_pipeline`. Teams outbound delivery stays on the normal Teams platform config surface.
 
-Example `~/.lucifer/config.yaml`:
+Example `~/.neptune/config.yaml`:
 
 ```yaml
 platforms:
@@ -149,7 +149,7 @@ platforms:
 
 ### `graph`
 
-Use this when you want Lucifer to post the summary through Microsoft Graph into a Teams chat or channel.
+Use this when you want Neptune to post the summary through Microsoft Graph into a Teams chat or channel.
 
 Supported targets:
 - `chat_id`
@@ -170,13 +170,13 @@ platforms:
 
 ## Step 4: Start the Gateway
 
-Start Lucifer normally after updating config:
+Start Neptune normally after updating config:
 
 ```bash
-lucifer gateway run
+neptune gateway run
 ```
 
-Or, if you run Lucifer in Docker, start the gateway the same way you already do for your deployment.
+Or, if you run Neptune in Docker, start the gateway the same way you already do for your deployment.
 
 Check the listener:
 
@@ -191,12 +191,12 @@ Use the plugin CLI to create and inspect subscriptions.
 Examples:
 
 ```bash
-lucifer teams-pipeline subscribe \
+neptune teams-pipeline subscribe \
   --resource communications/onlineMeetings/getAllTranscripts \
   --notification-url https://ops.example.com/msgraph/webhook \
   --client-state "$MSGRAPH_WEBHOOK_CLIENT_STATE"
 
-lucifer teams-pipeline subscribe \
+neptune teams-pipeline subscribe \
   --resource communications/onlineMeetings/getAllRecordings \
   --notification-url https://ops.example.com/msgraph/webhook \
   --client-state "$MSGRAPH_WEBHOOK_CLIENT_STATE"
@@ -204,7 +204,7 @@ lucifer teams-pipeline subscribe \
 
 :::warning Graph subscriptions expire in 72 hours
 
-Microsoft Graph caps webhook subscriptions at 72 hours and will not auto-renew them. You MUST schedule `lucifer teams-pipeline maintain-subscriptions` before going live, or notifications will silently stop three days after any manual subscription creation. See [Automating subscription renewal](/guides/operate-teams-meeting-pipeline#automating-subscription-renewal-required-for-production) in the operator runbook — three options (Lucifer cron, systemd timer, plain crontab).
+Microsoft Graph caps webhook subscriptions at 72 hours and will not auto-renew them. You MUST schedule `neptune teams-pipeline maintain-subscriptions` before going live, or notifications will silently stop three days after any manual subscription creation. See [Automating subscription renewal](/guides/operate-teams-meeting-pipeline#automating-subscription-renewal-required-for-production) in the operator runbook — three options (Neptune cron, systemd timer, plain crontab).
 
 :::
 
@@ -215,14 +215,14 @@ For subscription maintenance and day-2 operator flows, continue with the guide: 
 Run the built-in validation snapshot:
 
 ```bash
-lucifer teams-pipeline validate
+neptune teams-pipeline validate
 ```
 
 Useful companion checks:
 
 ```bash
-lucifer teams-pipeline token-health
-lucifer teams-pipeline subscriptions
+neptune teams-pipeline token-health
+neptune teams-pipeline subscriptions
 ```
 
 ## Troubleshooting
@@ -230,7 +230,7 @@ lucifer teams-pipeline subscriptions
 | Problem | What to check |
 |---------|---------------|
 | Graph webhook validation fails | Confirm the public URL is correct and reachable, and that Graph is calling the exact `/msgraph/webhook` path |
-| Jobs do not appear in `lucifer teams-pipeline list` | Confirm `msgraph_webhook` is enabled and that subscriptions point at the right notification URL |
+| Jobs do not appear in `neptune teams-pipeline list` | Confirm `msgraph_webhook` is enabled and that subscriptions point at the right notification URL |
 | Transcript-first never succeeds | Check Graph permissions for transcript resources and whether the transcript artifact exists for that meeting |
 | Recording fallback fails | Confirm `ffmpeg` is installed and the Graph app can access recording artifacts |
 | Teams summary delivery fails | Re-check `delivery_mode`, target IDs, and Teams auth config |

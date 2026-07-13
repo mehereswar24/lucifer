@@ -4,7 +4,7 @@ Tests in this directory build the image with the current ``Dockerfile``
 and exercise it via ``docker run``. They skip when Docker is unavailable
 (e.g. on developer laptops without a daemon).
 
-Override the image with ``LUCIFER_TEST_IMAGE`` env var to point at a pre-built
+Override the image with ``NEPTUNE_TEST_IMAGE`` env var to point at a pre-built
 image (faster local iteration); otherwise the ``built_image`` fixture builds
 the repo's Dockerfile once per session.
 
@@ -19,7 +19,7 @@ from collections.abc import Iterator
 
 import pytest
 
-IMAGE_TAG = os.environ.get("LUCIFER_TEST_IMAGE", "lucifer-agent-harness:latest")
+IMAGE_TAG = os.environ.get("NEPTUNE_TEST_IMAGE", "neptune-agent-harness:latest")
 
 
 def _docker_available() -> bool:
@@ -52,10 +52,10 @@ def pytest_collection_modifyitems(config, items):  # noqa: D401 - pytest hook
 def built_image() -> str:
     """Build the image once per test session.
 
-    Override with ``LUCIFER_TEST_IMAGE`` env var to point at a pre-built
+    Override with ``NEPTUNE_TEST_IMAGE`` env var to point at a pre-built
     image (faster local iteration).
     """
-    if os.environ.get("LUCIFER_TEST_IMAGE"):
+    if os.environ.get("NEPTUNE_TEST_IMAGE"):
         return IMAGE_TAG
     repo_root = os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", ".."),
@@ -74,7 +74,7 @@ def built_image() -> str:
 def container_name(request) -> Iterator[str]:
     """Generate a unique container name and ensure cleanup on test exit."""
     safe = request.node.name.replace("[", "_").replace("]", "_")
-    name = f"lucifer-test-{safe}"
+    name = f"neptune-test-{safe}"
     yield name
     subprocess.run(
         ["docker", "rm", "-f", name],
@@ -83,19 +83,19 @@ def container_name(request) -> Iterator[str]:
 
 
 # ---------------------------------------------------------------------------
-# docker_exec — default to the unprivileged lucifer user
+# docker_exec — default to the unprivileged neptune user
 # ---------------------------------------------------------------------------
 #
-# Background: every Lucifer runtime path inside the container drops to UID
-# 10000 (the ``lucifer`` user) via ``s6-setuidgid lucifer``. ``docker exec``
+# Background: every Neptune runtime path inside the container drops to UID
+# 10000 (the ``neptune`` user) via ``s6-setuidgid neptune``. ``docker exec``
 # without ``-u`` runs as root, which is **not** representative of how
 # production code executes. PR #30136 review caught a real regression
 # this way — ``Path('/proc/1/exe').resolve()`` works as root and silently
-# fails (PermissionError swallowed) for lucifer, so a test that ran as root
+# fails (PermissionError swallowed) for neptune, so a test that ran as root
 # couldn't catch a feature that was inert for the actual runtime user.
 #
 # Tests in this directory MUST exercise the realistic user context. The
-# helpers below run every probe under ``-u lucifer`` unless a specific
+# helpers below run every probe under ``-u neptune`` unless a specific
 # test explicitly opts into ``user="root"`` (rare — e.g. inspecting
 # /proc/1/exe itself, chowning a volume).
 # ---------------------------------------------------------------------------
@@ -104,11 +104,11 @@ def container_name(request) -> Iterator[str]:
 def docker_exec(
     container: str,
     *args: str,
-    user: str = "lucifer",
+    user: str = "neptune",
     timeout: int = 30,
     extra_docker_args: tuple[str, ...] = (),
 ) -> subprocess.CompletedProcess[str]:
-    """Run a command inside ``container`` as ``user`` (default: lucifer).
+    """Run a command inside ``container`` as ``user`` (default: neptune).
 
     Returns the CompletedProcess with text=True, capture_output=True.
 
@@ -126,7 +126,7 @@ def docker_exec_sh(
     container: str,
     command: str,
     *,
-    user: str = "lucifer",
+    user: str = "neptune",
     timeout: int = 30,
 ) -> subprocess.CompletedProcess[str]:
     """Run ``sh -c <command>`` inside the container as ``user``."""
@@ -227,7 +227,7 @@ def poll_container(
     *,
     deadline_s: float = 30.0,
     interval_s: float = 0.5,
-    user: str = "lucifer",
+    user: str = "neptune",
 ) -> tuple[bool, str]:
     """Repeatedly run ``probe`` inside the container until it exits 0 or
     ``deadline_s`` elapses.

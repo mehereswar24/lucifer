@@ -16,7 +16,7 @@ instances and coordinates:
   is warranted.
 
 Replaces what used to be scattered across eight call sites in `mcp_oauth.py`,
-`mcp_tool.py`, and `lucifer_cli/mcp_config.py`. This module is the ONLY place
+`mcp_tool.py`, and `neptune_cli/mcp_config.py`. This module is the ONLY place
 that instantiates the MCP SDK's `OAuthClientProvider` — all other code paths
 go through `get_manager()`.
 
@@ -98,11 +98,11 @@ class _ProviderEntry:
 
 
 # ---------------------------------------------------------------------------
-# LuciferMCPOAuthProvider — OAuthClientProvider subclass with disk-watch
+# NeptuneMCPOAuthProvider — OAuthClientProvider subclass with disk-watch
 # ---------------------------------------------------------------------------
 
 
-def _make_lucifer_provider_class() -> Optional[type]:
+def _make_neptune_provider_class() -> Optional[type]:
     """Lazy-import the SDK base class and return our subclass.
 
     Wrapped in a function so this module imports cleanly even when the
@@ -113,7 +113,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
     except ImportError:  # pragma: no cover — SDK required in CI
         return None
 
-    class LuciferMCPOAuthProvider(OAuthClientProvider):
+    class NeptuneMCPOAuthProvider(OAuthClientProvider):
         """OAuthClientProvider with pre-flow disk-mtime reload.
 
         Before every ``async_auth_flow`` invocation, asks the manager to
@@ -136,13 +136,13 @@ def _make_lucifer_provider_class() -> Optional[type]:
             **kwargs: Any,
         ):
             super().__init__(*args, **kwargs)
-            self._lucifer_server_name = server_name
+            self._neptune_server_name = server_name
             # When the client_id comes from config.yaml (pre-registered), an
             # invalid_client rejection means the *config* is wrong — deleting
             # client.json would just be re-seeded from config and re-running
             # registration can't help. Only auto-heal dynamically-registered
             # clients. See _maybe_flag_poisoned_client.
-            self._lucifer_preregistered = preregistered
+            self._neptune_preregistered = preregistered
 
         async def _initialize(self) -> None:
             """Load stored tokens + client info AND seed token_expiry_time.
@@ -172,7 +172,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
             ``async_auth_flow`` takes the ``can_refresh_token()`` branch,
             and the SDK quietly refreshes before the first real request.
 
-            Paired with :class:`LuciferTokenStorage` persisting an absolute
+            Paired with :class:`NeptuneTokenStorage` persisting an absolute
             ``expires_at`` timestamp (``mcp_oauth.py:set_tokens``) so the
             remaining TTL we compute here reflects real wall-clock age.
             """
@@ -187,9 +187,9 @@ def _make_lucifer_provider_class() -> Optional[type]:
             # guessed ``{server_url}/token`` path (returns 404 on most real
             # providers) and require a full browser re-authorization.
             storage = self.context.storage
-            from tools.mcp_oauth import LuciferTokenStorage
+            from tools.mcp_oauth import NeptuneTokenStorage
             if (
-                isinstance(storage, LuciferTokenStorage)
+                isinstance(storage, NeptuneTokenStorage)
                 and self.context.oauth_metadata is None
             ):
                 meta = storage.load_oauth_metadata()
@@ -198,7 +198,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
                     logger.debug(
                         "MCP OAuth '%s': restored metadata from disk "
                         "(token_endpoint=%s)",
-                        self._lucifer_server_name,
+                        self._neptune_server_name,
                         meta.token_endpoint,
                     )
 
@@ -219,7 +219,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
                     logger.debug(
                         "MCP OAuth '%s': pre-flight metadata discovery "
                         "failed (non-fatal): %s",
-                        self._lucifer_server_name, exc,
+                        self._neptune_server_name, exc,
                     )
 
         async def _prefetch_oauth_metadata(self) -> None:
@@ -252,7 +252,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
                     except httpx.HTTPError as exc:
                         logger.debug(
                             "MCP OAuth '%s': PRM discovery to %s failed: %s",
-                            self._lucifer_server_name, url, exc,
+                            self._neptune_server_name, url, exc,
                         )
                         continue
                     prm = await handle_protected_resource_response(resp)
@@ -275,7 +275,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
                     except httpx.HTTPError as exc:
                         logger.debug(
                             "MCP OAuth '%s': ASM discovery to %s failed: %s",
-                            self._lucifer_server_name, url, exc,
+                            self._neptune_server_name, url, exc,
                         )
                         continue
                     ok, asm = await handle_auth_metadata_response(resp)
@@ -286,13 +286,13 @@ def _make_lucifer_provider_class() -> Optional[type]:
                         # Persist immediately so a subsequent cold-load can
                         # skip discovery entirely.
                         storage = self.context.storage
-                        from tools.mcp_oauth import LuciferTokenStorage
-                        if isinstance(storage, LuciferTokenStorage):
+                        from tools.mcp_oauth import NeptuneTokenStorage
+                        if isinstance(storage, NeptuneTokenStorage):
                             storage.save_oauth_metadata(asm)
                         logger.debug(
                             "MCP OAuth '%s': pre-flight ASM discovered "
                             "token_endpoint=%s",
-                            self._lucifer_server_name, asm.token_endpoint,
+                            self._neptune_server_name, asm.token_endpoint,
                         )
                         break
 
@@ -307,8 +307,8 @@ def _make_lucifer_provider_class() -> Optional[type]:
             if meta is None:
                 return
             storage = self.context.storage
-            from tools.mcp_oauth import LuciferTokenStorage
-            if not isinstance(storage, LuciferTokenStorage):
+            from tools.mcp_oauth import NeptuneTokenStorage
+            if not isinstance(storage, NeptuneTokenStorage):
                 return
             existing = storage.load_oauth_metadata()
             if (
@@ -328,7 +328,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
             registration. This addresses the recurring manual-reset ritual in
             GH#36767 for the auto-detectable subset (token-endpoint rejection);
             the browser-side "Redirect URI Mismatch" case has no HTTP signal
-            and is handled by ``lucifer mcp reauth``.
+            and is handled by ``neptune mcp reauth``.
 
             Conservative by construction — acts ONLY when all hold:
               * status is 400/401,
@@ -345,10 +345,10 @@ def _make_lucifer_provider_class() -> Optional[type]:
             preemptive refresh — but only when ``token_endpoint`` was
             discovered (``_initialize`` prefetches it on cold-load). If that
             discovery was skipped, the guard returns early and the user falls
-            back to ``lucifer mcp reauth``.
+            back to ``neptune mcp reauth``.
             """
             try:
-                if self._lucifer_preregistered:
+                if self._neptune_preregistered:
                     return
                 status = getattr(response, "status_code", None)
                 if status not in (400, 401):
@@ -373,8 +373,8 @@ def _make_lucifer_provider_class() -> Optional[type]:
                     return
 
                 storage = self.context.storage
-                from tools.mcp_oauth import LuciferTokenStorage
-                if isinstance(storage, LuciferTokenStorage):
+                from tools.mcp_oauth import NeptuneTokenStorage
+                if isinstance(storage, NeptuneTokenStorage):
                     storage.poison_client_registration()
                 # Drop the in-memory client so the SDK re-registers next flow.
                 self.context.client_info = None
@@ -382,7 +382,7 @@ def _make_lucifer_provider_class() -> Optional[type]:
             except Exception as exc:  # pragma: no cover — defensive, must not throw
                 logger.debug(
                     "MCP OAuth '%s': invalid_client detection failed (non-fatal): %s",
-                    self._lucifer_server_name, exc,
+                    self._neptune_server_name, exc,
                 )
 
         async def async_auth_flow(self, request):  # type: ignore[override]
@@ -391,12 +391,12 @@ def _make_lucifer_provider_class() -> Optional[type]:
             # whatever state the SDK already has.
             try:
                 await get_manager().invalidate_if_disk_changed(
-                    self._lucifer_server_name
+                    self._neptune_server_name
                 )
             except Exception as exc:  # pragma: no cover — defensive
                 logger.debug(
                     "MCP OAuth '%s': pre-flow disk-watch failed (non-fatal): %s",
-                    self._lucifer_server_name, exc,
+                    self._neptune_server_name, exc,
                 )
 
             # Manually bridge the bidirectional generator protocol. httpx's
@@ -428,11 +428,11 @@ def _make_lucifer_provider_class() -> Optional[type]:
                 self._persist_oauth_metadata_if_changed()
                 return
 
-    return LuciferMCPOAuthProvider
+    return NeptuneMCPOAuthProvider
 
 
 # Cached at import time. Tested and used by :class:`MCPOAuthManager`.
-_LUCIFER_PROVIDER_CLS: Optional[type] = _make_lucifer_provider_class()
+_NEPTUNE_PROVIDER_CLS: Optional[type] = _make_neptune_provider_class()
 
 
 # ---------------------------------------------------------------------------
@@ -500,14 +500,14 @@ class MCPOAuthManager:
     ) -> Optional[Any]:
         """Build the underlying OAuth provider.
 
-        Constructs :class:`LuciferMCPOAuthProvider` directly using the helpers
+        Constructs :class:`NeptuneMCPOAuthProvider` directly using the helpers
         extracted from ``tools.mcp_oauth``. The subclass injects a pre-flow
         disk-watch hook so external token refreshes (cron, other CLI
         instances) are visible to running MCP sessions.
 
         Returns None if the MCP SDK's OAuth support is unavailable.
         """
-        if _LUCIFER_PROVIDER_CLS is None:
+        if _NEPTUNE_PROVIDER_CLS is None:
             logger.warning(
                 "MCP OAuth '%s': SDK auth module unavailable", server_name,
             )
@@ -515,7 +515,7 @@ class MCPOAuthManager:
 
         # Local imports avoid circular deps at module import time.
         from tools.mcp_oauth import (
-            LuciferTokenStorage,
+            NeptuneTokenStorage,
             OAuthNonInteractiveError,
             _OAUTH_AVAILABLE,
             _build_client_metadata,
@@ -530,13 +530,13 @@ class MCPOAuthManager:
             return None
 
         cfg = dict(entry.oauth_config or {})
-        storage = LuciferTokenStorage(server_name)
+        storage = NeptuneTokenStorage(server_name)
 
         if not _is_interactive() and not storage.has_cached_tokens():
             raise OAuthNonInteractiveError(
                 "MCP OAuth for "
                 f"'{server_name}': non-interactive environment and no "
-                "cached tokens found. Run `lucifer mcp login "
+                "cached tokens found. Run `neptune mcp login "
                 f"{server_name}` interactively first to complete initial "
                 "authorization."
             )
@@ -545,7 +545,7 @@ class MCPOAuthManager:
         client_metadata = _build_client_metadata(cfg)
         _maybe_preregister_client(storage, cfg, client_metadata)
 
-        return _LUCIFER_PROVIDER_CLS(
+        return _NEPTUNE_PROVIDER_CLS(
             server_name=server_name,
             preregistered=bool(cfg.get("client_id")),
             server_url=entry.server_url,
@@ -559,8 +559,8 @@ class MCPOAuthManager:
     def remove(self, server_name: str) -> None:
         """Evict the provider from cache AND delete tokens from disk.
 
-        Called by ``lucifer mcp remove <name>`` and (indirectly) by
-        ``lucifer mcp login <name>`` during forced re-auth.
+        Called by ``neptune mcp remove <name>`` and (indirectly) by
+        ``neptune mcp login <name>`` during forced re-auth.
         """
         with self._entries_lock:
             self._entries.pop(server_name, None)

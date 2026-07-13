@@ -4,15 +4,15 @@ sidebar_position: 7
 
 # Profile 命令参考
 
-本页涵盖所有与 [Lucifer profiles](../user-guide/profiles.md) 相关的命令。通用 CLI 命令请参阅 [CLI 命令参考](./cli-commands.md)。
+本页涵盖所有与 [Neptune profiles](../user-guide/profiles.md) 相关的命令。通用 CLI 命令请参阅 [CLI 命令参考](./cli-commands.md)。
 
-## `lucifer profile`
+## `neptune profile`
 
 ```bash
-lucifer profile <subcommand>
+neptune profile <subcommand>
 ```
 
-管理 profile 的顶级命令。不带子命令运行 `lucifer profile` 将显示帮助信息。
+管理 profile 的顶级命令。不带子命令运行 `neptune profile` 将显示帮助信息。
 
 | 子命令 | 描述 |
 |------------|-------------|
@@ -29,10 +29,10 @@ lucifer profile <subcommand>
 | `update` | 重新拉取发行版管理的 profile 并重新应用其 bundle。 |
 | `info` | 显示 profile 的发行版元数据（来源 URL、commit、最后更新时间）。 |
 
-## `lucifer profile list`
+## `neptune profile list`
 
 ```bash
-lucifer profile list
+neptune profile list
 ```
 
 列出所有 profile。当前活跃的 profile 以 `*` 标记。
@@ -40,7 +40,7 @@ lucifer profile list
 **示例：**
 
 ```bash
-$ lucifer profile list
+$ neptune profile list
   default
 * work
   dev
@@ -49,13 +49,13 @@ $ lucifer profile list
 
 无选项。
 
-## `lucifer profile use`
+## `neptune profile use`
 
 ```bash
-lucifer profile use <name>
+neptune profile use <name>
 ```
 
-将 `<name>` 设为活跃 profile。此后所有 `lucifer` 命令（不带 `-p`）都将使用该 profile。
+将 `<name>` 设为活跃 profile。此后所有 `neptune` 命令（不带 `-p`）都将使用该 profile。
 
 | 参数 | 描述 |
 |----------|-------------|
@@ -64,14 +64,14 @@ lucifer profile use <name>
 **示例：**
 
 ```bash
-lucifer profile use work
-lucifer profile use default
+neptune profile use work
+neptune profile use default
 ```
 
-## `lucifer profile create`
+## `neptune profile create`
 
 ```bash
-lucifer profile create <name> [options]
+neptune profile create <name> [options]
 ```
 
 创建新 profile。
@@ -83,8 +83,8 @@ lucifer profile create <name> [options]
 | `--clone-all` | 从当前 profile 复制所有内容（config、memories、skills、cron、plugins）。会排除每个 profile 自己的历史数据：sessions、`state.db`、backups、state-snapshots、checkpoints。 |
 | `--clone-from <profile>` | 从指定 profile 克隆 config/skills/SOUL，而非当前 profile。除非与 `--clone-all` 配合使用，否则会隐含 `--clone`。 |
 | `--no-alias` | 跳过 wrapper 脚本创建。 |
-| `--description "<text>"` | 一到两句话描述该 profile 的用途。供 kanban 编排器根据角色而非仅凭 profile 名称来路由任务。可跳过，稍后通过 `lucifer profile describe` 添加。持久化保存在 `<profile_dir>/profile.yaml` 中。 |
-| `--no-skills` | 创建一个**空** profile，不启用任何内置 skill。会在 profile 目录中写入 `.no-bundled-skills` 标记，使后续 `lucifer update` 不再重新植入内置 skill 集，且拒绝与 `--clone`、`--clone-from` 或 `--clone-all` 组合使用（因为这些选项会复制 skill）。适用于不应继承完整 skill 目录的窄化编排器 profile 或沙箱 profile。 |
+| `--description "<text>"` | 一到两句话描述该 profile 的用途。供 kanban 编排器根据角色而非仅凭 profile 名称来路由任务。可跳过，稍后通过 `neptune profile describe` 添加。持久化保存在 `<profile_dir>/profile.yaml` 中。 |
+| `--no-skills` | 创建一个**空** profile，不启用任何内置 skill。会在 profile 目录中写入 `.no-bundled-skills` 标记，使后续 `neptune update` 不再重新植入内置 skill 集，且拒绝与 `--clone`、`--clone-from` 或 `--clone-all` 组合使用（因为这些选项会复制 skill）。适用于不应继承完整 skill 目录的窄化编排器 profile 或沙箱 profile。 |
 
 创建 profile **不会**将该 profile 目录设为终端命令的默认项目/工作目录。如需让某个 profile 从特定项目目录启动，请在该 profile 的 `config.yaml` 中设置 `terminal.cwd`。
 
@@ -92,25 +92,25 @@ lucifer profile create <name> [options]
 
 ```bash
 # 空白 profile — 需要完整配置
-lucifer profile create mybot
+neptune profile create mybot
 
 # 仅从当前 profile 克隆 config
-lucifer profile create work --clone
+neptune profile create work --clone
 
 # 从当前 profile 克隆所有内容
-lucifer profile create backup --clone-all
+neptune profile create backup --clone-all
 
 # 从指定 profile 克隆 config
-lucifer profile create work2 --clone-from work
+neptune profile create work2 --clone-from work
 
 # 从指定 profile 克隆所有内容
-lucifer profile create work2-backup --clone-from work --clone-all
+neptune profile create work2-backup --clone-from work --clone-all
 ```
 
-## `lucifer profile describe`
+## `neptune profile describe`
 
 ```bash
-lucifer profile describe [<name>] [options]
+neptune profile describe [<name>] [options]
 ```
 
 读取或设置 profile 的描述。描述由 kanban 编排器使用，用于根据每个 profile 的能力路由任务，而非仅凭 profile 名称猜测。持久化保存在 `<profile_dir>/profile.yaml` 中，重启后仍有效，并与 gateway 共享。
@@ -129,22 +129,22 @@ lucifer profile describe [<name>] [options]
 
 ```bash
 # 读取当前描述
-lucifer profile describe researcher
+neptune profile describe researcher
 
 # 显式设置描述
-lucifer profile describe researcher --text "Reads source code and writes findings."
+neptune profile describe researcher --text "Reads source code and writes findings."
 
 # 让 LLM 生成描述
-lucifer profile describe researcher --auto
+neptune profile describe researcher --auto
 
 # 为所有没有描述的 profile 填充描述
-lucifer profile describe --all --auto
+neptune profile describe --all --auto
 ```
 
-## `lucifer profile delete`
+## `neptune profile delete`
 
 ```bash
-lucifer profile delete <name> [options]
+neptune profile delete <name> [options]
 ```
 
 删除 profile 并移除其 shell alias。
@@ -157,23 +157,23 @@ lucifer profile delete <name> [options]
 **示例：**
 
 ```bash
-lucifer profile delete mybot
-lucifer profile delete mybot --yes
+neptune profile delete mybot
+neptune profile delete mybot --yes
 ```
 
 :::warning
 此操作将永久删除 profile 的整个目录，包括所有 config、memories、sessions 和 skills。无法删除当前活跃的 profile。
 :::
 
-## `lucifer profile show`
+## `neptune profile show`
 
 ```bash
-lucifer profile show <name>
+neptune profile show <name>
 ```
 
 显示 profile 的详细信息，包括其主目录、配置的模型、gateway 状态、skill 数量和配置文件状态。
 
-此处显示的是 profile 的 Lucifer 主目录，而非终端工作目录。终端命令从 `terminal.cwd` 启动（或在本地后端 `cwd: "."` 时从启动目录启动）。
+此处显示的是 profile 的 Neptune 主目录，而非终端工作目录。终端命令从 `terminal.cwd` 启动（或在本地后端 `cwd: "."` 时从启动目录启动）。
 
 | 参数 | 描述 |
 |----------|-------------|
@@ -182,9 +182,9 @@ lucifer profile show <name>
 **示例：**
 
 ```bash
-$ lucifer profile show work
+$ neptune profile show work
 Profile: work
-Path:    ~/.lucifer/profiles/work
+Path:    ~/.neptune/profiles/work
 Model:   anthropic/claude-sonnet-4 (anthropic)
 Gateway: stopped
 Skills:  12
@@ -193,13 +193,13 @@ SOUL.md: exists
 Alias:   ~/.local/bin/work
 ```
 
-## `lucifer profile alias`
+## `neptune profile alias`
 
 ```bash
-lucifer profile alias <name> [options]
+neptune profile alias <name> [options]
 ```
 
-重新生成位于 `~/.local/bin/<name>` 的 shell alias 脚本。适用于 alias 被意外删除，或移动 Lucifer 安装目录后需要更新的情况。
+重新生成位于 `~/.local/bin/<name>` 的 shell alias 脚本。适用于 alias 被意外删除，或移动 Neptune 安装目录后需要更新的情况。
 
 | 参数 / 选项 | 描述 |
 |-------------------|-------------|
@@ -210,20 +210,20 @@ lucifer profile alias <name> [options]
 **示例：**
 
 ```bash
-lucifer profile alias work
+neptune profile alias work
 # 创建/更新 ~/.local/bin/work
 
-lucifer profile alias work --name mywork
+neptune profile alias work --name mywork
 # 创建 ~/.local/bin/mywork
 
-lucifer profile alias work --remove
+neptune profile alias work --remove
 # 移除 wrapper 脚本
 ```
 
-## `lucifer profile rename`
+## `neptune profile rename`
 
 ```bash
-lucifer profile rename <old-name> <new-name>
+neptune profile rename <old-name> <new-name>
 ```
 
 重命名 profile，同时更新目录和 shell alias。
@@ -236,15 +236,15 @@ lucifer profile rename <old-name> <new-name>
 **示例：**
 
 ```bash
-lucifer profile rename mybot assistant
-# ~/.lucifer/profiles/mybot → ~/.lucifer/profiles/assistant
+neptune profile rename mybot assistant
+# ~/.neptune/profiles/mybot → ~/.neptune/profiles/assistant
 # ~/.local/bin/mybot → ~/.local/bin/assistant
 ```
 
-## `lucifer profile export`
+## `neptune profile export`
 
 ```bash
-lucifer profile export <name> [options]
+neptune profile export <name> [options]
 ```
 
 将 profile 导出为压缩的 tar.gz 归档文件。
@@ -257,16 +257,16 @@ lucifer profile export <name> [options]
 **示例：**
 
 ```bash
-lucifer profile export work
+neptune profile export work
 # 在当前目录创建 work.tar.gz
 
-lucifer profile export work -o ./work-2026-03-29.tar.gz
+neptune profile export work -o ./work-2026-03-29.tar.gz
 ```
 
-## `lucifer profile import`
+## `neptune profile import`
 
 ```bash
-lucifer profile import <archive> [options]
+neptune profile import <archive> [options]
 ```
 
 从 tar.gz 归档文件导入 profile。
@@ -279,10 +279,10 @@ lucifer profile import <archive> [options]
 **示例：**
 
 ```bash
-lucifer profile import ./work-2026-03-29.tar.gz
+neptune profile import ./work-2026-03-29.tar.gz
 # 从归档文件推断 profile 名称
 
-lucifer profile import ./work-2026-03-29.tar.gz --name work-restored
+neptune profile import ./work-2026-03-29.tar.gz --name work-restored
 ```
 
 ## 发行版命令
@@ -298,13 +298,13 @@ lucifer profile import ./work-2026-03-29.tar.gz --name work-restored
 接收方的用户数据（memories、sessions、auth、对 `.env` 的自有编辑）在初次安装和后续更新中始终得到保留。
 
 :::info
-`lucifer profile export` / `import` 仍是在**本机进行 profile 本地备份和恢复**的正确命令。发行版（`install` / `update` / `info`）是独立概念：通过 git 分发 profile，供他人安装。
+`neptune profile export` / `import` 仍是在**本机进行 profile 本地备份和恢复**的正确命令。发行版（`install` / `update` / `info`）是独立概念：通过 git 分发 profile，供他人安装。
 :::
 
-### `lucifer profile install`
+### `neptune profile install`
 
 ```bash
-lucifer profile install <source> [--name <name>] [--alias] [--force] [--yes]
+neptune profile install <source> [--name <name>] [--alias] [--force] [--yes]
 ```
 
 从 git URL 或本地目录安装 profile 发行版。
@@ -313,7 +313,7 @@ lucifer profile install <source> [--name <name>] [--alias] [--force] [--yes]
 |--------|-------------|
 | `<source>` | Git URL（`github.com/user/repo`、`https://...`、`git@...`、`ssh://`、`git://`）或包含 `distribution.yaml` 的本地目录根路径。 |
 | `--name NAME` | 覆盖 manifest 中的 profile 名称。 |
-| `--alias` | 同时创建 shell wrapper（例如 `telemetry` → `lucifer -p telemetry`）。 |
+| `--alias` | 同时创建 shell wrapper（例如 `telemetry` → `neptune -p telemetry`）。 |
 | `--force` | 覆盖同名的已有 profile。用户数据仍会保留。 |
 | `-y`, `--yes` | 跳过 manifest 预览确认提示。 |
 
@@ -323,37 +323,37 @@ lucifer profile install <source> [--name <name>] [--alias] [--force] [--yes]
 
 ```bash
 # 从 GitHub 仓库安装（简写）
-lucifer profile install github.com/kyle/telemetry-distribution --alias
+neptune profile install github.com/kyle/telemetry-distribution --alias
 
 # 从完整 HTTPS git URL 安装
-lucifer profile install https://github.com/kyle/telemetry-distribution.git
+neptune profile install https://github.com/kyle/telemetry-distribution.git
 
 # 从 SSH 安装
-lucifer profile install git@github.com:kyle/telemetry-distribution.git
+neptune profile install git@github.com:kyle/telemetry-distribution.git
 
 # 开发时从本地目录安装
-lucifer profile install ./telemetry/
+neptune profile install ./telemetry/
 ```
 
-### `lucifer profile update`
+### `neptune profile update`
 
 ```bash
-lucifer profile update <name> [--force-config] [--yes]
+neptune profile update <name> [--force-config] [--yes]
 ```
 
 从记录的来源重新克隆发行版并应用更新。发行版所有的文件（SOUL.md、skills/、cron/、mcp.json）会被覆盖；用户数据（memories、sessions、auth、.env）不会被修改。
 
 默认保留 `config.yaml` 以保持本地覆盖设置。传入 `--force-config` 可将其重置为发行版附带的 config。
 
-### `lucifer profile info`
+### `neptune profile info`
 
 ```bash
-lucifer profile info <name>
+neptune profile info <name>
 ```
 
-打印 profile 的发行版 manifest — 名称、版本、所需 Lucifer 版本、作者、环境变量要求、来源 URL/路径，以及发行版最后一次 `install` 或 `update` 时记录的 `Installed:` 时间戳。适用于安装前检查共享 profile 的需求，以及发现"该 profile 已安装 6 个月未更新"等情况。
+打印 profile 的发行版 manifest — 名称、版本、所需 Neptune 版本、作者、环境变量要求、来源 URL/路径，以及发行版最后一次 `install` 或 `update` 时记录的 `Installed:` 时间戳。适用于安装前检查共享 profile 的需求，以及发现"该 profile 已安装 6 个月未更新"等情况。
 
-`lucifer profile list` 也会在 `Distribution` 列中显示发行版名称和版本，`lucifer profile show <name>` / `delete <name>` 会显示来源 URL，让你一眼看出哪些 profile 来自 git 仓库，哪些是本地创建的。
+`neptune profile list` 也会在 `Distribution` 列中显示发行版名称和版本，`neptune profile show <name>` / `delete <name>` 会显示来源 URL，让你一眼看出哪些 profile 来自 git 仓库，哪些是本地创建的。
 
 ### 私有发行版
 
@@ -361,10 +361,10 @@ lucifer profile info <name>
 
 ```bash
 # 使用 SSH 密钥，与普通 `git clone` 相同
-lucifer profile install git@github.com:your-org/internal-assistant.git
+neptune profile install git@github.com:your-org/internal-assistant.git
 
 # 使用 git credential helper
-lucifer profile install https://github.com/your-org/internal-assistant.git
+neptune profile install https://github.com/your-org/internal-assistant.git
 ```
 
 如果克隆时在终端交互式提示输入凭据，该提示会正常显示。请先按照对同一仓库执行 `git clone` 的方式配置好认证，再执行安装。
@@ -377,7 +377,7 @@ lucifer profile install https://github.com/your-org/internal-assistant.git
 name: telemetry
 version: 0.1.0
 description: "Compliance monitoring harness"
-lucifer_requires: ">=0.12.0"
+neptune_requires: ">=0.12.0"
 author: "Your Name"
 license: "MIT"
 env_requires:
@@ -395,7 +395,7 @@ distribution_owned:   # optional; defaults to SOUL.md, config.yaml,
   - cron/
 ```
 
-`lucifer_requires` 支持 `>=`、`<=`、`==`、`!=`、`>`、`<`，或裸版本号（视为 `>=`）。若当前 Lucifer 版本不满足规格，安装将失败并给出明确错误。
+`neptune_requires` 支持 `>=`、`<=`、`==`、`!=`、`>`、`<`，或裸版本号（视为 `>=`）。若当前 Neptune 版本不满足规格，安装将失败并给出明确错误。
 
 `distribution_owned` 为可选项。若设置，更新时仅替换这些路径；profile 中的其他内容保持用户所有。若省略，则应用上述默认值。
 
@@ -404,19 +404,19 @@ distribution_owned:   # optional; defaults to SOUL.md, config.yaml,
 编写发行版就是一次 git push：
 
 1. 在你的 profile 目录中创建 `distribution.yaml`，至少包含 `name` 和 `version`。
-2. 初始化 git 仓库（或使用已有仓库），推送到 GitHub / GitLab / 任何 Lucifer 可克隆的托管平台。
-3. 告知接收方运行 `lucifer profile install <your-repo-url>`。
+2. 初始化 git 仓库（或使用已有仓库），推送到 GitHub / GitLab / 任何 Neptune 可克隆的托管平台。
+3. 告知接收方运行 `neptune profile install <your-repo-url>`。
 
 使用 git tag 进行版本化发布 — 克隆 `HEAD` 的接收方将获得最新状态，你也可以随时在 manifest 中更新 `version:`。
 
-## `lucifer -p` / `lucifer --profile`
+## `neptune -p` / `neptune --profile`
 
 ```bash
-lucifer -p <name> <command> [options]
-lucifer --profile <name> <command> [options]
+neptune -p <name> <command> [options]
+neptune --profile <name> <command> [options]
 ```
 
-全局标志，用于在不更改默认 profile 的情况下，在指定 profile 下运行任意 Lucifer 命令。仅在该命令执行期间覆盖活跃 profile。
+全局标志，用于在不更改默认 profile 的情况下，在指定 profile 下运行任意 Neptune 命令。仅在该命令执行期间覆盖活跃 profile。
 
 | 选项 | 描述 |
 |--------|-------------|
@@ -425,16 +425,16 @@ lucifer --profile <name> <command> [options]
 **示例：**
 
 ```bash
-lucifer -p work chat -q "Check the server status"
-lucifer --profile dev gateway start
-lucifer -p personal skills list
-lucifer -p work config edit
+neptune -p work chat -q "Check the server status"
+neptune --profile dev gateway start
+neptune -p personal skills list
+neptune -p work config edit
 ```
 
-## `lucifer completion`
+## `neptune completion`
 
 ```bash
-lucifer completion <shell>
+neptune completion <shell>
 ```
 
 生成 shell 补全脚本。包含对 profile 名称和 profile 子命令的补全。
@@ -447,18 +447,18 @@ lucifer completion <shell>
 
 ```bash
 # 安装补全脚本
-lucifer completion bash >> ~/.bashrc
-lucifer completion zsh >> ~/.zshrc
-lucifer completion fish > ~/.config/fish/completions/lucifer.fish
+neptune completion bash >> ~/.bashrc
+neptune completion zsh >> ~/.zshrc
+neptune completion fish > ~/.config/fish/completions/neptune.fish
 
 # 重新加载 shell
 source ~/.bashrc
 ```
 
 安装后，Tab 补全适用于：
-- `lucifer profile <TAB>` — 子命令（list、use、create 等）
-- `lucifer profile use <TAB>` — profile 名称
-- `lucifer -p <TAB>` — profile 名称
+- `neptune profile <TAB>` — 子命令（list、use、create 等）
+- `neptune profile use <TAB>` — profile 名称
+- `neptune -p <TAB>` — profile 名称
 
 ## 另请参阅
 

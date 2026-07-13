@@ -1,6 +1,6 @@
-// FPS counter overlay (LUCIFER_TUI_FPS=1). Zero-cost when disabled.
+// FPS counter overlay (NEPTUNE_TUI_FPS=1). Zero-cost when disabled.
 
-import { Text } from '@lucifer/ink'
+import { Text } from '@neptune/ink'
 import { useStore } from '@nanostores/react'
 
 import { SHOW_FPS } from '../config/env.js'

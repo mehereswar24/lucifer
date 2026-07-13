@@ -1,14 +1,14 @@
 ---
 sidebar_position: 15
 title: "Subscription Proxy"
-description: "Use your Nous Portal subscription (or other OAuth provider) as an OpenAI-compatible endpoint for external apps"
+description: "Use your Neptune Portal subscription (or other OAuth provider) as an OpenAI-compatible endpoint for external apps"
 ---
 
 # Subscription Proxy
 
 The subscription proxy is a local HTTP server that lets external apps —
 OpenViking, Karakeep, Open WebUI, anything that speaks OpenAI-compatible
-chat completions — use your Lucifer-managed provider subscription as their
+chat completions — use your Neptune-managed provider subscription as their
 LLM endpoint. The proxy attaches the right credentials (refreshing them
 automatically) so the app never needs a static API key.
 
@@ -17,7 +17,7 @@ This is different from the [API server](./api-server.md):
 | | API server | Subscription proxy |
 |---|---|---|
 | What it serves | Your agent (full toolset, memory, skills) | Raw model inference |
-| Use case | "Use Lucifer as a chat backend" | "Use my Portal sub from another app" |
+| Use case | "Use Neptune as a chat backend" | "Use my Portal sub from another app" |
 | Auth | Your `API_SERVER_KEY` | Any bearer (proxy attaches the real one) |
 | Tool calls | Yes — the agent runs tools | No — passthrough only |
 
@@ -29,21 +29,21 @@ proxy when you just want **the model** through your subscription.
 ### 1. Log into your provider (one-time)
 
 ```bash
-lucifer portal
+neptune portal
 ```
 
-This opens your browser for the Nous Portal OAuth flow. Lucifer stores
-the refresh token in `~/.lucifer/auth.json` — the same place all Lucifer
+This opens your browser for the Neptune Portal OAuth flow. Neptune stores
+the refresh token in `~/.neptune/auth.json` — the same place all Neptune
 provider logins live.
 
 ### 2. Start the proxy
 
 ```bash
-lucifer proxy start
+neptune proxy start
 ```
 
 ```
-Starting Lucifer proxy for Nous Portal
+Starting Neptune proxy for Neptune Portal
   Listening on:  http://127.0.0.1:8645/v1
   Forwarding to: (resolved per-request from your subscription)
   Use any bearer token in the client — the proxy attaches your real credential.
@@ -59,7 +59,7 @@ Any OpenAI-compatible app config takes the same triple:
 ```
 Base URL:   http://127.0.0.1:8645/v1
 API key:    anything (e.g. "sk-unused")
-Model:      Lucifer-4-70B    # or Lucifer-4.3-36B, Lucifer-4-405B
+Model:      Neptune-4-70B    # or Neptune-4.3-36B, Neptune-4-405B
 ```
 
 The proxy ignores the `Authorization` header from your app and attaches
@@ -69,33 +69,33 @@ automatically when the bearer approaches expiry.
 ## Available providers
 
 ```bash
-lucifer proxy providers
+neptune proxy providers
 ```
 
-Currently shipped: `nous` (Nous Portal) and `xai` (xAI / Grok). More
+Currently shipped: `neptune` (Neptune Portal) and `xai` (xAI / Grok). More
 OAuth providers can be added by implementing the `UpstreamAdapter`
-interface in `lucifer_cli/proxy/adapters/`.
+interface in `neptune_cli/proxy/adapters/`.
 
 ## Check status
 
 ```bash
-lucifer proxy status
+neptune proxy status
 ```
 
 ```
-Lucifer proxy upstream adapters
+Neptune proxy upstream adapters
 
-  [nous    ] Nous Portal — ready (bearer expires 2026-05-15T06:43:21Z)
+  [neptune    ] Neptune Portal — ready (bearer expires 2026-05-15T06:43:21Z)
 ```
 
-If you see `not logged in`, run `lucifer portal`. If you see
+If you see `not logged in`, run `neptune portal`. If you see
 `credentials need attention`, your refresh token was revoked (rare —
 happens if you signed out from the Portal web UI) — just re-run
-`lucifer portal`.
+`neptune portal`.
 
 ## Allowed paths
 
-The proxy only forwards paths the upstream actually serves. For Nous
+The proxy only forwards paths the upstream actually serves. For Neptune
 Portal:
 
 | Path | Purpose |
@@ -122,7 +122,7 @@ Edit `~/.openviking/ov.conf`:
 {
   "vlm": {
     "provider": "openai",
-    "model": "Lucifer-4-70B",
+    "model": "Neptune-4-70B",
     "api_base": "http://127.0.0.1:8645/v1",
     "api_key": "unused-proxy-attaches-real-creds"
   }
@@ -133,7 +133,7 @@ Then start your proxy in a terminal alongside `openviking-server`:
 
 ```bash
 # Terminal 1
-lucifer proxy start
+neptune proxy start
 
 # Terminal 2
 openviking-server
@@ -153,7 +153,7 @@ bookmark summarization. In its config:
 # Karakeep .env
 OPENAI_API_BASE_URL=http://127.0.0.1:8645/v1
 OPENAI_API_KEY=any-non-empty-string
-INFERENCE_TEXT_MODEL=Lucifer-4-70B
+INFERENCE_TEXT_MODEL=Neptune-4-70B
 ```
 
 Same pattern works for Open WebUI, LobeChat, NextChat, or any other
@@ -165,7 +165,7 @@ By default the proxy binds `127.0.0.1` (localhost only). To let other
 machines on your network use it:
 
 ```bash
-lucifer proxy start --host 0.0.0.0 --port 8645
+neptune proxy start --host 0.0.0.0 --port 8645
 ```
 
 ⚠ **Be aware:** anyone on your network can now use your Portal
@@ -197,7 +197,7 @@ proxy is a credential-attaching pass-through.
 The adapter system is pluggable. Adding a new provider (e.g.
 HuggingFace, GitHub Copilot's chat endpoint, Anthropic via OAuth)
 requires implementing `UpstreamAdapter` in
-`lucifer_cli/proxy/adapters/<provider>.py` and registering it in
+`neptune_cli/proxy/adapters/<provider>.py` and registering it in
 `adapters/__init__.py`. Providers that aren't OpenAI-compatible at the
 protocol level (Anthropic Messages API, for example) would need a
 transformation layer, which is out of scope for the current shape.

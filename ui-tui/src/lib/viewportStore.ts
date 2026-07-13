@@ -1,4 +1,4 @@
-import type { ScrollBoxHandle } from '@lucifer/ink'
+import type { ScrollBoxHandle } from '@neptune/ink'
 import type { RefObject } from 'react'
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 

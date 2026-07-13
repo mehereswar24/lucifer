@@ -2,21 +2,21 @@
 name: antigravity-cli
 description: "Operate the Antigravity CLI (agy): plugins, auth, sandbox."
 version: 0.2.0
-author: Tony Simons (asimons81), Lucifer Agent
+author: Tony Simons (asimons81), Neptune Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  lucifer:
+  neptune:
     tags: [Coding-Agent, Antigravity, CLI, Auth, Plugins, Sandbox]
-    related_skills: [grok, codex, claude-code, lucifer-agent]
+    related_skills: [grok, codex, claude-code, neptune-agent]
 ---
 
 # Antigravity CLI (`agy`)
 
 Operator guide for the Antigravity CLI, invoked as `agy`. Run all `agy`
-commands through the Lucifer `terminal` tool; inspect its config and logs with
+commands through the Neptune `terminal` tool; inspect its config and logs with
 `read_file`. This skill is reference + procedure — it does not wrap a network
-API, so there is nothing to authenticate from Lucifer itself.
+API, so there is nothing to authenticate from Neptune itself.
 
 ## When to Use
 

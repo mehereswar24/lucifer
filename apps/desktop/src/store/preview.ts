@@ -60,8 +60,8 @@ export interface FilePreviewTab {
   target: PreviewTarget
 }
 
-const REGISTRY_STORAGE_KEY = 'lucifer.desktop.sessionPreviews.v1'
-const TABS_STORAGE_KEY = 'lucifer.desktop.filePreviewTabs.v1'
+const REGISTRY_STORAGE_KEY = 'neptune.desktop.sessionPreviews.v1'
+const TABS_STORAGE_KEY = 'neptune.desktop.filePreviewTabs.v1'
 const MAX_RECORDS_PER_SESSION = 1
 const MAX_SESSIONS = 120
 

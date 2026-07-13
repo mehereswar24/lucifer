@@ -59,8 +59,8 @@ class TestSSHBulkUpload:
         f2.write_text("bbb")
 
         files = [
-            (str(f1), "/home/testuser/.lucifer/skills/a.txt"),
-            (str(f2), "/home/testuser/.lucifer/credentials/b.txt"),
+            (str(f1), "/home/testuser/.neptune/skills/a.txt"),
+            (str(f2), "/home/testuser/.neptune/credentials/b.txt"),
         ]
 
         # Mock subprocess.run for mkdir and Popen for tar pipe
@@ -86,8 +86,8 @@ class TestSSHBulkUpload:
         # Should contain mkdir -p with both parent dirs
         mkdir_str = " ".join(mkdir_cmd)
         assert "mkdir -p" in mkdir_str
-        assert "/home/testuser/.lucifer/skills" in mkdir_str
-        assert "/home/testuser/.lucifer/credentials" in mkdir_str
+        assert "/home/testuser/.neptune/skills" in mkdir_str
+        assert "/home/testuser/.neptune/credentials" in mkdir_str
 
     def test_staging_symlinks_mirror_remote_layout(self, mock_env, tmp_path):
         """Staged file in staging dir should mirror the remote path structure.
@@ -100,7 +100,7 @@ class TestSSHBulkUpload:
         f1.write_text("content a")
 
         files = [
-            (str(f1), "/home/testuser/.lucifer/skills/my_skill.md"),
+            (str(f1), "/home/testuser/.neptune/skills/my_skill.md"),
         ]
 
         staging_paths = []
@@ -140,7 +140,7 @@ class TestSSHBulkUpload:
         f1 = tmp_path / "x.txt"
         f1.write_text("x")
 
-        files = [(str(f1), "/home/testuser/.lucifer/cache/x.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/cache/x.txt")]
 
         popen_cmds = []
 
@@ -171,19 +171,19 @@ class TestSSHBulkUpload:
         assert "-" in tar_cmd  # stdout
         assert "-C" in tar_cmd
 
-        # ssh: extract from stdin at ~/.lucifer, preserving existing dir modes (#17767)
+        # ssh: extract from stdin at ~/.neptune, preserving existing dir modes (#17767)
         ssh_str = " ".join(ssh_cmd)
         assert "ssh" in ssh_str
         assert "tar xf -" in ssh_str
         assert "--no-overwrite-dir" in ssh_str
-        assert "-C /home/testuser/.lucifer" in ssh_str
+        assert "-C /home/testuser/.neptune" in ssh_str
         assert "testuser@example.com" in ssh_str
 
     def test_bulk_upload_never_stages_remote_home_prefix(self, mock_env, tmp_path):
         """Regression: do not archive /home/<user> path components."""
         f1 = tmp_path / "nested.txt"
         f1.write_text("nested")
-        files = [(str(f1), "/home/testuser/.lucifer/cache/nested.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/cache/nested.txt")]
 
         def capture_tar_cmd(cmd, **kwargs):
             if cmd[0] == "tar":
@@ -211,7 +211,7 @@ class TestSSHBulkUpload:
         """mkdir failure should raise RuntimeError before tar pipe."""
         f1 = tmp_path / "y.txt"
         f1.write_text("y")
-        files = [(str(f1), "/home/testuser/.lucifer/skills/y.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/skills/y.txt")]
 
         failed_run = subprocess.CompletedProcess([], 1, stderr="Permission denied")
         with patch.object(subprocess, "run", return_value=failed_run):
@@ -222,7 +222,7 @@ class TestSSHBulkUpload:
         """tar create failure should raise RuntimeError."""
         f1 = tmp_path / "z.txt"
         f1.write_text("z")
-        files = [(str(f1), "/home/testuser/.lucifer/skills/z.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/skills/z.txt")]
 
         mock_tar = MagicMock()
         mock_tar.stdout = MagicMock()
@@ -251,7 +251,7 @@ class TestSSHBulkUpload:
         """SSH tar extract failure should raise RuntimeError."""
         f1 = tmp_path / "w.txt"
         f1.write_text("w")
-        files = [(str(f1), "/home/testuser/.lucifer/skills/w.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/skills/w.txt")]
 
         mock_tar = MagicMock()
         mock_tar.stdout = MagicMock()
@@ -280,7 +280,7 @@ class TestSSHBulkUpload:
         """SSH command for tar extract should reuse ControlMaster socket."""
         f1 = tmp_path / "c.txt"
         f1.write_text("c")
-        files = [(str(f1), "/home/testuser/.lucifer/cache/c.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/cache/c.txt")]
 
         popen_cmds = []
 
@@ -319,7 +319,7 @@ class TestSSHBulkUpload:
 
         f1 = tmp_path / "d.txt"
         f1.write_text("d")
-        files = [(str(f1), "/home/u/.lucifer/skills/d.txt")]
+        files = [(str(f1), "/home/u/.neptune/skills/d.txt")]
 
         run_cmds = []
         popen_cmds = []
@@ -364,9 +364,9 @@ class TestSSHBulkUpload:
         f3.write_text("c")
 
         files = [
-            (str(f1), "/home/testuser/.lucifer/skills/a.txt"),
-            (str(f2), "/home/testuser/.lucifer/skills/b.txt"),
-            (str(f3), "/home/testuser/.lucifer/credentials/c.txt"),
+            (str(f1), "/home/testuser/.neptune/skills/a.txt"),
+            (str(f2), "/home/testuser/.neptune/skills/b.txt"),
+            (str(f3), "/home/testuser/.neptune/credentials/c.txt"),
         ]
 
         run_cmds = []
@@ -393,14 +393,14 @@ class TestSSHBulkUpload:
         assert len(run_cmds) == 1
         mkdir_str = " ".join(run_cmds[0])
         # skills dir should appear exactly once despite two files
-        assert mkdir_str.count("/home/testuser/.lucifer/skills") == 1
-        assert "/home/testuser/.lucifer/credentials" in mkdir_str
+        assert mkdir_str.count("/home/testuser/.neptune/skills") == 1
+        assert "/home/testuser/.neptune/credentials" in mkdir_str
 
     def test_tar_stdout_closed_for_sigpipe(self, mock_env, tmp_path):
         """tar_proc.stdout must be closed so SIGPIPE propagates correctly."""
         f1 = tmp_path / "s.txt"
         f1.write_text("s")
-        files = [(str(f1), "/home/testuser/.lucifer/skills/s.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/skills/s.txt")]
 
         mock_tar_stdout = MagicMock()
 
@@ -428,7 +428,7 @@ class TestSSHBulkUpload:
         """TimeoutExpired during communicate should kill both processes."""
         f1 = tmp_path / "t.txt"
         f1.write_text("t")
-        files = [(str(f1), "/home/testuser/.lucifer/skills/t.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/skills/t.txt")]
 
         mock_tar = MagicMock()
         mock_tar.stdout = MagicMock()
@@ -529,7 +529,7 @@ class TestSSHBulkUploadEdgeCases:
         """If SSH Popen raises, tar process must be killed and cleaned up."""
         f1 = tmp_path / "e.txt"
         f1.write_text("e")
-        files = [(str(f1), "/home/testuser/.lucifer/skills/e.txt")]
+        files = [(str(f1), "/home/testuser/.neptune/skills/e.txt")]
 
         mock_tar = _mock_proc()
 

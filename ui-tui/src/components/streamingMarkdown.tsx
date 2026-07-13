@@ -28,7 +28,7 @@
 // already returns its own column Box, so its single-child case was never
 // affected.
 
-import { Box } from '@lucifer/ink'
+import { Box } from '@neptune/ink'
 import { memo, useRef } from 'react'
 
 import type { Theme } from '../theme.js'

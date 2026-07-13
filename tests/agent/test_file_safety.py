@@ -79,13 +79,13 @@ class TestEnvFileReadBlocking:
             error = get_read_block_error(path)
             assert error is None, f"{path} should be allowed"
 
-    def test_allowed_lucifer_env(self):
-        """Lucifer' own .env inside LUCIFER_HOME is NOT blocked by this rule
+    def test_allowed_neptune_env(self):
+        """Neptune' own .env inside NEPTUNE_HOME is NOT blocked by this rule
         (it's handled by other mechanisms). Only project-local .env is blocked."""
-        # Note: lucifer internal .env is in ~/.lucifer/.env which is NOT a project-local
+        # Note: neptune internal .env is in ~/.neptune/.env which is NOT a project-local
         # path, but the basename check applies to ANY .env. This is intentional —
-        # even ~/.lucifer/.env should not be readable via read_file.
-        error = get_read_block_error(os.path.expanduser("~/.lucifer/.env"))
+        # even ~/.neptune/.env should not be readable via read_file.
+        error = get_read_block_error(os.path.expanduser("~/.neptune/.env"))
         assert error is not None
 
     def test_blocked_set_is_lowercase(self):
@@ -100,28 +100,28 @@ class TestEnvFileReadBlocking:
 
 
 class TestCacheFileReadBlocking:
-    """Internal Lucifer cache files must remain blocked."""
+    """Internal Neptune cache files must remain blocked."""
 
     def test_hub_index_cache_blocked(self, tmp_path):
         """Hub index-cache reads are blocked."""
-        lucifer_home = tmp_path / ".lucifer"
-        cache = lucifer_home / "skills" / ".hub" / "index-cache" / "data.json"
+        neptune_home = tmp_path / ".neptune"
+        cache = neptune_home / "skills" / ".hub" / "index-cache" / "data.json"
         cache.parent.mkdir(parents=True)
         cache.write_text("{}")
 
-        with patch("agent.file_safety._lucifer_home_path", return_value=lucifer_home):
+        with patch("agent.file_safety._neptune_home_path", return_value=neptune_home):
             error = get_read_block_error(str(cache))
             assert error is not None
-            assert "internal Lucifer cache" in error
+            assert "internal Neptune cache" in error
 
     def test_hub_directory_blocked(self, tmp_path):
         """Hub directory reads are blocked."""
-        lucifer_home = tmp_path / ".lucifer"
-        hub = lucifer_home / "skills" / ".hub" / "metadata.json"
+        neptune_home = tmp_path / ".neptune"
+        hub = neptune_home / "skills" / ".hub" / "metadata.json"
         hub.parent.mkdir(parents=True)
         hub.write_text("{}")
 
-        with patch("agent.file_safety._lucifer_home_path", return_value=lucifer_home):
+        with patch("agent.file_safety._neptune_home_path", return_value=neptune_home):
             error = get_read_block_error(str(hub))
             assert error is not None
 
@@ -134,12 +134,12 @@ class TestCacheFileReadBlocking:
 class TestCombinedGuards:
     """Both guards should work independently without interference."""
 
-    def test_env_guard_works_regardless_of_lucifer_home(self, tmp_path):
-        """The env basename guard does not depend on LUCIFER_HOME resolution."""
-        lucifer_home = tmp_path / ".lucifer"
-        lucifer_home.mkdir()
+    def test_env_guard_works_regardless_of_neptune_home(self, tmp_path):
+        """The env basename guard does not depend on NEPTUNE_HOME resolution."""
+        neptune_home = tmp_path / ".neptune"
+        neptune_home.mkdir()
 
-        with patch("agent.file_safety._lucifer_home_path", return_value=lucifer_home):
+        with patch("agent.file_safety._neptune_home_path", return_value=neptune_home):
             # Regular project .env should still be blocked
             error = get_read_block_error("/workspace/.env")
             assert error is not None
@@ -150,12 +150,12 @@ class TestCombinedGuards:
 
     def test_cache_guard_still_works_with_env_guard(self, tmp_path):
         """Cache file blocking still works when env guard is active."""
-        lucifer_home = tmp_path / ".lucifer"
-        cache = lucifer_home / "skills" / ".hub" / "index-cache" / "x"
+        neptune_home = tmp_path / ".neptune"
+        cache = neptune_home / "skills" / ".hub" / "index-cache" / "x"
         cache.parent.mkdir(parents=True)
         cache.write_text("")
 
-        with patch("agent.file_safety._lucifer_home_path", return_value=lucifer_home):
+        with patch("agent.file_safety._neptune_home_path", return_value=neptune_home):
             error = get_read_block_error(str(cache))
             assert error is not None
-            assert "internal Lucifer cache" in error
+            assert "internal Neptune cache" in error

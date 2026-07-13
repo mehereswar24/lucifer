@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { StarmapGraph } from '@/types/lucifer'
+import type { StarmapGraph } from '@/types/neptune'
 
 import { decodeShareCode, encodeShareCode, ShareCodeError } from './share-code'
 

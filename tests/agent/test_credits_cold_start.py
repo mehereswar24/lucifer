@@ -1,7 +1,7 @@
 """Tests for cold-start credits hydration at session open.
 
 The L3 cold-start seed primes agent._credits_state from /api/oauth/account (or a
-LUCIFER_DEV_CREDITS_FIXTURE) so depletion AND the 90% grant warning fire immediately
+NEPTUNE_DEV_CREDITS_FIXTURE) so depletion AND the 90% grant warning fire immediately
 at session open, not only after the first inference header. These tests assert the
 notice policy fires correctly for a seed-shaped CreditsState with the warn90 latch
 primed the way conversation_loop does it.
@@ -102,7 +102,7 @@ def test_cold_start_no_cap_degrades_to_depletion_only():
 
 
 def test_dev_fixtures_drive_cold_start():
-    """Every LUCIFER_DEV_CREDITS_FIXTURE state produces a valid seed CreditsState."""
+    """Every NEPTUNE_DEV_CREDITS_FIXTURE state produces a valid seed CreditsState."""
     import os
 
     from agent.credits_tracker import dev_fixture_credits_state
@@ -113,15 +113,15 @@ def test_dev_fixtures_drive_cold_start():
         "depleted": ["credits.depleted"],
     }
     for name, want in expected.items():
-        os.environ["LUCIFER_DEV_CREDITS"] = "1"  # fixtures gate on the dev flag
-        os.environ["LUCIFER_DEV_CREDITS_FIXTURE"] = name
+        os.environ["NEPTUNE_DEV_CREDITS"] = "1"  # fixtures gate on the dev flag
+        os.environ["NEPTUNE_DEV_CREDITS_FIXTURE"] = name
         try:
             fx = dev_fixture_credits_state()
             assert fx is not None, name
             assert _cold_start_notices(fx) == want, (name, _cold_start_notices(fx))
         finally:
-            os.environ.pop("LUCIFER_DEV_CREDITS_FIXTURE", None)
-            os.environ.pop("LUCIFER_DEV_CREDITS", None)
+            os.environ.pop("NEPTUNE_DEV_CREDITS_FIXTURE", None)
+            os.environ.pop("NEPTUNE_DEV_CREDITS", None)
 
 
 # ── seed_credits_at_session_start: the shared session-open hydrator ───────────
@@ -132,7 +132,7 @@ class _FakeAgent:
     the real policy against the latch (mirroring run_agent._emit_credits_notices,
     including the free-model suppression flag)."""
 
-    def __init__(self, provider="nous", model=""):
+    def __init__(self, provider="neptune", model=""):
         from agent.credits_tracker import evaluate_credits_notices, is_free_tier_model
 
         self.provider = provider
@@ -160,13 +160,13 @@ def _seed(agent, fixture):
 
     from agent.credits_tracker import seed_credits_at_session_start
 
-    os.environ["LUCIFER_DEV_CREDITS"] = "1"  # fixtures gate on the dev flag
-    os.environ["LUCIFER_DEV_CREDITS_FIXTURE"] = fixture
+    os.environ["NEPTUNE_DEV_CREDITS"] = "1"  # fixtures gate on the dev flag
+    os.environ["NEPTUNE_DEV_CREDITS_FIXTURE"] = fixture
     try:
         return seed_credits_at_session_start(agent)
     finally:
-        os.environ.pop("LUCIFER_DEV_CREDITS_FIXTURE", None)
-        os.environ.pop("LUCIFER_DEV_CREDITS", None)
+        os.environ.pop("NEPTUNE_DEV_CREDITS_FIXTURE", None)
+        os.environ.pop("NEPTUNE_DEV_CREDITS", None)
 
 
 def test_seed_fires_usage_band_at_session_open():
@@ -183,7 +183,7 @@ def test_seed_fires_depleted_at_session_open():
 
 
 def test_seed_depleted_suppressed_on_free_model():
-    """A session that opens depleted but on a Nous ``:free`` model must NOT show
+    """A session that opens depleted but on a Neptune ``:free`` model must NOT show
     the depleted banner — inference works fine on the free tier."""
     a = _FakeAgent(model="nvidia/nemotron-3-ultra:free")
     assert _seed(a, "depleted") is True
@@ -205,7 +205,7 @@ def test_seed_is_idempotent():
     assert a.emitted == []
 
 
-def test_seed_skips_non_nous():
+def test_seed_skips_non_neptune():
     from agent.credits_tracker import seed_credits_at_session_start
 
     a = _FakeAgent(provider="openrouter")

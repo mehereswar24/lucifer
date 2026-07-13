@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import { getStatus } from '@/lucifer'
+import { getStatus } from '@/neptune'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
-import type { StatusResponse } from '@/types/lucifer'
+import type { StatusResponse } from '@/types/neptune'
 
 const REFRESH_MS = 15_000
 

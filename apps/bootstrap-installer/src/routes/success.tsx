@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { type CSSProperties } from 'react'
 import { HackeryButton } from '../components/hackery-button'
-import { launchLuciferDesktop } from '../store'
+import { launchNeptuneDesktop } from '../store'
 import { AlertCircle } from 'lucide-react'
 
 /*
- * Success screen. LUCIFER AGENT wordmark stays as the visual anchor
+ * Success screen. NEPTUNE AGENT wordmark stays as the visual anchor
  * (same Collapse Bold treatment as Welcome + the desktop chat intro),
  * with a status line below.
  *
  * Launching the desktop can fail (e.g. Stage-Desktop was skipped and
- * Lucifer.exe doesn't exist). We catch the Tauri error and surface it
+ * Neptune.exe doesn't exist). We catch the Tauri error and surface it
  * inline rather than silently doing nothing — the previous version
- * had `onClick={() => void launchLuciferDesktop()}` which swallowed
+ * had `onClick={() => void launchNeptuneDesktop()}` which swallowed
  * the rejection and left the user staring at an unresponsive button.
  */
 export default function Success() {
@@ -23,7 +23,7 @@ export default function Success() {
     setError(null)
     setLaunching(true)
     try {
-      await launchLuciferDesktop()
+      await launchNeptuneDesktop()
       // On success the installer exits — control never returns here.
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
@@ -33,7 +33,7 @@ export default function Success() {
   }
 
   return (
-    <div className="lucifer-fade-in flex h-full flex-col items-center justify-center gap-8 px-12 py-10">
+    <div className="neptune-fade-in flex h-full flex-col items-center justify-center gap-8 px-12 py-10">
       <div className="w-full max-w-2xl min-w-0 text-center">
         <p
           className="fit-text mx-auto mb-4 w-full font-['Collapse'] font-bold uppercase leading-[0.9] tracking-[0.08em] text-midground mix-blend-plus-lighter dark:text-foreground/90"
@@ -46,14 +46,14 @@ export default function Success() {
           }
         >
           <span>
-            <span>Lucifer is ready</span>
+            <span>Neptune is ready</span>
           </span>
-          <span aria-hidden="true">Lucifer is ready</span>
+          <span aria-hidden="true">Neptune is ready</span>
         </p>
 
         <p className="m-0 text-center text-base leading-normal tracking-tight text-muted-foreground">
           You can launch from here, or any time from your terminal with{' '}
-          <code className="font-mono text-sm text-foreground/80">lucifer desktop</code>.
+          <code className="font-mono text-sm text-foreground/80">neptune desktop</code>.
         </p>
       </div>
 

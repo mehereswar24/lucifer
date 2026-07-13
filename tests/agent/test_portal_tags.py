@@ -1,61 +1,61 @@
-"""Tests for agent.portal_tags — Nous Portal request tag contract."""
+"""Tests for agent.portal_tags — Neptune Portal request tag contract."""
 
 from __future__ import annotations
 
 
-def test_lucifer_client_tag_includes_current_version():
-    """The client tag must reflect lucifer_cli.__version__ verbatim."""
-    from lucifer_cli import __version__
-    from agent.portal_tags import lucifer_client_tag
+def test_neptune_client_tag_includes_current_version():
+    """The client tag must reflect neptune_cli.__version__ verbatim."""
+    from neptune_cli import __version__
+    from agent.portal_tags import neptune_client_tag
 
-    assert lucifer_client_tag() == f"client=lucifer-client-v{__version__}"
+    assert neptune_client_tag() == f"client=neptune-client-v{__version__}"
 
 
-def test_lucifer_client_tag_format():
-    """The client tag has the exact shape Nous Portal expects."""
-    from agent.portal_tags import lucifer_client_tag
+def test_neptune_client_tag_format():
+    """The client tag has the exact shape Neptune Portal expects."""
+    from agent.portal_tags import neptune_client_tag
 
-    tag = lucifer_client_tag()
-    assert tag.startswith("client=lucifer-client-v")
+    tag = neptune_client_tag()
+    assert tag.startswith("client=neptune-client-v")
     # No spaces, no commas — single tag value
     assert " " not in tag
     assert "," not in tag
 
 
 def test_nous_portal_tags_contains_product_and_client():
-    """Every Nous Portal request gets BOTH the product tag and the version tag."""
-    from agent.portal_tags import lucifer_client_tag, nous_portal_tags
+    """Every Neptune Portal request gets BOTH the product tag and the version tag."""
+    from agent.portal_tags import neptune_client_tag, neptune_portal_tags
 
-    tags = nous_portal_tags()
-    assert "product=lucifer-agent" in tags
-    assert lucifer_client_tag() in tags
+    tags = neptune_portal_tags()
+    assert "product=neptune-agent" in tags
+    assert neptune_client_tag() in tags
     assert len(tags) == 2
 
 
 def test_nous_portal_tags_returns_fresh_list():
     """Callers mutate the returned list; we must not share state across calls."""
-    from agent.portal_tags import nous_portal_tags
+    from agent.portal_tags import neptune_portal_tags
 
-    a = nous_portal_tags()
+    a = neptune_portal_tags()
     a.append("client=test-mutation")
-    b = nous_portal_tags()
+    b = neptune_portal_tags()
     assert "client=test-mutation" not in b
 
 
 def test_auxiliary_client_nous_extra_body_uses_helper():
     """auxiliary_client.NOUS_EXTRA_BODY must match the canonical helper output."""
     from agent.auxiliary_client import NOUS_EXTRA_BODY
-    from agent.portal_tags import nous_portal_tags
+    from agent.portal_tags import neptune_portal_tags
 
-    assert NOUS_EXTRA_BODY == {"tags": nous_portal_tags()}
+    assert NOUS_EXTRA_BODY == {"tags": neptune_portal_tags()}
 
 
 def test_nous_provider_profile_uses_helper():
-    """The Nous provider profile (main agent loop) must use the canonical tags."""
-    from agent.portal_tags import nous_portal_tags
+    """The Neptune provider profile (main agent loop) must use the canonical tags."""
+    from agent.portal_tags import neptune_portal_tags
     from providers import get_provider_profile
 
-    profile = get_provider_profile("nous")
+    profile = get_provider_profile("neptune")
     assert profile is not None
     body = profile.build_extra_body()
-    assert body["tags"] == nous_portal_tags()
+    assert body["tags"] == neptune_portal_tags()

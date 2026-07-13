@@ -9,10 +9,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
 def _make_cli_stub():
-    """Create a minimal LuciferCLI-like object with stream state."""
-    from cli import LuciferCLI
+    """Create a minimal NeptuneCLI-like object with stream state."""
+    from cli import NeptuneCLI
 
-    cli = LuciferCLI.__new__(LuciferCLI)
+    cli = NeptuneCLI.__new__(NeptuneCLI)
     cli.show_reasoning = False
     cli._stream_buf = ""
     cli._stream_started = False

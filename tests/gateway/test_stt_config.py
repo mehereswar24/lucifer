@@ -17,14 +17,14 @@ def test_gateway_config_stt_disabled_from_dict_nested():
 
 
 def test_load_gateway_config_bridges_stt_enabled_from_config_yaml(tmp_path, monkeypatch):
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    (lucifer_home / "config.yaml").write_text(
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    (neptune_home / "config.yaml").write_text(
         yaml.dump({"stt": {"enabled": False}}),
         encoding="utf-8",
     )
 
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
     config = load_gateway_config()

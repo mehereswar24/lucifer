@@ -1,4 +1,4 @@
-import { Box, Text } from '@lucifer/ink'
+import { Box, Text } from '@neptune/ink'
 import { useState } from 'react'
 
 import type { Theme } from '../theme.js'

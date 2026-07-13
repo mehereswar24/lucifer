@@ -12,7 +12,7 @@ import {
   selectToolsetModel,
   selectToolsetProvider,
   setEnvVar
-} from '@/lucifer'
+} from '@/neptune'
 import { useI18n } from '@/i18n'
 import { Check, Loader2, Save, Terminal } from '@/lib/icons'
 import { cn } from '@/lib/utils'
@@ -24,7 +24,7 @@ import type {
   ToolProvider,
   ToolsetConfig,
   ToolsetModelsResponse
-} from '@/types/lucifer'
+} from '@/types/neptune'
 
 import { EnvVarActionsMenu, EnvVarActionsTrigger } from './env-var-actions-menu'
 import { Pill } from './primitives'
@@ -189,7 +189,7 @@ interface PostSetupRunnerProps {
 /**
  * Runs a provider's post-setup install hook (npm / pip / binary) via the
  * `/api/tools/toolsets/{name}/post-setup` spawn-action and tails the resulting
- * log inline — the GUI equivalent of the install step `lucifer tools` runs
+ * log inline — the GUI equivalent of the install step `neptune tools` runs
  * after you pick a backend that needs extra dependencies.
  */
 function PostSetupRunner({ toolset, postSetupKey, onComplete }: PostSetupRunnerProps) {
@@ -304,7 +304,7 @@ interface ModelCatalogPickerProps {
 }
 
 /**
- * Backend model catalog — the GUI counterpart of the model picker `lucifer
+ * Backend model catalog — the GUI counterpart of the model picker `neptune
  * tools` runs after you choose an image/video generation backend (e.g. FAL's
  * multi-model catalog). Renders speed / strengths / price per model as a
  * radio-card list and persists the choice to `image_gen.model` /
@@ -464,7 +464,7 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange }: ToolsetConfi
   // Default the expanded provider to the one actually active in config
   // (`is_active` / `cfg.active_provider`, mirroring the CLI picker), then the
   // first fully-configured provider, else the first provider. Without this the
-  // panel highlighted the first keyless provider (e.g. Nous Portal) even when
+  // panel highlighted the first keyless provider (e.g. Neptune Portal) even when
   // the user had already selected another (e.g. DuckDuckGo).
   useEffect(() => {
     if (activeProvider || providers.length === 0) {

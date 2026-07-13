@@ -25,7 +25,7 @@ const buildUiState = (): UiState => ({
   sessionTitle: '',
   showReasoning: false,
   sid: null,
-  status: 'summoning lucifer…',
+  status: 'summoning neptune…',
   statusBar: 'top',
   streaming: true,
   theme: DEFAULT_THEME,

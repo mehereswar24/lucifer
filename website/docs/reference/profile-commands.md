@@ -4,15 +4,15 @@ sidebar_position: 7
 
 # Profile Commands Reference
 
-This page covers all commands related to [Lucifer profiles](../user-guide/profiles.md). For general CLI commands, see [CLI Commands Reference](./cli-commands.md).
+This page covers all commands related to [Neptune profiles](../user-guide/profiles.md). For general CLI commands, see [CLI Commands Reference](./cli-commands.md).
 
-## `lucifer profile`
+## `neptune profile`
 
 ```bash
-lucifer profile <subcommand>
+neptune profile <subcommand>
 ```
 
-Top-level command for managing profiles. Running `lucifer profile` without a subcommand shows help.
+Top-level command for managing profiles. Running `neptune profile` without a subcommand shows help.
 
 | Subcommand | Description |
 |------------|-------------|
@@ -30,10 +30,10 @@ Top-level command for managing profiles. Running `lucifer profile` without a sub
 | `update` | Re-pull a distribution-managed profile and re-apply its bundle. |
 | `info` | Show distribution metadata for a profile (origin URL, commit, last update). |
 
-## `lucifer profile list`
+## `neptune profile list`
 
 ```bash
-lucifer profile list
+neptune profile list
 ```
 
 Lists all profiles. The currently active profile is marked with `*`.
@@ -41,7 +41,7 @@ Lists all profiles. The currently active profile is marked with `*`.
 **Example:**
 
 ```bash
-$ lucifer profile list
+$ neptune profile list
   default
 * work
   dev
@@ -50,13 +50,13 @@ $ lucifer profile list
 
 No options.
 
-## `lucifer profile use`
+## `neptune profile use`
 
 ```bash
-lucifer profile use <name>
+neptune profile use <name>
 ```
 
-Sets `<name>` as the active profile. All subsequent `lucifer` commands (without `-p`) will use this profile.
+Sets `<name>` as the active profile. All subsequent `neptune` commands (without `-p`) will use this profile.
 
 | Argument | Description |
 |----------|-------------|
@@ -65,14 +65,14 @@ Sets `<name>` as the active profile. All subsequent `lucifer` commands (without 
 **Example:**
 
 ```bash
-lucifer profile use work
-lucifer profile use default
+neptune profile use work
+neptune profile use default
 ```
 
-## `lucifer profile create`
+## `neptune profile create`
 
 ```bash
-lucifer profile create <name> [options]
+neptune profile create <name> [options]
 ```
 
 Creates a new profile.
@@ -84,8 +84,8 @@ Creates a new profile.
 | `--clone-all` | Copy everything (config, memories, skills, cron, plugins) from the current profile. Excludes per-profile history: sessions, `state.db`, backups, state-snapshots, checkpoints. |
 | `--clone-from <profile>` | Clone config/skills/SOUL from a specific profile instead of the current one. Implies `--clone` unless paired with `--clone-all`. |
 | `--no-alias` | Skip wrapper script creation. |
-| `--description "<text>"` | One- or two-sentence description of what this profile is good at. Used by the kanban orchestrator to route tasks based on role instead of profile name alone. Skip and add later via `lucifer profile describe`. Persisted in `<profile_dir>/profile.yaml`. |
-| `--no-skills` | Create an **empty** profile with zero bundled skills enabled. Writes a `.no-bundled-skills` marker into the profile so future `lucifer update` runs won't re-seed the bundled set, and refuses to combine with `--clone`, `--clone-from`, or `--clone-all` (which would copy skills in anyway). Useful for narrow orchestrator profiles or sandbox profiles that should not inherit the full skill catalog. To toggle this on an already-created profile (including the default `~/.lucifer`), use `lucifer skills opt-out` / `lucifer skills opt-in`. |
+| `--description "<text>"` | One- or two-sentence description of what this profile is good at. Used by the kanban orchestrator to route tasks based on role instead of profile name alone. Skip and add later via `neptune profile describe`. Persisted in `<profile_dir>/profile.yaml`. |
+| `--no-skills` | Create an **empty** profile with zero bundled skills enabled. Writes a `.no-bundled-skills` marker into the profile so future `neptune update` runs won't re-seed the bundled set, and refuses to combine with `--clone`, `--clone-from`, or `--clone-all` (which would copy skills in anyway). Useful for narrow orchestrator profiles or sandbox profiles that should not inherit the full skill catalog. To toggle this on an already-created profile (including the default `~/.neptune`), use `neptune skills opt-out` / `neptune skills opt-in`. |
 
 Creating a profile does **not** make that profile directory the default project/workspace directory for terminal commands. If you want a profile to start in a specific project, set `terminal.cwd` in that profile's `config.yaml`.
 
@@ -93,25 +93,25 @@ Creating a profile does **not** make that profile directory the default project/
 
 ```bash
 # Blank profile — needs full setup
-lucifer profile create mybot
+neptune profile create mybot
 
 # Clone config only from current profile
-lucifer profile create work --clone
+neptune profile create work --clone
 
 # Clone everything from current profile
-lucifer profile create backup --clone-all
+neptune profile create backup --clone-all
 
 # Clone config from a specific profile
-lucifer profile create work2 --clone-from work
+neptune profile create work2 --clone-from work
 
 # Clone everything from a specific profile
-lucifer profile create work2-backup --clone-from work --clone-all
+neptune profile create work2-backup --clone-from work --clone-all
 ```
 
-## `lucifer profile describe`
+## `neptune profile describe`
 
 ```bash
-lucifer profile describe [<name>] [options]
+neptune profile describe [<name>] [options]
 ```
 
 Read or set a profile's description. The description is consumed by the kanban orchestrator to route tasks based on what each profile is good at, rather than guessing from the profile name alone. Persisted in `<profile_dir>/profile.yaml` so it survives reboots and is shared with the gateway.
@@ -130,22 +130,22 @@ With no flags, prints the current description (or `(no description set for '<nam
 
 ```bash
 # Read the current description
-lucifer profile describe researcher
+neptune profile describe researcher
 
 # Set it explicitly
-lucifer profile describe researcher --text "Reads source code and writes findings."
+neptune profile describe researcher --text "Reads source code and writes findings."
 
 # Let the LLM generate one
-lucifer profile describe researcher --auto
+neptune profile describe researcher --auto
 
 # Fill in descriptions for every profile that doesn't have one
-lucifer profile describe --all --auto
+neptune profile describe --all --auto
 ```
 
-## `lucifer profile delete`
+## `neptune profile delete`
 
 ```bash
-lucifer profile delete <name> [options]
+neptune profile delete <name> [options]
 ```
 
 Deletes a profile and removes its shell alias.
@@ -158,23 +158,23 @@ Deletes a profile and removes its shell alias.
 **Example:**
 
 ```bash
-lucifer profile delete mybot
-lucifer profile delete mybot --yes
+neptune profile delete mybot
+neptune profile delete mybot --yes
 ```
 
 :::warning
 This permanently deletes the profile's entire directory including all config, memories, sessions, and skills. Cannot delete the currently active profile.
 :::
 
-## `lucifer profile show`
+## `neptune profile show`
 
 ```bash
-lucifer profile show <name>
+neptune profile show <name>
 ```
 
 Displays details about a profile including its home directory, configured model, gateway status, skills count, and configuration file status.
 
-This shows the profile's Lucifer home directory, not the terminal working directory. Terminal commands start from `terminal.cwd` (or the launch directory on the local backend when `cwd: "."`).
+This shows the profile's Neptune home directory, not the terminal working directory. Terminal commands start from `terminal.cwd` (or the launch directory on the local backend when `cwd: "."`).
 
 | Argument | Description |
 |----------|-------------|
@@ -183,9 +183,9 @@ This shows the profile's Lucifer home directory, not the terminal working direct
 **Example:**
 
 ```bash
-$ lucifer profile show work
+$ neptune profile show work
 Profile: work
-Path:    ~/.lucifer/profiles/work
+Path:    ~/.neptune/profiles/work
 Model:   anthropic/claude-sonnet-4 (anthropic)
 Gateway: stopped
 Skills:  12
@@ -194,13 +194,13 @@ SOUL.md: exists
 Alias:   ~/.local/bin/work
 ```
 
-## `lucifer profile alias`
+## `neptune profile alias`
 
 ```bash
-lucifer profile alias <name> [options]
+neptune profile alias <name> [options]
 ```
 
-Regenerates the shell alias script at `~/.local/bin/<name>`. Useful if the alias was accidentally deleted or if you need to update it after moving your Lucifer installation.
+Regenerates the shell alias script at `~/.local/bin/<name>`. Useful if the alias was accidentally deleted or if you need to update it after moving your Neptune installation.
 
 | Argument / Option | Description |
 |-------------------|-------------|
@@ -211,20 +211,20 @@ Regenerates the shell alias script at `~/.local/bin/<name>`. Useful if the alias
 **Example:**
 
 ```bash
-lucifer profile alias work
+neptune profile alias work
 # Creates/updates ~/.local/bin/work
 
-lucifer profile alias work --name mywork
+neptune profile alias work --name mywork
 # Creates ~/.local/bin/mywork
 
-lucifer profile alias work --remove
+neptune profile alias work --remove
 # Removes the wrapper script
 ```
 
-## `lucifer profile rename`
+## `neptune profile rename`
 
 ```bash
-lucifer profile rename <old-name> <new-name>
+neptune profile rename <old-name> <new-name>
 ```
 
 Renames a profile. Updates the directory and shell alias.
@@ -237,15 +237,15 @@ Renames a profile. Updates the directory and shell alias.
 **Example:**
 
 ```bash
-lucifer profile rename mybot assistant
-# ~/.lucifer/profiles/mybot → ~/.lucifer/profiles/assistant
+neptune profile rename mybot assistant
+# ~/.neptune/profiles/mybot → ~/.neptune/profiles/assistant
 # ~/.local/bin/mybot → ~/.local/bin/assistant
 ```
 
-## `lucifer profile export`
+## `neptune profile export`
 
 ```bash
-lucifer profile export <name> [options]
+neptune profile export <name> [options]
 ```
 
 Exports a profile as a compressed tar.gz archive.
@@ -258,16 +258,16 @@ Exports a profile as a compressed tar.gz archive.
 **Example:**
 
 ```bash
-lucifer profile export work
+neptune profile export work
 # Creates work.tar.gz in the current directory
 
-lucifer profile export work -o ./work-2026-03-29.tar.gz
+neptune profile export work -o ./work-2026-03-29.tar.gz
 ```
 
-## `lucifer profile import`
+## `neptune profile import`
 
 ```bash
-lucifer profile import <archive> [options]
+neptune profile import <archive> [options]
 ```
 
 Imports a profile from a tar.gz archive.
@@ -280,10 +280,10 @@ Imports a profile from a tar.gz archive.
 **Example:**
 
 ```bash
-lucifer profile import ./work-2026-03-29.tar.gz
+neptune profile import ./work-2026-03-29.tar.gz
 # Infers profile name from the archive
 
-lucifer profile import ./work-2026-03-29.tar.gz --name work-restored
+neptune profile import ./work-2026-03-29.tar.gz --name work-restored
 ```
 
 ## Distribution commands
@@ -305,16 +305,16 @@ The recipient's user data (memories, sessions, auth, their own edits to
 updates.
 
 :::info
-`lucifer profile export` / `import` are still the right commands for
+`neptune profile export` / `import` are still the right commands for
 **local backup and restore** of a profile on your own machine. Distribution
 (`install` / `update` / `info`) is a separate concept: ship a profile via
 git so someone else can install it.
 :::
 
-### `lucifer profile install`
+### `neptune profile install`
 
 ```bash
-lucifer profile install <source> [--name <name>] [--alias] [--force] [--yes]
+neptune profile install <source> [--name <name>] [--alias] [--force] [--yes]
 ```
 
 Installs a profile distribution from a git URL or a local directory.
@@ -323,7 +323,7 @@ Installs a profile distribution from a git URL or a local directory.
 |--------|-------------|
 | `<source>` | Git URL (`github.com/user/repo`, `https://...`, `git@...`, `ssh://`, `git://`) or a local directory containing `distribution.yaml` at its root. |
 | `--name NAME` | Override the profile name from the manifest. |
-| `--alias` | Also create a shell wrapper (e.g. `telemetry` → `lucifer -p telemetry`). |
+| `--alias` | Also create a shell wrapper (e.g. `telemetry` → `neptune -p telemetry`). |
 | `--force` | Overwrite an existing profile of the same name. User data is still preserved. |
 | `-y`, `--yes` | Skip the manifest-preview confirmation prompt. |
 
@@ -335,22 +335,22 @@ cron jobs before asking for confirmation. Required env vars go into a
 
 ```bash
 # Install from a GitHub repo (shorthand)
-lucifer profile install github.com/kyle/telemetry-distribution --alias
+neptune profile install github.com/kyle/telemetry-distribution --alias
 
 # Install from a full HTTPS git URL
-lucifer profile install https://github.com/kyle/telemetry-distribution.git
+neptune profile install https://github.com/kyle/telemetry-distribution.git
 
 # Install from SSH
-lucifer profile install git@github.com:kyle/telemetry-distribution.git
+neptune profile install git@github.com:kyle/telemetry-distribution.git
 
 # Install from a local directory during development
-lucifer profile install ./telemetry/
+neptune profile install ./telemetry/
 ```
 
-### `lucifer profile update`
+### `neptune profile update`
 
 ```bash
-lucifer profile update <name> [--force-config] [--yes]
+neptune profile update <name> [--force-config] [--yes]
 ```
 
 Re-clones the distribution from its recorded source and applies updates.
@@ -360,21 +360,21 @@ overwritten; user data (memories, sessions, auth, .env) is never touched.
 `config.yaml` is preserved by default to keep your local overrides.
 Pass `--force-config` to reset it to the distribution's shipped config.
 
-### `lucifer profile info`
+### `neptune profile info`
 
 ```bash
-lucifer profile info <name>
+neptune profile info <name>
 ```
 
 Prints the profile's distribution manifest — name, version, required
-Lucifer version, author, env var requirements, the source URL/path, and
+Neptune version, author, env var requirements, the source URL/path, and
 the `Installed:` timestamp recorded when the distribution was last
 `install`-ed or `update`-d. Useful for checking what a shared profile
 needs before installing it, and for spotting "this profile was installed
 6 months ago and hasn't been updated."
 
-`lucifer profile list` also shows the distribution name and version in a
-`Distribution` column, and `lucifer profile show <name>` / `delete <name>`
+`neptune profile list` also shows the distribution name and version in a
+`Distribution` column, and `neptune profile show <name>` / `delete <name>`
 surface the source URL so you can tell at a glance which profiles came
 from a git repo vs. were created locally.
 
@@ -388,10 +388,10 @@ transparently.
 
 ```bash
 # Uses your SSH key, the same as any other `git clone`
-lucifer profile install git@github.com:your-org/internal-assistant.git
+neptune profile install git@github.com:your-org/internal-assistant.git
 
 # Uses your git credential helper
-lucifer profile install https://github.com/your-org/internal-assistant.git
+neptune profile install https://github.com/your-org/internal-assistant.git
 ```
 
 If a clone prompts for credentials interactively in your terminal during
@@ -406,7 +406,7 @@ Every distribution has a `distribution.yaml` at the root of its repository:
 name: telemetry
 version: 0.1.0
 description: "Compliance monitoring harness"
-lucifer_requires: ">=0.12.0"
+neptune_requires: ">=0.12.0"
 author: "Your Name"
 license: "MIT"
 env_requires:
@@ -424,9 +424,9 @@ distribution_owned:   # optional; defaults to SOUL.md, config.yaml,
   - cron/
 ```
 
-`lucifer_requires` supports `>=`, `<=`, `==`, `!=`, `>`, `<`, or a bare
+`neptune_requires` supports `>=`, `<=`, `==`, `!=`, `>`, `<`, or a bare
 version (treated as `>=`). Install fails with a clear error if the current
-Lucifer version doesn't satisfy the spec.
+Neptune version doesn't satisfy the spec.
 
 `distribution_owned` is optional. If set, only those paths are replaced on
 update; anything else in the profile stays user-owned. If omitted, the
@@ -439,20 +439,20 @@ Authoring a distribution is just a git push:
 1. In your profile directory, create `distribution.yaml` with at least `name`
    and `version`.
 2. Initialize a git repo (or use an existing one) and push to GitHub /
-   GitLab / any host Lucifer can clone from.
-3. Tell recipients to run `lucifer profile install <your-repo-url>`.
+   GitLab / any host Neptune can clone from.
+3. Tell recipients to run `neptune profile install <your-repo-url>`.
 
 Use git tags for versioned releases — recipients who clone `HEAD` get your
 latest state, and you can always bump `version:` in the manifest.
 
-## `lucifer -p` / `lucifer --profile`
+## `neptune -p` / `neptune --profile`
 
 ```bash
-lucifer -p <name> <command> [options]
-lucifer --profile <name> <command> [options]
+neptune -p <name> <command> [options]
+neptune --profile <name> <command> [options]
 ```
 
-Global flag to run any Lucifer command under a specific profile without changing the sticky default. This overrides the active profile for the duration of the command.
+Global flag to run any Neptune command under a specific profile without changing the sticky default. This overrides the active profile for the duration of the command.
 
 | Option | Description |
 |--------|-------------|
@@ -461,16 +461,16 @@ Global flag to run any Lucifer command under a specific profile without changing
 **Examples:**
 
 ```bash
-lucifer -p work chat -q "Check the server status"
-lucifer --profile dev gateway start
-lucifer -p personal skills list
-lucifer -p work config edit
+neptune -p work chat -q "Check the server status"
+neptune --profile dev gateway start
+neptune -p personal skills list
+neptune -p work config edit
 ```
 
-## `lucifer completion`
+## `neptune completion`
 
 ```bash
-lucifer completion <shell>
+neptune completion <shell>
 ```
 
 Generates shell completion scripts. Includes completions for profile names and profile subcommands.
@@ -483,18 +483,18 @@ Generates shell completion scripts. Includes completions for profile names and p
 
 ```bash
 # Install completions
-lucifer completion bash >> ~/.bashrc
-lucifer completion zsh >> ~/.zshrc
-lucifer completion fish > ~/.config/fish/completions/lucifer.fish
+neptune completion bash >> ~/.bashrc
+neptune completion zsh >> ~/.zshrc
+neptune completion fish > ~/.config/fish/completions/neptune.fish
 
 # Reload shell
 source ~/.bashrc
 ```
 
 After installation, tab completion works for:
-- `lucifer profile <TAB>` — subcommands (list, use, create, etc.)
-- `lucifer profile use <TAB>` — profile names
-- `lucifer -p <TAB>` — profile names
+- `neptune profile <TAB>` — subcommands (list, use, create, etc.)
+- `neptune profile use <TAB>` — profile names
+- `neptune -p <TAB>` — profile names
 
 ## See also
 

@@ -1,11 +1,11 @@
-"""Runtime smoke test for Docker $LUCIFER_HOME/logs/gateways seeding.
+"""Runtime smoke test for Docker $NEPTUNE_HOME/logs/gateways seeding.
 
 Build the real image and verify logs/ and logs/gateways/ exist and are
-owned by the lucifer user after container boot.
+owned by the neptune user after container boot.
 
 Regression guard for #45258: if the first gateway log service runs in
 root context, logs/gateways/ is created root-owned; every profile
-registered later runs its log service as the dropped lucifer user and
+registered later runs its log service as the dropped neptune user and
 s6-log crash-loops on mkdir: Permission denied.
 """
 from __future__ import annotations
@@ -13,10 +13,10 @@ from __future__ import annotations
 from tests.docker.conftest import docker_exec_sh, start_container
 
 
-def test_logs_gateways_seeded_and_lucifer_owned(
+def test_logs_gateways_seeded_and_neptune_owned(
     built_image: str, container_name: str,
 ) -> None:
-    """logs/ and logs/gateways/ must exist and be owned by lucifer after boot."""
+    """logs/ and logs/gateways/ must exist and be owned by neptune after boot."""
     start_container(built_image, container_name)
 
     # Both directories must exist
@@ -31,7 +31,7 @@ def test_logs_gateways_seeded_and_lucifer_owned(
         f"logs/ or logs/gateways/ not seeded: {r.stdout}"
     )
 
-    # Both must be owned by lucifer
+    # Both must be owned by neptune
     r = docker_exec_sh(
         container_name,
         'logs_owner=$(stat -c "%U" /opt/data/logs); '
@@ -39,9 +39,9 @@ def test_logs_gateways_seeded_and_lucifer_owned(
         'echo "logs=$logs_owner gateways=$gateways_owner"',
         timeout=10,
     )
-    assert "logs=lucifer" in r.stdout, (
-        f"logs/ not owned by lucifer: {r.stdout}"
+    assert "logs=neptune" in r.stdout, (
+        f"logs/ not owned by neptune: {r.stdout}"
     )
-    assert "gateways=lucifer" in r.stdout, (
-        f"logs/gateways/ not owned by lucifer: {r.stdout}"
+    assert "gateways=neptune" in r.stdout, (
+        f"logs/gateways/ not owned by neptune: {r.stdout}"
     )

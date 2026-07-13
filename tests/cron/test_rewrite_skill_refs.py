@@ -21,20 +21,20 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 @pytest.fixture
 def cron_env(tmp_path, monkeypatch):
-    """Isolated cron environment with temp LUCIFER_HOME."""
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    (lucifer_home / "cron").mkdir()
-    (lucifer_home / "cron" / "output").mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
+    """Isolated cron environment with temp NEPTUNE_HOME."""
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    (neptune_home / "cron").mkdir()
+    (neptune_home / "cron" / "output").mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
 
     import cron.jobs as jobs_mod
-    monkeypatch.setattr(jobs_mod, "LUCIFER_DIR", lucifer_home)
-    monkeypatch.setattr(jobs_mod, "CRON_DIR", lucifer_home / "cron")
-    monkeypatch.setattr(jobs_mod, "JOBS_FILE", lucifer_home / "cron" / "jobs.json")
-    monkeypatch.setattr(jobs_mod, "OUTPUT_DIR", lucifer_home / "cron" / "output")
+    monkeypatch.setattr(jobs_mod, "NEPTUNE_DIR", neptune_home)
+    monkeypatch.setattr(jobs_mod, "CRON_DIR", neptune_home / "cron")
+    monkeypatch.setattr(jobs_mod, "JOBS_FILE", neptune_home / "cron" / "jobs.json")
+    monkeypatch.setattr(jobs_mod, "OUTPUT_DIR", neptune_home / "cron" / "output")
 
-    return lucifer_home
+    return neptune_home
 
 
 class TestRewriteSkillRefsNoop:

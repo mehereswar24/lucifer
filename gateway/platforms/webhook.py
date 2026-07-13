@@ -363,9 +363,9 @@ class WebhookAdapter(BasePlatformAdapter):
 
     def _reload_dynamic_routes(self) -> None:
         """Reload agent-created subscriptions from disk if the file changed."""
-        from lucifer_constants import get_lucifer_home
-        lucifer_home = get_lucifer_home()
-        subs_path = lucifer_home / _DYNAMIC_ROUTES_FILENAME
+        from neptune_constants import get_neptune_home
+        neptune_home = get_neptune_home()
+        subs_path = neptune_home / _DYNAMIC_ROUTES_FILENAME
         if not subs_path.exists():
             if self._dynamic_routes:
                 self._dynamic_routes = {}
@@ -441,7 +441,7 @@ class WebhookAdapter(BasePlatformAdapter):
             # the single-profile gateway (don't 404 a would-be valid route).
             return None
         try:
-            from lucifer_cli.profiles import profiles_to_serve
+            from neptune_cli.profiles import profiles_to_serve
             served = {name for name, _ in profiles_to_serve(multiplex=True)}
         except Exception:
             return _PROFILE_REJECTED

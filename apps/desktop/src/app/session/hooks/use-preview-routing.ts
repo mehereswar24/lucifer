@@ -13,7 +13,7 @@ import {
   setPreviewTarget
 } from '@/store/preview'
 import { $currentCwd } from '@/store/session'
-import type { RpcEvent } from '@/types/lucifer'
+import type { RpcEvent } from '@/types/neptune'
 
 type EventHandler = (event: RpcEvent) => void
 

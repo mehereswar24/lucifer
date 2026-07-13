@@ -1,15 +1,15 @@
 # Optional Skills
 
-Official skills maintained by Nous Research that are **not activated by default**.
+Official skills maintained by Neptune that are **not activated by default**.
 
-These skills ship with the lucifer-agent repository but are not copied to
-`~/.lucifer/skills/` during setup. They are discoverable via the Skills Hub:
+These skills ship with the neptune-agent repository but are not copied to
+`~/.neptune/skills/` during setup. They are discoverable via the Skills Hub:
 
 ```bash
-lucifer skills browse               # browse all skills, official shown first
-lucifer skills browse --source official  # browse only official optional skills
-lucifer skills search <query>       # finds optional skills labeled "official"
-lucifer skills install <identifier> # copies to ~/.lucifer/skills/ and activates
+neptune skills browse               # browse all skills, official shown first
+neptune skills browse --source official  # browse only official optional skills
+neptune skills search <query>       # finds optional skills labeled "official"
+neptune skills install <identifier> # copies to ~/.neptune/skills/ and activates
 ```
 
 ## Why optional?

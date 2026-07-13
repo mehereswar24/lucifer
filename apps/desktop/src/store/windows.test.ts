@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { canOpenSessionWindow, openNewSessionInNewWindow, openSessionInNewWindow } from './windows'
 
-const desktopWindow = window as unknown as { luciferDesktop?: Window['luciferDesktop'] }
-const initialLuciferDesktop = desktopWindow.luciferDesktop
+const desktopWindow = window as unknown as { neptuneDesktop?: Window['neptuneDesktop'] }
+const initialNeptuneDesktop = desktopWindow.neptuneDesktop
 
 const notifyError = vi.fn()
 
@@ -12,13 +12,13 @@ vi.mock('./notifications', () => ({
 }))
 
 function installBridge(
-  openSessionWindow?: Window['luciferDesktop']['openSessionWindow'],
-  openNewSessionWindow?: Window['luciferDesktop']['openNewSessionWindow']
+  openSessionWindow?: Window['neptuneDesktop']['openSessionWindow'],
+  openNewSessionWindow?: Window['neptuneDesktop']['openNewSessionWindow']
 ) {
-  desktopWindow.luciferDesktop = {
+  desktopWindow.neptuneDesktop = {
     ...(openSessionWindow ? { openSessionWindow } : {}),
     ...(openNewSessionWindow ? { openNewSessionWindow } : {})
-  } as unknown as Window['luciferDesktop']
+  } as unknown as Window['neptuneDesktop']
 }
 
 beforeEach(() => {
@@ -26,16 +26,16 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (initialLuciferDesktop) {
-    desktopWindow.luciferDesktop = initialLuciferDesktop
+  if (initialNeptuneDesktop) {
+    desktopWindow.neptuneDesktop = initialNeptuneDesktop
   } else {
-    delete desktopWindow.luciferDesktop
+    delete desktopWindow.neptuneDesktop
   }
 })
 
 describe('canOpenSessionWindow', () => {
   it('is false when the desktop bridge is absent', () => {
-    delete desktopWindow.luciferDesktop
+    delete desktopWindow.neptuneDesktop
     expect(canOpenSessionWindow()).toBe(false)
   })
 
@@ -62,7 +62,7 @@ describe('openSessionInNewWindow', () => {
   })
 
   it('no-ops gracefully when the bridge is absent (web fallback)', async () => {
-    delete desktopWindow.luciferDesktop
+    delete desktopWindow.neptuneDesktop
 
     await openSessionInNewWindow('s1')
 
@@ -108,7 +108,7 @@ describe('openSessionInNewWindow', () => {
 
 describe('openNewSessionInNewWindow', () => {
   it('no-ops gracefully when the bridge is absent (web fallback)', async () => {
-    delete desktopWindow.luciferDesktop
+    delete desktopWindow.neptuneDesktop
 
     await openNewSessionInNewWindow()
 

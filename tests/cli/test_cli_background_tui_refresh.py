@@ -7,12 +7,12 @@ to prevent spinner/status bar overlap (#2718).
 from unittest.mock import MagicMock, patch
 
 
-from cli import LuciferCLI
+from cli import NeptuneCLI
 
 
 def _make_cli():
-    """Create a minimal LuciferCLI instance for testing."""
-    cli_obj = LuciferCLI.__new__(LuciferCLI)
+    """Create a minimal NeptuneCLI instance for testing."""
+    cli_obj = NeptuneCLI.__new__(NeptuneCLI)
     cli_obj.model = "test-model"
     cli_obj._background_tasks = {}
     cli_obj._background_task_counter = 0

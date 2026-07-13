@@ -6,19 +6,19 @@ description: "外部记忆提供者插件 — Honcho、OpenViking、Mem0、Hinds
 
 # Memory Providers
 
-Lucifer Agent 内置 8 个外部记忆提供者插件，为 Agent 提供跨会话的持久化知识，超越内置的 MEMORY.md 和 USER.md。同一时间只能激活**一个**外部提供者——内置记忆始终与其并行工作。
+Neptune Agent 内置 8 个外部记忆提供者插件，为 Agent 提供跨会话的持久化知识，超越内置的 MEMORY.md 和 USER.md。同一时间只能激活**一个**外部提供者——内置记忆始终与其并行工作。
 
 ## 快速开始
 
 ```bash
-lucifer memory setup      # 交互式选择器 + 配置
-lucifer memory status     # 查看当前激活状态
-lucifer memory off        # 禁用外部提供者
+neptune memory setup      # 交互式选择器 + 配置
+neptune memory status     # 查看当前激活状态
+neptune memory off        # 禁用外部提供者
 ```
 
-也可以通过 `lucifer plugins` → Provider Plugins → Memory Provider 选择激活的记忆提供者。
+也可以通过 `neptune plugins` → Provider Plugins → Memory Provider 选择激活的记忆提供者。
 
-或在 `~/.lucifer/config.yaml` 中手动设置：
+或在 `~/.neptune/config.yaml` 中手动设置：
 
 ```yaml
 memory:
@@ -27,7 +27,7 @@ memory:
 
 ## 工作原理
 
-当记忆提供者激活时，Lucifer 会自动：
+当记忆提供者激活时，Neptune 会自动：
 
 1. **注入提供者上下文**到系统 prompt（提示词）中（提供者已知的内容）
 2. **在每轮对话前预取相关记忆**（后台非阻塞）
@@ -63,12 +63,12 @@ AI 原生的跨会话用户建模，具备辩证推理、会话范围上下文�
 
 **安装向导：**
 ```bash
-lucifer memory setup        # 选择 "honcho" — 运行 Honcho 专属的安装后配置
+neptune memory setup        # 选择 "honcho" — 运行 Honcho 专属的安装后配置
 ```
 
-旧版 `lucifer honcho setup` 命令仍然有效（现在会重定向到 `lucifer memory setup`），但只有在 Honcho 被选为激活记忆提供者后才会注册。
+旧版 `neptune honcho setup` 命令仍然有效（现在会重定向到 `neptune memory setup`），但只有在 Honcho 被选为激活记忆提供者后才会注册。
 
-**配置：** `$LUCIFER_HOME/honcho.json`（profile 本地）或 `~/.honcho/config.json`（全局）。解析顺序：`$LUCIFER_HOME/honcho.json` > `~/.lucifer/honcho.json` > `~/.honcho/config.json`。参见[配置参考](https://github.com/lucifer-ai/lucifer-agent/blob/main/plugins/memory/honcho/README.md)和 [Honcho 集成指南](https://docs.honcho.dev/v3/guides/integrations/lucifer)。
+**配置：** `$NEPTUNE_HOME/honcho.json`（profile 本地）或 `~/.honcho/config.json`（全局）。解析顺序：`$NEPTUNE_HOME/honcho.json` > `~/.neptune/honcho.json` > `~/.honcho/config.json`。参见[配置参考](https://github.com/neptune-ai/neptune-agent/blob/main/plugins/memory/honcho/README.md)和 [Honcho 集成指南](https://docs.honcho.dev/v3/guides/integrations/neptune)。
 
 <details>
 <summary>完整配置参考</summary>
@@ -105,11 +105,11 @@ lucifer memory setup        # 选择 "honcho" — 运行 Honcho 专属的安装�
 {
   "apiKey": "your-key-from-app.honcho.dev",
   "hosts": {
-    "lucifer": {
+    "neptune": {
       "enabled": true,
-      "aiPeer": "lucifer",
+      "aiPeer": "neptune",
       "peerName": "your-name",
-      "workspace": "lucifer"
+      "workspace": "neptune"
     }
   }
 }
@@ -124,11 +124,11 @@ lucifer memory setup        # 选择 "honcho" — 运行 Honcho 专属的安装�
 {
   "baseUrl": "http://localhost:8000",
   "hosts": {
-    "lucifer": {
+    "neptune": {
       "enabled": true,
-      "aiPeer": "lucifer",
+      "aiPeer": "neptune",
       "peerName": "your-name",
-      "workspace": "lucifer"
+      "workspace": "neptune"
     }
   }
 }
@@ -136,45 +136,45 @@ lucifer memory setup        # 选择 "honcho" — 运行 Honcho 专属的安装�
 
 </details>
 
-:::tip 从 `lucifer honcho` 迁移
-如果你之前使用过 `lucifer honcho setup`，你的配置和所有服务端数据均完好无损。只需通过安装向导重新启用，或手动设置 `memory.provider: honcho`，即可通过新系统重新激活。
+:::tip 从 `neptune honcho` 迁移
+如果你之前使用过 `neptune honcho setup`，你的配置和所有服务端数据均完好无损。只需通过安装向导重新启用，或手动设置 `memory.provider: honcho`，即可通过新系统重新激活。
 :::
 
 **多 peer 配置：**
 
-Honcho 将对话建模为 peer 之间的消息交换——每个 Lucifer profile 对应一个用户 peer 加一个 AI peer，共享同一个 workspace。workspace 是共享环境：用户 peer 在各 profile 间全局共享，每个 AI peer 拥有独立身份。每个 AI peer 从自身的观察中独立构建表示/card，因此 `coder` profile 保持代码导向，而 `writer` profile 针对同一用户保持编辑导向。
+Honcho 将对话建模为 peer 之间的消息交换——每个 Neptune profile 对应一个用户 peer 加一个 AI peer，共享同一个 workspace。workspace 是共享环境：用户 peer 在各 profile 间全局共享，每个 AI peer 拥有独立身份。每个 AI peer 从自身的观察中独立构建表示/card，因此 `coder` profile 保持代码导向，而 `writer` profile 针对同一用户保持编辑导向。
 
 映射关系：
 
 | 概念 | 含义 |
 |---------|-----------|
-| **Workspace** | 共享环境。同一 workspace 下的所有 Lucifer profile 共享同一用户身份。 |
+| **Workspace** | 共享环境。同一 workspace 下的所有 Neptune profile 共享同一用户身份。 |
 | **用户 peer**（`peerName`） | 人类用户。在 workspace 内跨 profile 共享。 |
-| **AI peer**（`aiPeer`） | 每个 Lucifer profile 一个。host key `lucifer` → 默认；其他 profile 使用 `lucifer.<profile>`。 |
+| **AI peer**（`aiPeer`） | 每个 Neptune profile 一个。host key `neptune` → 默认；其他 profile 使用 `neptune.<profile>`。 |
 | **Observation** | 每个 peer 的开关，控制 Honcho 从哪些消息中建模。`directional`（默认，全部开启）或 `unified`（单一观察者池）。 |
 
 ### 新建 profile，创建新 Honcho peer
 
 ```bash
-lucifer profile create coder --clone
+neptune profile create coder --clone
 ```
 
-`--clone` 在 `honcho.json` 中创建一个 `lucifer.coder` host 块，包含 `aiPeer: "coder"`、共享的 `workspace`、继承的 `peerName`、`recallMode`、`writeFrequency`、`observation` 等。AI peer 会在 Honcho 中提前创建，确保在第一条消息之前就已存在。
+`--clone` 在 `honcho.json` 中创建一个 `neptune.coder` host 块，包含 `aiPeer: "coder"`、共享的 `workspace`、继承的 `peerName`、`recallMode`、`writeFrequency`、`observation` 等。AI peer 会在 Honcho 中提前创建，确保在第一条消息之前就已存在。
 
 ### 为现有 profile 补充 Honcho peer
 
 ```bash
-lucifer honcho sync
+neptune honcho sync
 ```
 
-扫描所有 Lucifer profile，为没有 host 块的 profile 创建 host 块，从默认 `lucifer` 块继承设置，并提前创建新的 AI peer。幂等操作——跳过已有 host 块的 profile。
+扫描所有 Neptune profile，为没有 host 块的 profile 创建 host 块，从默认 `neptune` 块继承设置，并提前创建新的 AI peer。幂等操作——跳过已有 host 块的 profile。
 
 ### 每个 profile 的 observation 配置
 
 每个 host 块可以独立覆盖 observation 配置。示例：一个以代码为中心的 profile，AI peer 观察用户但不自我建模：
 
 ```json
-"lucifer.coder": {
+"neptune.coder": {
   "aiPeer": "coder",
   "observation": {
     "user": { "observeMe": true, "observeOthers": true },
@@ -205,13 +205,13 @@ lucifer honcho sync
 ```json
 {
   "apiKey": "your-key",
-  "workspace": "lucifer",
+  "workspace": "neptune",
   "peerName": "eri",
   "hosts": {
-    "lucifer": {
+    "neptune": {
       "enabled": true,
-      "aiPeer": "lucifer",
-      "workspace": "lucifer",
+      "aiPeer": "neptune",
+      "workspace": "neptune",
       "peerName": "eri",
       "recallMode": "hybrid",
       "writeFrequency": "async",
@@ -229,10 +229,10 @@ lucifer honcho sync
       "messageMaxChars": 25000,
       "saveMessages": true
     },
-    "lucifer.coder": {
+    "neptune.coder": {
       "enabled": true,
       "aiPeer": "coder",
-      "workspace": "lucifer",
+      "workspace": "neptune",
       "peerName": "eri",
       "recallMode": "tools",
       "observation": {
@@ -240,10 +240,10 @@ lucifer honcho sync
         "ai": { "observeMe": true, "observeOthers": true }
       }
     },
-    "lucifer.writer": {
+    "neptune.writer": {
       "enabled": true,
       "aiPeer": "writer",
-      "workspace": "lucifer",
+      "workspace": "neptune",
       "peerName": "eri"
     }
   },
@@ -255,7 +255,7 @@ lucifer honcho sync
 
 </details>
 
-参见[配置参考](https://github.com/lucifer-ai/lucifer-agent/blob/main/plugins/memory/honcho/README.md)和 [Honcho 集成指南](https://docs.honcho.dev/v3/guides/integrations/lucifer)。
+参见[配置参考](https://github.com/neptune-ai/neptune-agent/blob/main/plugins/memory/honcho/README.md)和 [Honcho 集成指南](https://docs.honcho.dev/v3/guides/integrations/neptune)。
 
 
 ---
@@ -279,11 +279,11 @@ lucifer honcho sync
 pip install openviking
 openviking-server
 
-# 然后配置 Lucifer
-lucifer memory setup    # 选择 "openviking"
+# 然后配置 Neptune
+neptune memory setup    # 选择 "openviking"
 # 或手动配置：
-lucifer config set memory.provider openviking
-echo "OPENVIKING_ENDPOINT=http://localhost:1933" >> ~/.lucifer/.env
+neptune config set memory.provider openviking
+echo "OPENVIKING_ENDPOINT=http://localhost:1933" >> ~/.neptune/.env
 ```
 
 **主要特性：**
@@ -308,18 +308,18 @@ echo "OPENVIKING_ENDPOINT=http://localhost:1933" >> ~/.lucifer/.env
 
 **安装：**
 ```bash
-lucifer memory setup    # 选择 "mem0"
+neptune memory setup    # 选择 "mem0"
 # 或手动配置：
-lucifer config set memory.provider mem0
-echo "MEM0_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider mem0
+echo "MEM0_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
-**配置：** `$LUCIFER_HOME/mem0.json`
+**配置：** `$NEPTUNE_HOME/mem0.json`
 
 | 键 | 默认值 | 描述 |
 |-----|---------|-------------|
-| `user_id` | `lucifer-user` | 用户标识符 |
-| `agent_id` | `lucifer` | Agent 标识符 |
+| `user_id` | `neptune-user` | 用户标识符 |
+| `agent_id` | `neptune` | Agent 标识符 |
 
 ---
 
@@ -338,35 +338,35 @@ echo "MEM0_API_KEY=your-key" >> ~/.lucifer/.env
 
 **安装：**
 ```bash
-lucifer memory setup    # 选择 "hindsight"
+neptune memory setup    # 选择 "hindsight"
 # 或手动配置：
-lucifer config set memory.provider hindsight
-echo "HINDSIGHT_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider hindsight
+echo "HINDSIGHT_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 安装向导会自动安装依赖，并仅安装所选模式所需的内容（云端用 `hindsight-client`，本地用 `hindsight-all`）。需要 `hindsight-client >= 0.4.22`（会话启动时若版本过旧则自动升级）。
 
-**本地模式 UI：** `hindsight-embed -p lucifer ui start`
+**本地模式 UI：** `hindsight-embed -p neptune ui start`
 
-**配置：** `$LUCIFER_HOME/hindsight/config.json`
+**配置：** `$NEPTUNE_HOME/hindsight/config.json`
 
 | 键 | 默认值 | 描述 |
 |-----|---------|-------------|
 | `mode` | `cloud` | `cloud` 或 `local` |
-| `bank_id` | `lucifer` | 记忆库标识符 |
+| `bank_id` | `neptune` | 记忆库标识符 |
 | `recall_budget` | `mid` | 召回彻底程度：`low` / `mid` / `high` |
 | `memory_mode` | `hybrid` | `hybrid`（上下文 + 工具）、`context`（仅自动注入）、`tools`（仅工具） |
 | `auto_retain` | `true` | 自动保留对话轮次 |
 | `auto_recall` | `true` | 每轮对话前自动召回记忆 |
 | `retain_async` | `true` | 在服务器上异步处理保留操作 |
-| `retain_context` | `conversation between Lucifer Agent and the User` | 保留记忆的上下文标签 |
+| `retain_context` | `conversation between Neptune Agent and the User` | 保留记忆的上下文标签 |
 | `retain_tags` | — | 应用于保留记忆的默认标签；与每次工具调用的标签合并 |
 | `retain_source` | — | 附加到保留记忆的可选 `metadata.source` |
 | `retain_user_prefix` | `User` | 自动保留的对话记录中用户轮次前的标签 |
 | `retain_assistant_prefix` | `Assistant` | 自动保留的对话记录中助手轮次前的标签 |
 | `recall_tags` | — | 召回时用于过滤的标签 |
 
-完整配置参考参见[插件 README](https://github.com/NousResearch/lucifer-agent/blob/main/plugins/memory/hindsight/README.md)。
+完整配置参考参见[插件 README](https://github.com/NousResearch/neptune-agent/blob/main/plugins/memory/hindsight/README.md)。
 
 ---
 
@@ -385,16 +385,16 @@ echo "HINDSIGHT_API_KEY=your-key" >> ~/.lucifer/.env
 
 **安装：**
 ```bash
-lucifer memory setup    # 选择 "holographic"
+neptune memory setup    # 选择 "holographic"
 # 或手动配置：
-lucifer config set memory.provider holographic
+neptune config set memory.provider holographic
 ```
 
-**配置：** `plugins.lucifer-memory-store` 下的 `config.yaml`
+**配置：** `plugins.neptune-memory-store` 下的 `config.yaml`
 
 | 键 | 默认值 | 描述 |
 |-----|---------|-------------|
-| `db_path` | `$LUCIFER_HOME/memory_store.db` | SQLite 数据库路径 |
+| `db_path` | `$NEPTUNE_HOME/memory_store.db` | SQLite 数据库路径 |
 | `auto_extract` | `false` | 会话结束时自动提取事实 |
 | `default_trust` | `0.5` | 默认信任评分（0.0–1.0） |
 
@@ -421,10 +421,10 @@ lucifer config set memory.provider holographic
 
 **安装：**
 ```bash
-lucifer memory setup    # 选择 "retaindb"
+neptune memory setup    # 选择 "retaindb"
 # 或手动配置：
-lucifer config set memory.provider retaindb
-echo "RETAINDB_API_KEY=your-key" >> ~/.lucifer/.env
+neptune config set memory.provider retaindb
+echo "RETAINDB_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 ---
@@ -447,15 +447,15 @@ echo "RETAINDB_API_KEY=your-key" >> ~/.lucifer/.env
 # 先安装 CLI
 curl -fsSL https://byterover.dev/install.sh | sh
 
-# 然后配置 Lucifer
-lucifer memory setup    # 选择 "byterover"
+# 然后配置 Neptune
+neptune memory setup    # 选择 "byterover"
 # 或手动配置：
-lucifer config set memory.provider byterover
+neptune config set memory.provider byterover
 ```
 
 **主要特性：**
 - 自动预压缩提取（在上下文压缩丢弃内容前保存洞察）
-- 知识树存储于 `$LUCIFER_HOME/byterover/`（profile 范围隔离）
+- 知识树存储于 `$NEPTUNE_HOME/byterover/`（profile 范围隔离）
 - SOC2 Type II 认证的云端同步（可选）
 
 ---
@@ -467,7 +467,7 @@ lucifer config set memory.provider byterover
 | | |
 |---|---|
 | **适合场景** | 带用户 profile 和会话级图谱构建的语义召回 |
-| **依赖** | `pip install supermemory` + [API key](http://app.supermemory.ai/integrations?connect=lucifer) |
+| **依赖** | `pip install supermemory` + [API key](http://app.supermemory.ai/integrations?connect=neptune) |
 | **数据存储** | Supermemory Cloud |
 | **费用** | Supermemory 定价 |
 
@@ -475,17 +475,17 @@ lucifer config set memory.provider byterover
 
 **安装：**
 ```bash
-lucifer memory setup    # 选择 "supermemory"
+neptune memory setup    # 选择 "supermemory"
 # 或手动配置：
-lucifer config set memory.provider supermemory
-echo 'SUPERMEMORY_API_KEY=***' >> ~/.lucifer/.env
+neptune config set memory.provider supermemory
+echo 'SUPERMEMORY_API_KEY=***' >> ~/.neptune/.env
 ```
 
-**配置：** `$LUCIFER_HOME/supermemory.json`
+**配置：** `$NEPTUNE_HOME/supermemory.json`
 
 | 键 | 默认值 | 描述 |
 |-----|---------|-------------|
-| `container_tag` | `lucifer` | 用于搜索和写入的容器标签。支持 `{identity}` 模板用于 profile 范围隔离。 |
+| `container_tag` | `neptune` | 用于搜索和写入的容器标签。支持 `{identity}` 模板用于 profile 范围隔离。 |
 | `auto_recall` | `true` | 在每轮对话前注入相关记忆上下文 |
 | `auto_capture` | `true` | 每次响应后存储清理过的用户-助手轮次 |
 | `max_recall_results` | `10` | 格式化为上下文的最大召回条目数 |
@@ -501,7 +501,7 @@ echo 'SUPERMEMORY_API_KEY=***' >> ~/.lucifer/.env
 - 在会话边界时将整个会话**一次性导入**
 - 会话结束时同时导入到对话端点（`/v4/conversations`），用于 Supermemory 的 profile 和图谱构建
 - 在第一轮及可配置间隔注入 profile 事实
-- **Profile 范围容器**——在 `container_tag` 中使用 `{identity}`（例如 `lucifer-{identity}` → `lucifer-coder`），按 Lucifer profile 隔离记忆
+- **Profile 范围容器**——在 `container_tag` 中使用 `{identity}`（例如 `neptune-{identity}` → `neptune-coder`），按 Neptune profile 隔离记忆
 - **多容器模式**——启用 `enable_custom_container_tags` 并配置 `custom_containers` 列表，让 Agent 跨命名容器读写。自动操作（同步、预取）保持在主容器上。
 
 <details>
@@ -509,7 +509,7 @@ echo 'SUPERMEMORY_API_KEY=***' >> ~/.lucifer/.env
 
 ```json
 {
-  "container_tag": "lucifer",
+  "container_tag": "neptune",
   "enable_custom_container_tags": true,
   "custom_containers": ["project-alpha", "shared-knowledge"],
   "custom_container_instructions": "Use project-alpha for coding context."
@@ -539,8 +539,8 @@ echo 'SUPERMEMORY_API_KEY=***' >> ~/.lucifer/.env
 
 每个提供者的数据按 [profile](/user-guide/profiles) 隔离：
 
-- **本地存储提供者**（Holographic、ByteRover）使用 `$LUCIFER_HOME/` 路径，各 profile 路径不同
-- **配置文件提供者**（Honcho、Mem0、Hindsight、Supermemory）将配置存储在 `$LUCIFER_HOME/` 中，每个 profile 拥有独立凭证
+- **本地存储提供者**（Holographic、ByteRover）使用 `$NEPTUNE_HOME/` 路径，各 profile 路径不同
+- **配置文件提供者**（Honcho、Mem0、Hindsight、Supermemory）将配置存储在 `$NEPTUNE_HOME/` 中，每个 profile 拥有独立凭证
 - **云端提供者**（RetainDB）自动派生 profile 范围的项目名称
 - **环境变量提供者**（OpenViking）通过每个 profile 的 `.env` 文件配置
 

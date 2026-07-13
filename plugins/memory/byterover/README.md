@@ -14,14 +14,14 @@ npm install -g byterover-cli
 ## Setup
 
 ```bash
-lucifer memory setup    # select "byterover"
+neptune memory setup    # select "byterover"
 ```
 
 Or manually:
 ```bash
-lucifer config set memory.provider byterover
+neptune config set memory.provider byterover
 # Optional cloud sync:
-echo "BRV_API_KEY=your-key" >> ~/.lucifer/.env
+echo "BRV_API_KEY=your-key" >> ~/.neptune/.env
 ```
 
 ## Config
@@ -30,7 +30,7 @@ echo "BRV_API_KEY=your-key" >> ~/.lucifer/.env
 |---------|----------|-------------|
 | `BRV_API_KEY` | No | Cloud sync key (optional, local-first by default) |
 
-Working directory: `$LUCIFER_HOME/byterover/` (profile-scoped).
+Working directory: `$NEPTUNE_HOME/byterover/` (profile-scoped).
 
 ## Tools
 

@@ -1,4 +1,4 @@
-import { stringWidth, wrapAnsi } from '@lucifer/ink'
+import { stringWidth, wrapAnsi } from '@neptune/ink'
 
 import type { Role } from '../types.js'
 

@@ -9,11 +9,11 @@ export {}
 
 declare global {
   interface Window {
-    luciferDesktop: {
+    neptuneDesktop: {
       // Resolve a backend connection. Omit `profile` (or pass the primary) for
       // the window's backend; pass a named profile to lazily spawn/reuse that
       // profile's backend from the pool.
-      getConnection: (profile?: string | null) => Promise<LuciferConnection>
+      getConnection: (profile?: string | null) => Promise<NeptuneConnection>
       // Reconnect-after-wake recovery: liveness-probe the cached PRIMARY backend
       // and drop it if a remote one has gone unreachable, so the next
       // getConnection() rebuilds a reachable descriptor instead of the renderer
@@ -58,25 +58,25 @@ declare global {
       profile: {
         get: () => Promise<DesktopActiveProfile>
         // Persists the desktop's profile choice and relaunches the local
-        // backend under the new LUCIFER_HOME (reloads the window). Pass null to
+        // backend under the new NEPTUNE_HOME (reloads the window). Pass null to
         // clear the preference.
         set: (name: string | null) => Promise<DesktopActiveProfile>
       }
-      api: <T>(request: LuciferApiRequest) => Promise<T>
-      notify: (payload: LuciferNotification) => Promise<boolean>
+      api: <T>(request: NeptuneApiRequest) => Promise<T>
+      notify: (payload: NeptuneNotification) => Promise<boolean>
       requestMicrophoneAccess: () => Promise<boolean>
       readFileDataUrl: (filePath: string) => Promise<string>
-      readFileText: (filePath: string) => Promise<LuciferReadFileTextResult>
-      selectPaths: (options?: LuciferSelectPathsOptions) => Promise<string[]>
+      readFileText: (filePath: string) => Promise<NeptuneReadFileTextResult>
+      selectPaths: (options?: NeptuneSelectPathsOptions) => Promise<string[]>
       writeClipboard: (text: string) => Promise<boolean>
       saveImageFromUrl: (url: string) => Promise<boolean>
       saveImageBuffer: (data: ArrayBuffer | Uint8Array, ext: string) => Promise<string>
       saveClipboardImage: () => Promise<string>
       getPathForFile: (file: File) => string
-      normalizePreviewTarget: (target: string, baseDir?: string) => Promise<LuciferPreviewTarget | null>
-      watchPreviewFile: (url: string) => Promise<LuciferPreviewWatch>
+      normalizePreviewTarget: (target: string, baseDir?: string) => Promise<NeptunePreviewTarget | null>
+      watchPreviewFile: (url: string) => Promise<NeptunePreviewWatch>
       stopPreviewFileWatch: (id: string) => Promise<boolean>
-      setTitleBarTheme?: (payload: LuciferTitleBarTheme) => void
+      setTitleBarTheme?: (payload: NeptuneTitleBarTheme) => void
       setNativeTheme?: (mode: 'dark' | 'light' | 'system') => void
       setTranslucency?: (payload: { intensity: number }) => void
       setPreviewShortcutActive?: (active: boolean) => void
@@ -91,7 +91,7 @@ declare global {
       }
       revealLogs: () => Promise<{ ok: boolean; path: string; error?: string }>
       getRecentLogs: () => Promise<{ path: string; lines: string[] }>
-      readDir: (path: string) => Promise<LuciferReadDirResult>
+      readDir: (path: string) => Promise<NeptuneReadDirResult>
       gitRoot?: (path: string) => Promise<string | null>
       // Reveal a path in the OS file manager (Finder / Explorer).
       revealPath?: (path: string) => Promise<boolean>
@@ -103,7 +103,7 @@ declare global {
       trashPath?: (path: string) => Promise<boolean>
       // Git-driven worktree management for the "Start work" flow.
       git?: {
-        worktreeList: (repoPath: string) => Promise<LuciferGitWorktree[]>
+        worktreeList: (repoPath: string) => Promise<NeptuneGitWorktree[]>
         worktreeAdd: (
           repoPath: string,
           options?: { name?: string; branch?: string; base?: string; existingBranch?: string }
@@ -115,21 +115,21 @@ declare global {
         ) => Promise<{ removed: string }>
         branchSwitch: (repoPath: string, branch: string) => Promise<{ branch: string }>
         // Local branches for the "convert a branch into a worktree" picker.
-        branchList: (repoPath: string) => Promise<LuciferGitBranch[]>
+        branchList: (repoPath: string) => Promise<NeptuneGitBranch[]>
         // Compact working-tree status for the composer coding rail. Null on a
         // non-repo / remote backend (where the Electron probe can't run).
-        repoStatus: (repoPath: string) => Promise<LuciferRepoStatus | null>
+        repoStatus: (repoPath: string) => Promise<NeptuneRepoStatus | null>
         // Working-tree-vs-HEAD unified diff for one file (the preview's diff
         // view). Empty string when the file is unchanged or not in a repo.
         fileDiff: (repoPath: string, filePath: string) => Promise<string>
         // Codex-style review pane: changed files per scope, per-file diff, and
         // stage / unstage / revert.
         review: {
-          list: (repoPath: string, scope: LuciferReviewScope, baseRef?: null | string) => Promise<LuciferReviewList>
+          list: (repoPath: string, scope: NeptuneReviewScope, baseRef?: null | string) => Promise<NeptuneReviewList>
           diff: (
             repoPath: string,
             filePath: string,
-            scope: LuciferReviewScope,
+            scope: NeptuneReviewScope,
             baseRef?: null | string,
             staged?: boolean
           ) => Promise<string>
@@ -142,7 +142,7 @@ declare global {
           // commit message. Reads only; empty strings off-repo.
           commitContext: (repoPath: string) => Promise<{ diff: string; recent: string }>
           push: (repoPath: string) => Promise<{ ok: boolean }>
-          shipInfo: (repoPath: string) => Promise<LuciferReviewShipInfo>
+          shipInfo: (repoPath: string) => Promise<NeptuneReviewShipInfo>
           createPr: (repoPath: string) => Promise<{ url: string }>
         }
         // Repo-first discovery: scan bounded roots for git repos (depth-capped).
@@ -151,9 +151,9 @@ declare global {
       terminal: {
         dispose: (id: string) => Promise<boolean>
         onData: (id: string, callback: (payload: string) => void) => () => void
-        onExit: (id: string, callback: (payload: LuciferTerminalExit) => void) => () => void
+        onExit: (id: string, callback: (payload: NeptuneTerminalExit) => void) => () => void
         resize: (id: string, size: { cols: number; rows: number }) => Promise<boolean>
-        start: (options?: { cols?: number; cwd?: string; rows?: number }) => Promise<LuciferTerminalSession>
+        start: (options?: { cols?: number; cwd?: string; rows?: number }) => Promise<NeptuneTerminalSession>
         write: (id: string, data: string) => Promise<boolean>
       }
       onClosePreviewRequested?: (callback: () => void) => () => void
@@ -162,10 +162,10 @@ declare global {
         callback: (payload: { kind: string; name: string; params: Record<string, string> }) => void
       ) => () => void
       signalDeepLinkReady?: () => Promise<{ ok: boolean }>
-      onWindowStateChanged?: (callback: (payload: LuciferWindowState) => void) => () => void
+      onWindowStateChanged?: (callback: (payload: NeptuneWindowState) => void) => () => void
       onFocusSession?: (callback: (sessionId: string) => void) => () => void
       onNotificationAction?: (callback: (payload: { actionId: string; sessionId?: string }) => void) => () => void
-      onPreviewFileChanged: (callback: (payload: LuciferPreviewFileChanged) => void) => () => void
+      onPreviewFileChanged: (callback: (payload: NeptunePreviewFileChanged) => void) => () => void
       onBackendExit: (callback: (payload: BackendExit) => void) => () => void
       onPowerResume?: (callback: () => void) => () => void
       onBootProgress: (callback: (payload: DesktopBootProgress) => void) => () => void
@@ -221,13 +221,13 @@ export interface DesktopMarketplaceThemeResult {
   themes: DesktopMarketplaceThemeFile[]
 }
 
-export interface LuciferTerminalSession {
+export interface NeptuneTerminalSession {
   cwd: string
   id: string
   shell: string
 }
 
-export interface LuciferTerminalExit {
+export interface NeptuneTerminalExit {
   code: number | null
   signal: string | null
 }
@@ -237,13 +237,13 @@ export interface DesktopVersionInfo {
   electronVersion: string
   nodeVersion: string
   platform: string
-  luciferRoot: string
+  neptuneRoot: string
 }
 
 export type DesktopUninstallMode = 'full' | 'gui' | 'lite'
 
 export interface DesktopUninstallSummary {
-  lucifer_home: string
+  neptune_home: string
   agent_installed: boolean
   gui_installed: boolean
   source_built_artifacts: string[]
@@ -299,10 +299,10 @@ export interface DesktopUpdateApplyResult {
   error?: string
   message?: string
   /** True when no staged updater exists (CLI install) and the user should run
-   *  `lucifer update` themselves. `command` is the exact line to run. */
+   *  `neptune update` themselves. `command` is the exact line to run. */
   manual?: boolean
   command?: string
-  luciferRoot?: string
+  neptuneRoot?: string
   /** True when the backend was updated but the GUI couldn't be relaunched in
    *  place (AppImage / dev run): the new version loads on next launch. */
   backendUpdated?: boolean
@@ -351,7 +351,7 @@ export interface DesktopUpdateProgress {
   at: number
 }
 
-export interface LuciferConnection {
+export interface NeptuneConnection {
   baseUrl: string
   isFullscreen: boolean
   mode?: 'local' | 'remote'
@@ -367,12 +367,12 @@ export interface LuciferConnection {
   windowButtonPosition: { x: number; y: number } | null
 }
 
-export interface LuciferTitleBarTheme {
+export interface NeptuneTitleBarTheme {
   background: string
   foreground: string
 }
 
-export interface LuciferWindowState {
+export interface NeptuneWindowState {
   isFullscreen: boolean
   nativeOverlayWidth: number
   windowButtonPosition: { x: number; y: number } | null
@@ -513,7 +513,7 @@ export type DesktopBootstrapEvent =
       docsUrl: string
     }
 
-export interface LuciferApiRequest {
+export interface NeptuneApiRequest {
   path: string
   method?: string
   body?: unknown
@@ -524,7 +524,7 @@ export interface LuciferApiRequest {
   profile?: string | null
 }
 
-export interface LuciferNotification {
+export interface NeptuneNotification {
   title?: string
   body?: string
   silent?: boolean
@@ -533,7 +533,7 @@ export interface LuciferNotification {
   actions?: { id: string; text: string }[]
 }
 
-export interface LuciferPreviewTarget {
+export interface NeptunePreviewTarget {
   binary?: boolean
   byteSize?: number
   kind: 'file' | 'url'
@@ -548,7 +548,7 @@ export interface LuciferPreviewTarget {
   url: string
 }
 
-export interface LuciferReadFileTextResult {
+export interface NeptuneReadFileTextResult {
   binary?: boolean
   byteSize?: number
   language?: string
@@ -558,14 +558,14 @@ export interface LuciferReadFileTextResult {
   truncated?: boolean
 }
 
-export interface LuciferPreviewWatch {
+export interface NeptunePreviewWatch {
   id: string
   path: string
 }
 
 // A real git worktree as reported by `git worktree list` (source of truth for
 // the "Start work" flow), as opposed to the session-cwd-derived grouping above.
-export interface LuciferGitWorktree {
+export interface NeptuneGitWorktree {
   path: string
   branch: null | string
   isMain: boolean
@@ -576,7 +576,7 @@ export interface LuciferGitWorktree {
 // A local branch as offered by the "convert a branch into a worktree" picker.
 // `checkedOut` means selecting opens that checkout; `isDefault` means selecting
 // switches the main checkout instead of creating `.worktrees/main`.
-export interface LuciferGitBranch {
+export interface NeptuneGitBranch {
   name: string
   checkedOut: boolean
   isDefault: boolean
@@ -585,7 +585,7 @@ export interface LuciferGitBranch {
 
 // A single changed path from `git status --porcelain=v2`, classified by state
 // so the coding rail / switcher can group + open the right diff.
-export interface LuciferRepoStatusFile {
+export interface NeptuneRepoStatusFile {
   path: string
   staged: boolean
   unstaged: boolean
@@ -595,7 +595,7 @@ export interface LuciferRepoStatusFile {
 
 // Compact working-tree status for the composer coding rail (parsed from
 // `git status --porcelain=v2 --branch`).
-export interface LuciferRepoStatus {
+export interface NeptuneRepoStatus {
   branch: null | string
   // The repo's trunk ("main" / "master" / …), so the UI can offer "branch off
   // the default" from anywhere. Null when no trunk is detected.
@@ -614,16 +614,16 @@ export interface LuciferRepoStatus {
   added: number
   removed: number
   // Capped changed-file list (REPO_STATUS_FILE_CAP) for the diff/open actions.
-  files: LuciferRepoStatusFile[]
+  files: NeptuneRepoStatusFile[]
 }
 
 // Diff scope for the review pane, mirroring Codex: uncommitted working-tree
 // changes, all changes vs the branch base, or everything since the current
 // turn began.
-export type LuciferReviewScope = 'branch' | 'lastTurn' | 'uncommitted'
+export type NeptuneReviewScope = 'branch' | 'lastTurn' | 'uncommitted'
 
 // One changed file in the review pane (status letter, +/- lines, staged flag).
-export interface LuciferReviewFile {
+export interface NeptuneReviewFile {
   path: string
   added: number
   removed: number
@@ -632,15 +632,15 @@ export interface LuciferReviewFile {
   staged: boolean
 }
 
-export interface LuciferReviewList {
-  files: LuciferReviewFile[]
+export interface NeptuneReviewList {
+  files: NeptuneReviewFile[]
   // The resolved base ref the scope diffed against (branch merge-base / turn
   // baseline), or null for the uncommitted scope.
   base: null | string
 }
 
 // The branch's PR (if any) as reported by `gh pr view`.
-export interface LuciferReviewPr {
+export interface NeptuneReviewPr {
   url: string
   state: string
   number: number
@@ -648,29 +648,29 @@ export interface LuciferReviewPr {
 
 // gh availability/auth + the current branch's PR — drives the review pane's PR
 // button (disabled when gh isn't ready, "Open PR" vs "Create PR" otherwise).
-export interface LuciferReviewShipInfo {
+export interface NeptuneReviewShipInfo {
   ghReady: boolean
-  pr: LuciferReviewPr | null
+  pr: NeptuneReviewPr | null
 }
 
-export interface LuciferReadDirEntry {
+export interface NeptuneReadDirEntry {
   name: string
   path: string
   isDirectory: boolean
 }
 
-export interface LuciferReadDirResult {
-  entries: LuciferReadDirEntry[]
+export interface NeptuneReadDirResult {
+  entries: NeptuneReadDirEntry[]
   error?: string
 }
 
-export interface LuciferPreviewFileChanged {
+export interface NeptunePreviewFileChanged {
   id: string
   path: string
   url: string
 }
 
-export interface LuciferSelectPathsOptions {
+export interface NeptuneSelectPathsOptions {
   title?: string
   defaultPath?: string
   directories?: boolean

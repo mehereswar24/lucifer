@@ -6,18 +6,18 @@
 { inputs, ... }: {
   perSystem = { pkgs, lib, self', ... }:
     let
-      lucifer-agent = self'.packages.default;
-      luciferVenv = lucifer-agent.luciferVenv;
+      neptune-agent = self'.packages.default;
+      neptuneVenv = neptune-agent.neptuneVenv;
 
       configMergeScript = pkgs.callPackage ./configMergeScript.nix { };
 
       # Auto-generated config key reference — always in sync with Python
-      configKeys = pkgs.runCommand "lucifer-config-keys" {} ''
+      configKeys = pkgs.runCommand "neptune-config-keys" {} ''
         set -euo pipefail
         export HOME=$TMPDIR
-        ${luciferVenv}/bin/python3 -c '
+        ${neptuneVenv}/bin/python3 -c '
 import json, sys
-from lucifer_cli.config import DEFAULT_CONFIG
+from neptune_cli.config import DEFAULT_CONFIG
 
 def leaf_paths(d, prefix=""):
     paths = []
@@ -49,7 +49,7 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
           results = map (sys: { inherit sys; result = tryEvalPkg sys; }) targetSystems;
           failures = builtins.filter (r: !r.result.success) results;
           failMsg = lib.concatMapStringsSep "\n" (r: "  - ${r.sys}") failures;
-        in pkgs.runCommand "lucifer-cross-eval" { } (
+        in pkgs.runCommand "neptune-cross-eval" { } (
           if failures != [] then
             throw "Package fails to evaluate on:\n${failMsg}"
           else ''
@@ -62,29 +62,29 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         # Verify the default package builds successfully (cross-platform).
         # On Linux the runtime checks below already depend on the package,
         # but this ensures darwin builders also build it during flake check.
-        build-package = pkgs.runCommand "lucifer-build-package" { } ''
-          echo "PASS: package built at ${lucifer-agent}"
+        build-package = pkgs.runCommand "neptune-build-package" { } ''
+          echo "PASS: package built at ${neptune-agent}"
           mkdir -p $out
           echo "ok" > $out/result
         '';
 
         # Verify the devShell builds successfully (cross-platform).
-        build-devshell = pkgs.runCommand "lucifer-build-devshell" { } ''
+        build-devshell = pkgs.runCommand "neptune-build-devshell" { } ''
           echo "PASS: devShell built at ${self'.devShells.default}"
           mkdir -p $out
           echo "ok" > $out/result
         '';
       } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         # Verify binaries exist and are executable
-        package-contents = pkgs.runCommand "lucifer-package-contents" { } ''
+        package-contents = pkgs.runCommand "neptune-package-contents" { } ''
           set -e
           echo "=== Checking binaries ==="
-          test -x ${lucifer-agent}/bin/lucifer || (echo "FAIL: lucifer binary missing"; exit 1)
-          test -x ${lucifer-agent}/bin/lucifer-agent || (echo "FAIL: lucifer-agent binary missing"; exit 1)
+          test -x ${neptune-agent}/bin/neptune || (echo "FAIL: neptune binary missing"; exit 1)
+          test -x ${neptune-agent}/bin/neptune-agent || (echo "FAIL: neptune-agent binary missing"; exit 1)
           echo "PASS: All binaries present"
 
           echo "=== Checking version ==="
-          ${lucifer-agent}/bin/lucifer version 2>&1 | grep -qi "lucifer" || (echo "FAIL: version check"; exit 1)
+          ${neptune-agent}/bin/neptune version 2>&1 | grep -qi "neptune" || (echo "FAIL: version check"; exit 1)
           echo "PASS: Version check"
 
           echo "=== All checks passed ==="
@@ -93,11 +93,11 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         '';
 
         # Verify every pyproject.toml [project.scripts] entry has a wrapped binary
-        entry-points-sync = pkgs.runCommand "lucifer-entry-points-sync" { } ''
+        entry-points-sync = pkgs.runCommand "neptune-entry-points-sync" { } ''
           set -e
           echo "=== Checking entry points match pyproject.toml [project.scripts] ==="
-          for bin in lucifer lucifer-agent lucifer-acp; do
-            test -x ${lucifer-agent}/bin/$bin || (echo "FAIL: $bin binary missing from Nix package"; exit 1)
+          for bin in neptune neptune-agent neptune-acp; do
+            test -x ${neptune-agent}/bin/$bin || (echo "FAIL: $bin binary missing from Nix package"; exit 1)
             echo "PASS: $bin present"
           done
 
@@ -106,13 +106,13 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         '';
 
         # Verify CLI subcommands are accessible
-        cli-commands = pkgs.runCommand "lucifer-cli-commands" { } ''
+        cli-commands = pkgs.runCommand "neptune-cli-commands" { } ''
           set -e
           export HOME=$(mktemp -d)
 
-          echo "=== Checking lucifer --help ==="
-          ${lucifer-agent}/bin/lucifer --help 2>&1 | grep -q "gateway" || (echo "FAIL: gateway subcommand missing"; exit 1)
-          ${lucifer-agent}/bin/lucifer --help 2>&1 | grep -q "config" || (echo "FAIL: config subcommand missing"; exit 1)
+          echo "=== Checking neptune --help ==="
+          ${neptune-agent}/bin/neptune --help 2>&1 | grep -q "gateway" || (echo "FAIL: gateway subcommand missing"; exit 1)
+          ${neptune-agent}/bin/neptune --help 2>&1 | grep -q "config" || (echo "FAIL: config subcommand missing"; exit 1)
           echo "PASS: All subcommands accessible"
 
           echo "=== All CLI checks passed ==="
@@ -121,19 +121,19 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         '';
 
         # Verify bundled skills are present in the package
-        bundled-skills = pkgs.runCommand "lucifer-bundled-skills" { } ''
+        bundled-skills = pkgs.runCommand "neptune-bundled-skills" { } ''
           set -e
           echo "=== Checking bundled skills ==="
-          test -d ${lucifer-agent}/share/lucifer-agent/skills || (echo "FAIL: skills directory missing"; exit 1)
+          test -d ${neptune-agent}/share/neptune-agent/skills || (echo "FAIL: skills directory missing"; exit 1)
           echo "PASS: skills directory exists"
 
-          SKILL_COUNT=$(find ${lucifer-agent}/share/lucifer-agent/skills -name "SKILL.md" | wc -l)
+          SKILL_COUNT=$(find ${neptune-agent}/share/neptune-agent/skills -name "SKILL.md" | wc -l)
           test "$SKILL_COUNT" -gt 0 || (echo "FAIL: no SKILL.md files found in skills directory"; exit 1)
           echo "PASS: $SKILL_COUNT bundled skills found"
 
-          grep -q "LUCIFER_BUNDLED_SKILLS" ${lucifer-agent}/bin/lucifer || \
-            (echo "FAIL: LUCIFER_BUNDLED_SKILLS not in wrapper"; exit 1)
-          echo "PASS: LUCIFER_BUNDLED_SKILLS set in wrapper"
+          grep -q "NEPTUNE_BUNDLED_SKILLS" ${neptune-agent}/bin/neptune || \
+            (echo "FAIL: NEPTUNE_BUNDLED_SKILLS not in wrapper"; exit 1)
+          echo "PASS: NEPTUNE_BUNDLED_SKILLS set in wrapper"
 
           echo "=== All bundled skills checks passed ==="
           mkdir -p $out
@@ -141,19 +141,19 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         '';
 
         # Verify bundled plugins (platforms, memory, context_engine) are present
-        bundled-plugins = pkgs.runCommand "lucifer-bundled-plugins" { } ''
+        bundled-plugins = pkgs.runCommand "neptune-bundled-plugins" { } ''
           set -e
           echo "=== Checking bundled plugins ==="
-          test -d ${lucifer-agent}/share/lucifer-agent/plugins || (echo "FAIL: plugins directory missing"; exit 1)
+          test -d ${neptune-agent}/share/neptune-agent/plugins || (echo "FAIL: plugins directory missing"; exit 1)
           echo "PASS: plugins directory exists"
 
-          test -f ${lucifer-agent}/share/lucifer-agent/plugins/platforms/irc/plugin.yaml || \
+          test -f ${neptune-agent}/share/neptune-agent/plugins/platforms/irc/plugin.yaml || \
             (echo "FAIL: irc plugin manifest missing"; exit 1)
           echo "PASS: irc plugin manifest present"
 
-          grep -q "LUCIFER_BUNDLED_PLUGINS" ${lucifer-agent}/bin/lucifer || \
-            (echo "FAIL: LUCIFER_BUNDLED_PLUGINS not in wrapper"; exit 1)
-          echo "PASS: LUCIFER_BUNDLED_PLUGINS set in wrapper"
+          grep -q "NEPTUNE_BUNDLED_PLUGINS" ${neptune-agent}/bin/neptune || \
+            (echo "FAIL: NEPTUNE_BUNDLED_PLUGINS not in wrapper"; exit 1)
+          echo "PASS: NEPTUNE_BUNDLED_PLUGINS set in wrapper"
 
           echo "=== All bundled plugins checks passed ==="
           mkdir -p $out
@@ -163,29 +163,29 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         # Verify bundled i18n locale catalogs are present and resolvable.
         # Regression for #23943 / #27632 / #35374 — sealed Nix venvs dropped
         # locales/, surfacing raw i18n keys like gateway.reset.header_default.
-        bundled-locales = pkgs.runCommand "lucifer-bundled-locales" { } ''
+        bundled-locales = pkgs.runCommand "neptune-bundled-locales" { } ''
           set -e
           echo "=== Checking bundled locales ==="
-          test -d ${lucifer-agent}/share/lucifer-agent/locales || (echo "FAIL: locales directory missing"; exit 1)
+          test -d ${neptune-agent}/share/neptune-agent/locales || (echo "FAIL: locales directory missing"; exit 1)
           echo "PASS: locales directory exists"
 
-          LOC_COUNT=$(find ${lucifer-agent}/share/lucifer-agent/locales -name "*.yaml" | wc -l)
+          LOC_COUNT=$(find ${neptune-agent}/share/neptune-agent/locales -name "*.yaml" | wc -l)
           test "$LOC_COUNT" -ge 16 || (echo "FAIL: expected >=16 catalogs, found $LOC_COUNT"; exit 1)
           echo "PASS: $LOC_COUNT locale catalogs found"
 
-          test -f ${lucifer-agent}/share/lucifer-agent/locales/en.yaml || (echo "FAIL: en.yaml missing"; exit 1)
+          test -f ${neptune-agent}/share/neptune-agent/locales/en.yaml || (echo "FAIL: en.yaml missing"; exit 1)
           echo "PASS: en.yaml present"
 
-          grep -q "LUCIFER_BUNDLED_LOCALES" ${lucifer-agent}/bin/lucifer || \
-            (echo "FAIL: LUCIFER_BUNDLED_LOCALES not in wrapper"; exit 1)
-          echo "PASS: LUCIFER_BUNDLED_LOCALES set in wrapper"
+          grep -q "NEPTUNE_BUNDLED_LOCALES" ${neptune-agent}/bin/neptune || \
+            (echo "FAIL: NEPTUNE_BUNDLED_LOCALES not in wrapper"; exit 1)
+          echo "PASS: NEPTUNE_BUNDLED_LOCALES set in wrapper"
 
-          echo "=== Rendering via the wrapper override (LUCIFER_BUNDLED_LOCALES) ==="
+          echo "=== Rendering via the wrapper override (NEPTUNE_BUNDLED_LOCALES) ==="
           export HOME=$(mktemp -d)
-          RENDERED=$(cd "$HOME" && LUCIFER_BUNDLED_LOCALES=${lucifer-agent}/share/lucifer-agent/locales \
-            ${luciferVenv}/bin/python3 -c "from agent import i18n; print(i18n.t('gateway.reset.header_default', lang='en'))")
+          RENDERED=$(cd "$HOME" && NEPTUNE_BUNDLED_LOCALES=${neptune-agent}/share/neptune-agent/locales \
+            ${neptuneVenv}/bin/python3 -c "from agent import i18n; print(i18n.t('gateway.reset.header_default', lang='en'))")
           echo "rendered: $RENDERED"
-          test "$RENDERED" != "gateway.reset.header_default" || (echo "FAIL: i18n returned the raw key with LUCIFER_BUNDLED_LOCALES set"; exit 1)
+          test "$RENDERED" != "gateway.reset.header_default" || (echo "FAIL: i18n returned the raw key with NEPTUNE_BUNDLED_LOCALES set"; exit 1)
           echo "PASS: i18n renders a human string via the wrapper override"
 
           # Defense-in-depth check: the sealed venv must ALSO resolve catalogs
@@ -194,12 +194,12 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
           # the wrapper override above would mask the regression at runtime while
           # `pip install`/other sealed paths silently break — this catches it.
           echo "=== Rendering WITHOUT the env var (data-files materialization) ==="
-          BARE_DIR=$(cd "$HOME" && ${luciferVenv}/bin/python3 -c "from agent import i18n; print(i18n._locales_dir())")
-          BARE=$(cd "$HOME" && ${luciferVenv}/bin/python3 -c "from agent import i18n; print(i18n.t('gateway.reset.header_default', lang='en'))")
+          BARE_DIR=$(cd "$HOME" && ${neptuneVenv}/bin/python3 -c "from agent import i18n; print(i18n._locales_dir())")
+          BARE=$(cd "$HOME" && ${neptuneVenv}/bin/python3 -c "from agent import i18n; print(i18n.t('gateway.reset.header_default', lang='en'))")
           echo "resolved dir (no env var): $BARE_DIR"
           echo "rendered: $BARE"
           test "$BARE" != "gateway.reset.header_default" || \
-            (echo "FAIL: sealed venv could not resolve locales without LUCIFER_BUNDLED_LOCALES — data-files materialization regressed"; exit 1)
+            (echo "FAIL: sealed venv could not resolve locales without NEPTUNE_BUNDLED_LOCALES — data-files materialization regressed"; exit 1)
           echo "PASS: sealed venv resolves locales via data-files without the env var"
 
           echo "=== All bundled locales checks passed ==="
@@ -208,65 +208,65 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         '';
 
         # Verify bundled TUI is present and compiled
-        bundled-tui = pkgs.runCommand "lucifer-bundled-tui" { } ''
+        bundled-tui = pkgs.runCommand "neptune-bundled-tui" { } ''
           set -e
           echo "=== Checking bundled TUI ==="
-          test -d ${lucifer-agent}/ui-tui || (echo "FAIL: ui-tui directory missing"; exit 1)
+          test -d ${neptune-agent}/ui-tui || (echo "FAIL: ui-tui directory missing"; exit 1)
           echo "PASS: ui-tui directory exists"
 
-          test -f ${lucifer-agent}/ui-tui/dist/entry.js || (echo "FAIL: compiled entry.js missing"; exit 1)
+          test -f ${neptune-agent}/ui-tui/dist/entry.js || (echo "FAIL: compiled entry.js missing"; exit 1)
           echo "PASS: compiled entry.js present"
 
           # self-contained bundle; no runtime node_modules expected
 
-          grep -q "LUCIFER_TUI_DIR" ${lucifer-agent}/bin/lucifer || \
-            (echo "FAIL: LUCIFER_TUI_DIR not in wrapper"; exit 1)
-          echo "PASS: LUCIFER_TUI_DIR set in wrapper"
+          grep -q "NEPTUNE_TUI_DIR" ${neptune-agent}/bin/neptune || \
+            (echo "FAIL: NEPTUNE_TUI_DIR not in wrapper"; exit 1)
+          echo "PASS: NEPTUNE_TUI_DIR set in wrapper"
 
           echo "=== All bundled TUI checks passed ==="
           mkdir -p $out
           echo "ok" > $out/result
         '';
 
-        # Verify LUCIFER_NODE is set in wrapper and points to Node 20+
+        # Verify NEPTUNE_NODE is set in wrapper and points to Node 20+
         # (string-width uses the /v regex flag which requires Node 20+)
-        lucifer-node = pkgs.runCommand "lucifer-node-version" { } ''
+        neptune-node = pkgs.runCommand "neptune-node-version" { } ''
           set -e
-          echo "=== Checking LUCIFER_NODE in wrapper ==="
-          grep -q "LUCIFER_NODE" ${lucifer-agent}/bin/lucifer || \
-            (echo "FAIL: LUCIFER_NODE not set in wrapper"; exit 1)
-          echo "PASS: LUCIFER_NODE present in wrapper"
+          echo "=== Checking NEPTUNE_NODE in wrapper ==="
+          grep -q "NEPTUNE_NODE" ${neptune-agent}/bin/neptune || \
+            (echo "FAIL: NEPTUNE_NODE not set in wrapper"; exit 1)
+          echo "PASS: NEPTUNE_NODE present in wrapper"
 
-          LUCIFER_NODE=$(sed -n "s/^export LUCIFER_NODE='\(.*\)'/\1/p" ${lucifer-agent}/bin/lucifer)
-          test -x "$LUCIFER_NODE" || (echo "FAIL: LUCIFER_NODE=$LUCIFER_NODE not executable"; exit 1)
-          echo "PASS: LUCIFER_NODE executable at $LUCIFER_NODE"
+          NEPTUNE_NODE=$(sed -n "s/^export NEPTUNE_NODE='\(.*\)'/\1/p" ${neptune-agent}/bin/neptune)
+          test -x "$NEPTUNE_NODE" || (echo "FAIL: NEPTUNE_NODE=$NEPTUNE_NODE not executable"; exit 1)
+          echo "PASS: NEPTUNE_NODE executable at $NEPTUNE_NODE"
 
-          NODE_MAJOR=$("$LUCIFER_NODE" --version | sed 's/^v//' | cut -d. -f1)
+          NODE_MAJOR=$("$NEPTUNE_NODE" --version | sed 's/^v//' | cut -d. -f1)
           test "$NODE_MAJOR" -ge 20 || \
             (echo "FAIL: Node v$NODE_MAJOR < 20, TUI needs /v regex flag support"; exit 1)
           echo "PASS: Node v$NODE_MAJOR >= 20"
 
-          echo "=== All LUCIFER_NODE checks passed ==="
+          echo "=== All NEPTUNE_NODE checks passed ==="
           mkdir -p $out
           echo "ok" > $out/result
         '';
 
-        # Verify LUCIFER_MANAGED guard works on all mutation commands
-        managed-guard = pkgs.runCommand "lucifer-managed-guard" { } ''
+        # Verify NEPTUNE_MANAGED guard works on all mutation commands
+        managed-guard = pkgs.runCommand "neptune-managed-guard" { } ''
           set -e
           export HOME=$(mktemp -d)
 
           check_blocked() {
             local label="$1"
             shift
-            OUTPUT=$(LUCIFER_MANAGED=true "$@" 2>&1 || true)
+            OUTPUT=$(NEPTUNE_MANAGED=true "$@" 2>&1 || true)
             echo "$OUTPUT" | grep -q "managed by NixOS" || (echo "FAIL: $label not guarded"; echo "$OUTPUT"; exit 1)
             echo "PASS: $label blocked in managed mode"
           }
 
-          echo "=== Checking LUCIFER_MANAGED guards ==="
-          check_blocked "config set" ${lucifer-agent}/bin/lucifer config set model foo
-          check_blocked "config edit" ${lucifer-agent}/bin/lucifer config edit
+          echo "=== Checking NEPTUNE_MANAGED guards ==="
+          check_blocked "config set" ${neptune-agent}/bin/neptune config set model foo
+          check_blocked "config edit" ${neptune-agent}/bin/neptune config edit
 
           echo "=== All guard checks passed ==="
           mkdir -p $out
@@ -276,23 +276,23 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         # Verify extraPythonPackages PYTHONPATH injection
         extra-python-packages = let
           testPkg = pkgs.python312Packages.pyfiglet;
-          luciferWithExtra = lucifer-agent.override {
+          neptuneWithExtra = neptune-agent.override {
             extraPythonPackages = [ testPkg ];
           };
-        in pkgs.runCommand "lucifer-extra-python-packages" { } ''
+        in pkgs.runCommand "neptune-extra-python-packages" { } ''
           set -e
           echo "=== Checking extraPythonPackages PYTHONPATH injection ==="
 
-          grep -q "PYTHONPATH" ${luciferWithExtra}/bin/lucifer || \
+          grep -q "PYTHONPATH" ${neptuneWithExtra}/bin/neptune || \
             (echo "FAIL: PYTHONPATH not in wrapper"; exit 1)
           echo "PASS: PYTHONPATH present in wrapper"
 
-          grep -q "${testPkg}" ${luciferWithExtra}/bin/lucifer || \
+          grep -q "${testPkg}" ${neptuneWithExtra}/bin/neptune || \
             (echo "FAIL: test package path not in PYTHONPATH"; exit 1)
           echo "PASS: test package path found in wrapper"
 
           echo "=== Checking base package has no PYTHONPATH ==="
-          if grep -q "PYTHONPATH" ${lucifer-agent}/bin/lucifer; then
+          if grep -q "PYTHONPATH" ${neptune-agent}/bin/neptune; then
             echo "FAIL: base package should not have PYTHONPATH"; exit 1
           fi
           echo "PASS: base package clean"
@@ -304,18 +304,18 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
 
         # Verify extraDependencyGroups passes through to python.nix
         extra-dependency-groups = let
-          luciferWithGroups = lucifer-agent.override {
+          neptuneWithGroups = neptune-agent.override {
             extraDependencyGroups = [ "honcho" ];
           };
-        in pkgs.runCommand "lucifer-extra-dependency-groups" { } ''
+        in pkgs.runCommand "neptune-extra-dependency-groups" { } ''
           set -e
           echo "=== Checking extraDependencyGroups override evaluates ==="
 
           # Eval-only: verify the override produces valid derivation paths
           # without building the full venv (which is expensive and redundant
           # since the mechanism is just list concatenation into python.nix).
-          echo "derivation: ${luciferWithGroups}"
-          echo "venv: ${luciferWithGroups.luciferVenv}"
+          echo "derivation: ${neptuneWithGroups}"
+          echo "venv: ${neptuneWithGroups.neptuneVenv}"
           echo "PASS: extraDependencyGroups override evaluates cleanly"
 
           echo "=== All extraDependencyGroups checks passed ==="
@@ -326,10 +326,10 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
         # Regression guard: messaging deps live outside [all], so the
         # #messaging variant must actually ship discord.py — otherwise
         # `nix profile install .#messaging` regresses to the broken default.
-        messaging-variant = pkgs.runCommand "lucifer-messaging-variant" { } ''
+        messaging-variant = pkgs.runCommand "neptune-messaging-variant" { } ''
           set -e
           echo "=== Checking discord.py importable from messaging variant ==="
-          ${self'.packages.messaging.luciferVenv}/bin/python3 -c \
+          ${self'.packages.messaging.neptuneVenv}/bin/python3 -c \
             "import discord; print(discord.__version__)"
           echo "PASS: discord.py importable from messaging variant venv"
           mkdir -p $out
@@ -396,7 +396,7 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
                 - USER_VAR
           '';
 
-        in pkgs.runCommand "lucifer-config-roundtrip" {
+        in pkgs.runCommand "neptune-config-roundtrip" {
           nativeBuildInputs = [ pkgs.jq ];
         } ''
           set -e
@@ -407,12 +407,12 @@ json.dump(sorted(leaf_paths(DEFAULT_CONFIG)), sys.stdout, indent=2)
 
           # Helper: run merge then load with Python, output merged JSON
           merge_and_load() {
-            local lucifer_home="$1"
-            export LUCIFER_HOME="$lucifer_home"
-            ${configMergeScript} ${nixSettings} "$lucifer_home/config.yaml"
-            ${luciferVenv}/bin/python3 -c '
+            local neptune_home="$1"
+            export NEPTUNE_HOME="$neptune_home"
+            ${configMergeScript} ${nixSettings} "$neptune_home/config.yaml"
+            ${neptuneVenv}/bin/python3 -c '
 import json, sys
-from lucifer_cli.config import load_config
+from neptune_cli.config import load_config
 json.dump(load_config(), sys.stdout, default=str)
 '
           }

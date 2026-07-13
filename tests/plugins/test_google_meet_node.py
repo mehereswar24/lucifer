@@ -18,10 +18,10 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolate_home(tmp_path, monkeypatch):
-    lucifer_home = tmp_path / ".lucifer"
-    lucifer_home.mkdir()
-    monkeypatch.setenv("LUCIFER_HOME", str(lucifer_home))
-    yield lucifer_home
+    neptune_home = tmp_path / ".neptune"
+    neptune_home.mkdir()
+    monkeypatch.setenv("NEPTUNE_HOME", str(neptune_home))
+    yield neptune_home
 
 
 # ---------------------------------------------------------------------------
@@ -211,14 +211,14 @@ def test_registry_resolve_by_name(tmp_path):
     assert r.resolve("ghost") is None
 
 
-def test_registry_defaults_to_lucifer_home(tmp_path, monkeypatch):
+def test_registry_defaults_to_neptune_home(tmp_path, monkeypatch):
     from plugins.google_meet.node.registry import NodeRegistry
 
-    # _isolate_home already set LUCIFER_HOME to tmp_path/.lucifer; the
+    # _isolate_home already set NEPTUNE_HOME to tmp_path/.neptune; the
     # registry default path must live inside that tree.
     r = NodeRegistry()
     r.add("x", "ws://x", "t")
-    expected = Path(tmp_path) / ".lucifer" / "workspace" / "meetings" / "nodes.json"
+    expected = Path(tmp_path) / ".neptune" / "workspace" / "meetings" / "nodes.json"
     assert expected.is_file()
 
 
@@ -629,7 +629,7 @@ def test_cli_status_pings_via_node_client(capsys, monkeypatch):
             assert token == "tok"
 
         def ping(self):
-            return {"type": "pong", "display_name": "lucifer-meet-node"}
+            return {"type": "pong", "display_name": "neptune-meet-node"}
 
     monkeypatch.setattr(node_cli, "NodeClient", _FakeClient)
 

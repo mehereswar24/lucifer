@@ -7,14 +7,14 @@ import type {
   ToolsetInfo,
   ToolsetProvider,
 } from "@/lib/api";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Switch } from "@nous-research/ui/ui/components/switch";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Toast } from "@nous-research/ui/ui/components/toast";
+import { useToast } from "@neptune-research/ui/hooks/use-toast";
+import { Button } from "@neptune-research/ui/ui/components/button";
+import { Input } from "@neptune-research/ui/ui/components/input";
+import { Label } from "@neptune-research/ui/ui/components/label";
+import { Badge } from "@neptune-research/ui/ui/components/badge";
+import { Switch } from "@neptune-research/ui/ui/components/switch";
+import { Spinner } from "@neptune-research/ui/ui/components/spinner";
+import { Toast } from "@neptune-research/ui/ui/components/toast";
 import { cn, themedBody } from "@/lib/utils";
 
 interface Props {
@@ -30,7 +30,7 @@ interface Props {
 
 /**
  * Full configuration surface for a single toolset's backends — the dashboard
- * equivalent of selecting a toolset in the `lucifer tools` curses UI: toggle
+ * equivalent of selecting a toolset in the `neptune tools` curses UI: toggle
  * the toolset on/off, pick a provider, enter API keys, and run a provider's
  * post-setup install hook (npm/pip/binary) with a live log tail.
  */
@@ -299,7 +299,7 @@ export function ToolsetConfigDrawer({ toolset, profile, onClose, onChanged }: Pr
                       )}
                       {provider.requires_nous_auth && (
                         <Badge tone="outline" className="text-xs">
-                          Nous Portal
+                          Neptune Portal
                         </Badge>
                       )}
                     </div>

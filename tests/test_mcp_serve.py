@@ -1,5 +1,5 @@
 """
-Tests for mcp_serve — Lucifer MCP server.
+Tests for mcp_serve — Neptune MCP server.
 
 Three layers of tests:
 1. Unit tests — helpers, content extraction, attachment parsing
@@ -25,12 +25,12 @@ import pytest
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(autouse=True)
-def _isolate_lucifer_home(tmp_path, monkeypatch):
-    """Redirect LUCIFER_HOME to a temp directory."""
-    monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+def _isolate_neptune_home(tmp_path, monkeypatch):
+    """Redirect NEPTUNE_HOME to a temp directory."""
+    monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
     try:
-        import lucifer_constants
-        monkeypatch.setattr(lucifer_constants, "get_lucifer_home", lambda: tmp_path)
+        import neptune_constants
+        monkeypatch.setattr(neptune_constants, "get_neptune_home", lambda: tmp_path)
     except (ImportError, AttributeError):
         pass
     return tmp_path
@@ -122,7 +122,7 @@ def populated_sessions_dir(sessions_dir, sample_sessions):
 
 
 def _create_test_db(db_path, session_id, messages):
-    """Create a minimal SQLite DB mimicking lucifer_state schema."""
+    """Create a minimal SQLite DB mimicking neptune_state schema."""
     conn = sqlite3.connect(str(db_path))
     conn.execute("""
         CREATE TABLE IF NOT EXISTS sessions (
@@ -1004,13 +1004,13 @@ class TestCliIntegration:
         assert args.verbose is True
 
     def test_dispatcher_routes_serve(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("LUCIFER_HOME", str(tmp_path))
+        monkeypatch.setenv("NEPTUNE_HOME", str(tmp_path))
         mock_run = MagicMock()
         monkeypatch.setattr("mcp_serve.run_mcp_server", mock_run)
 
         import argparse
         args = argparse.Namespace(mcp_action="serve", verbose=True)
-        from lucifer_cli.mcp_config import mcp_command
+        from neptune_cli.mcp_config import mcp_command
         mcp_command(args)
         mock_run.assert_called_once_with(verbose=True)
 
@@ -1251,8 +1251,8 @@ class TestEventBridgePollE2E:
         sessions_dir.mkdir()
         monkeypatch.setattr(mcp_serve, "_get_sessions_dir", lambda: sessions_dir)
 
-        # _poll_once reads <LUCIFER_HOME>/state.db for its mtime gate; the autouse
-        # fixture points LUCIFER_HOME at tmp_path.
+        # _poll_once reads <NEPTUNE_HOME>/state.db for its mtime gate; the autouse
+        # fixture points NEPTUNE_HOME at tmp_path.
         db_path = tmp_path / "state.db"
         db_path.write_text("placeholder")
 

@@ -1,8 +1,8 @@
-import { isGatewayReauthRequired, resolveGatewayWsUrl } from '@lucifer/shared'
+import { isGatewayReauthRequired, resolveGatewayWsUrl } from '@neptune/shared'
 import { useEffect, useRef } from 'react'
 
-import type { LuciferConnection } from '@/global'
-import { LuciferGateway } from '@/lucifer'
+import type { NeptuneConnection } from '@/global'
+import { NeptuneGateway } from '@/neptune'
 import { translateNow } from '@/i18n'
 import { desktopDefaultCwd } from '@/lib/desktop-fs'
 import {
@@ -38,7 +38,7 @@ import {
   setCurrentCwd,
   setSessionsLoading
 } from '@/store/session'
-import type { RpcEvent } from '@/types/lucifer'
+import type { RpcEvent } from '@/types/neptune'
 
 // After this many consecutive failed reconnects (≈45s with the 1→15s backoff)
 // raise a recoverable boot error. Otherwise a dropped remote gateway loops the
@@ -50,10 +50,10 @@ const RECONNECT_ESCALATE_AFTER = 6
 interface GatewayBootOptions {
   handleGatewayEvent: (event: RpcEvent) => void
   onConnectionReady: (
-    connection: Awaited<ReturnType<NonNullable<typeof window.luciferDesktop>['getConnection']>> | null
+    connection: Awaited<ReturnType<NonNullable<typeof window.neptuneDesktop>['getConnection']>> | null
   ) => void
-  onGatewayReady: (gateway: LuciferGateway | null) => void
-  refreshLuciferConfig: () => Promise<void>
+  onGatewayReady: (gateway: NeptuneGateway | null) => void
+  refreshNeptuneConfig: () => Promise<void>
   refreshSessions: () => Promise<void>
 }
 
@@ -61,14 +61,14 @@ export function useGatewayBoot({
   handleGatewayEvent,
   onConnectionReady,
   onGatewayReady,
-  refreshLuciferConfig,
+  refreshNeptuneConfig,
   refreshSessions
 }: GatewayBootOptions) {
   const callbacksRef = useRef({
     handleGatewayEvent,
     onConnectionReady,
     onGatewayReady,
-    refreshLuciferConfig,
+    refreshNeptuneConfig,
     refreshSessions
   })
 
@@ -76,15 +76,15 @@ export function useGatewayBoot({
     handleGatewayEvent,
     onConnectionReady,
     onGatewayReady,
-    refreshLuciferConfig,
+    refreshNeptuneConfig,
     refreshSessions
   }
 
   useEffect(() => {
     let cancelled = false
-    const desktop = window.luciferDesktop
+    const desktop = window.neptuneDesktop
 
-    const publish = (next: LuciferConnection | null) => {
+    const publish = (next: NeptuneConnection | null) => {
       callbacksRef.current.onConnectionReady(next)
       setConnection(next)
     }
@@ -99,7 +99,7 @@ export function useGatewayBoot({
     // --- Reconnect-after-sleep machinery -------------------------------------
     // macOS sleep silently drops the renderer's WebSocket. The backend Python
     // process keeps running, but nothing re-opened the socket on wake, so the
-    // composer stayed disabled forever on "Starting Lucifer...". Once the
+    // composer stayed disabled forever on "Starting Neptune...". Once the
     // initial boot succeeds we treat any non-open state as recoverable and
     // reconnect with backoff, and we nudge a reconnect on the OS/browser
     // signals that fire around wake (power resume, network online, the window
@@ -141,7 +141,7 @@ export function useGatewayBoot({
         // remote backend can become unreachable, but it has no child process
         // whose 'exit' would clear the main process's cached descriptor — without
         // this the renderer re-dials the same dead endpoint forever and stays on
-        // "Starting Lucifer…". The probe is a no-op for a healthy or local backend.
+        // "Starting Neptune…". The probe is a no-op for a healthy or local backend.
         await desktop.revalidateConnection?.().catch(() => undefined)
 
         const conn = await desktop.getConnection($activeGatewayProfile.get())
@@ -154,7 +154,7 @@ export function useGatewayBoot({
         // Re-mint the WS URL before reconnecting. OAuth tickets are single-use
         // with a short TTL, so the ticket baked into the cached conn.wsUrl is
         // dead on every reconnect after the initial boot — reusing it surfaces
-        // as an opaque "Could not connect to Lucifer gateway". resolveGatewayWsUrl
+        // as an opaque "Could not connect to Neptune gateway". resolveGatewayWsUrl
         // mints a fresh ticket (or throws a reauth error in OAuth mode rather
         // than connecting with a stale one). For local/token gateways the URL
         // carries a long-lived token and the re-mint is a cheap no-op.
@@ -167,7 +167,7 @@ export function useGatewayBoot({
 
         reconnectAttempt = 0
         // Resync state that may have moved on the backend while we were asleep.
-        await callbacksRef.current.refreshLuciferConfig().catch(() => undefined)
+        await callbacksRef.current.refreshNeptuneConfig().catch(() => undefined)
         await callbacksRef.current.refreshSessions().catch(() => undefined)
       } catch (err) {
         // OAuth session expired mid-reconnect: surface the actionable "sign in
@@ -233,7 +233,7 @@ export function useGatewayBoot({
       progress: 6
     })
 
-    const gateway = new LuciferGateway()
+    const gateway = new NeptuneGateway()
     callbacksRef.current.onGatewayReady(gateway)
     setPrimaryGateway(gateway, normalizeProfileKey($activeGatewayProfile.get()))
     // Secondary (background-profile) sockets funnel into the same handler.
@@ -383,7 +383,7 @@ export function useGatewayBoot({
           setCurrentBranch(remoteDefault.branch || '')
         }
 
-        await callbacksRef.current.refreshLuciferConfig()
+        await callbacksRef.current.refreshNeptuneConfig()
 
         if (cancelled) {
           return

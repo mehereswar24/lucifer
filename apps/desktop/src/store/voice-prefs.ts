@@ -1,6 +1,6 @@
 import { atom } from 'nanostores'
 
-import { getLuciferConfigRecord, saveLuciferConfig } from '@/lucifer'
+import { getNeptuneConfigRecord, saveNeptuneConfig } from '@/neptune'
 
 // "Read replies aloud" — mirrors the canonical `voice.auto_tts` config key (also
 // in Settings → Voice, honored by the messaging gateway) so the composer toggle
@@ -27,10 +27,10 @@ export async function setAutoSpeakReplies(enabled: boolean): Promise<void> {
   $autoSpeakReplies.set(enabled)
 
   try {
-    const record = await getLuciferConfigRecord()
+    const record = await getNeptuneConfigRecord()
     const voice = record.voice && typeof record.voice === 'object' ? (record.voice as Record<string, unknown>) : {}
 
-    await saveLuciferConfig({ ...record, voice: { ...voice, auto_tts: enabled } })
+    await saveNeptuneConfig({ ...record, voice: { ...voice, auto_tts: enabled } })
   } catch (error) {
     $autoSpeakReplies.set(previous)
     throw error

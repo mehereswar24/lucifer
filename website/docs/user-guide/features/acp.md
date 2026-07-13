@@ -1,12 +1,12 @@
 ---
 sidebar_position: 11
 title: "ACP Editor Integration"
-description: "Use Lucifer Agent inside ACP-compatible editors such as VS Code, Zed, and JetBrains"
+description: "Use Neptune Agent inside ACP-compatible editors such as VS Code, Zed, and JetBrains"
 ---
 
 # ACP Editor Integration
 
-Lucifer Agent can run as an ACP server, letting ACP-compatible editors talk to Lucifer over stdio and render:
+Neptune Agent can run as an ACP server, letting ACP-compatible editors talk to Neptune over stdio and render:
 
 - chat messages
 - tool activity
@@ -15,11 +15,11 @@ Lucifer Agent can run as an ACP server, letting ACP-compatible editors talk to L
 - approval prompts
 - streamed thinking / response chunks
 
-ACP is a good fit when you want Lucifer to behave like an editor-native coding agent instead of a standalone CLI or messaging bot.
+ACP is a good fit when you want Neptune to behave like an editor-native coding agent instead of a standalone CLI or messaging bot.
 
-## What Lucifer exposes in ACP mode
+## What Neptune exposes in ACP mode
 
-Lucifer runs with a curated `lucifer-acp` toolset designed for editor workflows. It includes:
+Neptune runs with a curated `neptune-acp` toolset designed for editor workflows. It includes:
 
 - file tools: `read_file`, `write_file`, `patch`, `search_files`
 - terminal tools: `terminal`, `process`
@@ -33,7 +33,7 @@ It intentionally excludes things that do not fit typical editor UX, such as mess
 
 ## Installation
 
-Install Lucifer normally, then add the ACP extra:
+Install Neptune normally, then add the ACP extra:
 
 ```bash
 pip install -e '.[acp]'
@@ -41,41 +41,41 @@ pip install -e '.[acp]'
 
 This installs the `agent-client-protocol` dependency and enables:
 
-- `lucifer acp`
-- `lucifer-acp`
+- `neptune acp`
+- `neptune-acp`
 - `python -m acp_adapter`
 
-For Zed registry installs, Zed launches Lucifer through the official ACP Registry entry. That entry uses a `uvx` distribution that runs:
+For Zed registry installs, Zed launches Neptune through the official ACP Registry entry. That entry uses a `uvx` distribution that runs:
 
 ```bash
-uvx --from 'lucifer-agent[acp]==<version>' lucifer-acp
+uvx --from 'neptune-agent[acp]==<version>' neptune-acp
 ```
 
 Make sure `uv` is available on `PATH` before using the registry install path.
 
 ## Launching the ACP server
 
-Any of the following starts Lucifer in ACP mode:
+Any of the following starts Neptune in ACP mode:
 
 ```bash
-lucifer acp
+neptune acp
 ```
 
 ```bash
-lucifer-acp
+neptune-acp
 ```
 
 ```bash
 python -m acp_adapter
 ```
 
-Lucifer logs to stderr so stdout remains reserved for ACP JSON-RPC traffic.
+Neptune logs to stderr so stdout remains reserved for ACP JSON-RPC traffic.
 
 For non-interactive checks:
 
 ```bash
-lucifer acp --version
-lucifer acp --check
+neptune acp --version
+neptune acp --check
 ```
 
 ### Browser tools (optional)
@@ -85,16 +85,16 @@ Browser tools (`browser_navigate`, `browser_click`, etc.) depend on the
 wheel. Install them with:
 
 ```bash
-lucifer acp --setup-browser           # interactive (prompts before ~400 MB download)
-lucifer acp --setup-browser --yes     # accept the download non-interactively
+neptune acp --setup-browser           # interactive (prompts before ~400 MB download)
+neptune acp --setup-browser --yes     # accept the download non-interactively
 ```
 
-This is the standalone command. The Zed registry's terminal-auth flow (`lucifer acp --setup`) also offers the browser bootstrap as a follow-up question after model selection, so most users never need to run `--setup-browser` directly.
+This is the standalone command. The Zed registry's terminal-auth flow (`neptune acp --setup`) also offers the browser bootstrap as a follow-up question after model selection, so most users never need to run `--setup-browser` directly.
 
 What it does:
 
-- Installs Node.js 22 LTS into `~/.lucifer/node/` if missing
-- `npm install -g agent-browser @askjo/camofox-browser` into that prefix (no sudo needed — `npm`'s `--prefix` points at the user-writable Lucifer-managed Node)
+- Installs Node.js 22 LTS into `~/.neptune/node/` if missing
+- `npm install -g agent-browser @askjo/camofox-browser` into that prefix (no sudo needed — `npm`'s `--prefix` points at the user-writable Neptune-managed Node)
 - Installs Playwright Chromium, or uses a detected system Chrome/Chromium when available
 
 The bootstrap is idempotent — re-running it is fast and skips work that's already done.
@@ -108,16 +108,16 @@ Install the [ACP Client](https://marketplace.visualstudio.com/items?itemName=for
 To connect:
 
 1. Open the ACP Client panel from the Activity Bar.
-2. Select **Lucifer Agent** from the built-in agent list.
+2. Select **Neptune Agent** from the built-in agent list.
 3. Connect and start chatting.
 
-If you want to define Lucifer manually, add it through VS Code settings under `acp.agents`:
+If you want to define Neptune manually, add it through VS Code settings under `acp.agents`:
 
 ```json
 {
   "acp.agents": {
-    "Lucifer Agent": {
-      "command": "lucifer",
+    "Neptune Agent": {
+      "command": "neptune",
       "args": ["acp"]
     }
   }
@@ -130,22 +130,22 @@ Zed v0.221.x and newer installs external agents through the official ACP Registr
 
 1. Open the Agent Panel.
 2. Click **Add Agent**, or run the `zed: acp registry` command.
-3. Search for **Lucifer Agent**.
-4. Install it and start a new Lucifer external-agent thread.
+3. Search for **Neptune Agent**.
+4. Install it and start a new Neptune external-agent thread.
 
 Prerequisites:
 
-- Configure Lucifer provider credentials first with `lucifer model`, or set them in `~/.lucifer/.env` / `~/.lucifer/config.yaml`.
-- Install `uv` so the registry launcher can run `uvx --from 'lucifer-agent[acp]==<version>' lucifer-acp`.
+- Configure Neptune provider credentials first with `neptune model`, or set them in `~/.neptune/.env` / `~/.neptune/config.yaml`.
+- Install `uv` so the registry launcher can run `uvx --from 'neptune-agent[acp]==<version>' neptune-acp`.
 
 For local development before the registry entry is available, use a custom agent server in Zed settings:
 
 ```json
 {
   "agent_servers": {
-    "lucifer-agent": {
+    "neptune-agent": {
       "type": "custom",
-      "command": "lucifer",
+      "command": "neptune",
       "args": ["acp"]
     }
   }
@@ -157,38 +157,38 @@ For local development before the registry entry is available, use a custom agent
 Use an ACP-compatible plugin and point it at:
 
 ```text
-/path/to/lucifer-agent/acp_registry
+/path/to/neptune-agent/acp_registry
 ```
 
 ## Registry manifest
 
-The source copy of Lucifer' official ACP Registry metadata lives at:
+The source copy of Neptune' official ACP Registry metadata lives at:
 
 ```text
 acp_registry/agent.json
 acp_registry/icon.svg
 ```
 
-The upstream registry PR copies those files into the top-level `lucifer-agent/` directory in `agentclientprotocol/registry`.
+The upstream registry PR copies those files into the top-level `neptune-agent/` directory in `agentclientprotocol/registry`.
 
-The registry entry uses a `uvx` distribution that points directly at the `lucifer-agent` PyPI release:
+The registry entry uses a `uvx` distribution that points directly at the `neptune-agent` PyPI release:
 
 ```text
-uvx --from 'lucifer-agent[acp]==<version>' lucifer-acp
+uvx --from 'neptune-agent[acp]==<version>' neptune-acp
 ```
 
 The registry CI verifies that the pinned version exists on PyPI, so the manifest's `version` and uvx `package` pin must always match `pyproject.toml`. `scripts/release.py` keeps them in lockstep automatically.
 
 ## Configuration and credentials
 
-ACP mode uses the same Lucifer configuration as the CLI:
+ACP mode uses the same Neptune configuration as the CLI:
 
-- `~/.lucifer/.env`
-- `~/.lucifer/config.yaml`
-- `~/.lucifer/skills/`
-- `~/.lucifer/state.db`
+- `~/.neptune/.env`
+- `~/.neptune/config.yaml`
+- `~/.neptune/skills/`
+- `~/.neptune/state.db`
 
-Provider resolution uses Lucifer' normal runtime resolver, so ACP inherits the currently configured provider and credentials. Lucifer also advertises a terminal auth method (`--setup`) for first-run registry clients; this opens Lucifer' interactive model/provider setup.
+Provider resolution uses Neptune' normal runtime resolver, so ACP inherits the currently configured provider and credentials. Neptune also advertises a terminal auth method (`--setup`) for first-run registry clients; this opens Neptune' interactive model/provider setup.
 
 ## Session behavior
 
@@ -202,11 +202,11 @@ Each session stores:
 - current conversation history
 - cancel event
 
-The underlying `AIAgent` still uses Lucifer' normal persistence/logging paths, but ACP `list/load/resume/fork` are scoped to the currently running ACP server process.
+The underlying `AIAgent` still uses Neptune' normal persistence/logging paths, but ACP `list/load/resume/fork` are scoped to the currently running ACP server process.
 
 ## Working directory behavior
 
-ACP sessions bind the editor's cwd to the Lucifer task ID so file and terminal tools run relative to the editor workspace, not the server process cwd.
+ACP sessions bind the editor's cwd to the Neptune task ID so file and terminal tools run relative to the editor workspace, not the server process cwd.
 
 ## Approvals
 
@@ -226,12 +226,12 @@ ACP exposes a third tier between *allow once* and *allow always*: **Allow for se
 |---|---|---|---|
 | `allow_once` | Allow once | This one tool call | No |
 | `allow_session` | Allow for session | All matching calls in this ACP session | No — cleared when the session ends |
-| `allow_always` | Allow always | All future sessions | Yes (written to the Lucifer permanent allowlist) |
+| `allow_always` | Allow always | All future sessions | Yes (written to the Neptune permanent allowlist) |
 | `deny` | Deny | This one tool call | No |
 
 `allow_session` is the right default for an editor workflow where you trust an agent for the duration of a task but don't want to grant a long-lived allowlist entry. The safety trade-off is straightforward: the broader the scope, the less the editor will interrupt you, and the more damage a misbehaving agent (or prompt injection) can do before you notice. Start with `allow_once` for unfamiliar commands; promote to `allow_session` once you've seen the agent run the same pattern correctly a few times; reserve `allow_always` for truly idempotent commands you trust forever (e.g. `git status`).
 
-The ACP bridge maps these options onto Lucifer' internal approval semantics — `allow_always` writes a permanent allowlist entry the same way the CLI does, while `allow_session` only affects the in-process approval cache for the current ACP session.
+The ACP bridge maps these options onto Neptune' internal approval semantics — `allow_always` writes a permanent allowlist entry the same way the CLI does, while `allow_session` only affects the in-process approval cache for the current ACP session.
 
 ## Troubleshooting
 
@@ -239,9 +239,9 @@ The ACP bridge maps these options onto Lucifer' internal approval semantics — 
 
 Check:
 
-- In Zed, open the ACP Registry with `zed: acp registry` and search for **Lucifer Agent**.
-- For manual/local development, verify the custom `agent_servers` command points to `lucifer acp`.
-- Lucifer is installed and on your PATH.
+- In Zed, open the ACP Registry with `zed: acp registry` and search for **Neptune Agent**.
+- For manual/local development, verify the custom `agent_servers` command points to `neptune acp`.
+- Neptune is installed and on your PATH.
 - The ACP extra is installed (`pip install -e '.[acp]'`).
 - `uv` is installed if launching from the official Zed registry entry.
 
@@ -250,25 +250,25 @@ Check:
 Try these checks:
 
 ```bash
-lucifer acp --version
-lucifer acp --check
-lucifer doctor
-lucifer status
+neptune acp --version
+neptune acp --check
+neptune doctor
+neptune status
 ```
 
 ### Missing credentials
 
-ACP mode uses Lucifer' existing provider setup. Configure credentials with:
+ACP mode uses Neptune' existing provider setup. Configure credentials with:
 
 ```bash
-lucifer model
+neptune model
 ```
 
-or by editing `~/.lucifer/.env`. Registry clients can also trigger Lucifer' terminal auth flow, which runs the same interactive provider/model setup.
+or by editing `~/.neptune/.env`. Registry clients can also trigger Neptune' terminal auth flow, which runs the same interactive provider/model setup.
 
 ### Zed registry launcher cannot find uv
 
-Install `uv` from the official uv installation docs, then retry the Lucifer Agent thread from Zed.
+Install `uv` from the official uv installation docs, then retry the Neptune Agent thread from Zed.
 
 ## See also
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SessionInfo } from '@/lucifer'
+import type { SessionInfo } from '@/neptune'
 
 import { sameCronSignature } from './desktop-controller-utils'
 

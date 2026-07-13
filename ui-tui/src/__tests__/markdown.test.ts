@@ -1,6 +1,6 @@
 import { PassThrough } from 'stream'
 
-import { Box, renderSync } from '@lucifer/ink'
+import { Box, renderSync } from '@neptune/ink'
 import React from 'react'
 import { describe, expect, it } from 'vitest'
 
@@ -51,7 +51,7 @@ describe('INLINE_RE emphasis', () => {
   })
 
   it('keeps intraword underscores literal', () => {
-    const path = '/home/me/.lucifer/cache/screenshots/browser_screenshot_ecc1c3feab.png'
+    const path = '/home/me/.neptune/cache/screenshots/browser_screenshot_ecc1c3feab.png'
 
     expect(matches(path)).toEqual([])
     expect(matches('snake_case_var and MY_CONST')).toEqual([])
@@ -176,8 +176,8 @@ describe('INLINE_RE inline math', () => {
 describe('protocol sentinels', () => {
   it('captures MEDIA: paths with surrounding quotes or backticks', () => {
     expect('MEDIA:/tmp/a.png'.match(MEDIA_LINE_RE)?.[1]).toBe('/tmp/a.png')
-    expect('  MEDIA: /home/me/.lucifer/cache/screenshots/browser_screenshot_ecc.png  '.match(MEDIA_LINE_RE)?.[1]).toBe(
-      '/home/me/.lucifer/cache/screenshots/browser_screenshot_ecc.png'
+    expect('  MEDIA: /home/me/.neptune/cache/screenshots/browser_screenshot_ecc.png  '.match(MEDIA_LINE_RE)?.[1]).toBe(
+      '/home/me/.neptune/cache/screenshots/browser_screenshot_ecc.png'
     )
     expect('`MEDIA:/tmp/a.png`'.match(MEDIA_LINE_RE)?.[1]).toBe('/tmp/a.png')
     expect('"MEDIA:C:\\files\\a.png"'.match(MEDIA_LINE_RE)?.[1]).toBe('C:\\files\\a.png')
@@ -284,7 +284,7 @@ describe('Md link labels', () => {
 
 describe('renderTable CJK width alignment', () => {
   it('column starts share the same display offset across CJK rows', async () => {
-    const { stringWidth } = await import('@lucifer/ink')
+    const { stringWidth } = await import('@neptune/ink')
 
     const md = [
       '| 配置 | Config | 状态 |',

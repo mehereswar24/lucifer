@@ -1,4 +1,4 @@
-"""disk_cleanup — ephemeral file cleanup for Lucifer.
+"""disk_cleanup — ephemeral file cleanup for Neptune.
 
 Library module wrapping the deterministic cleanup rules written by
 @LVT382009 in PR #12212. The plugin ``__init__.py`` wires these
@@ -10,13 +10,13 @@ Rules:
   - test files    → delete immediately at task end (age >= 0)
   - temp files    → delete after 7 days
   - cron-output   → delete after 14 days
-  - empty dirs    → always delete (under LUCIFER_HOME)
+  - empty dirs    → always delete (under NEPTUNE_HOME)
   - research      → keep 10 newest, prompt for older (deep only)
   - chrome-profile→ prompt after 14 days (deep only)
   - >500 MB files → prompt always (deep only)
 
-Scope: strictly LUCIFER_HOME and /tmp/lucifer-*
-Never touches: ~/.lucifer/logs/ or any system directory.
+Scope: strictly NEPTUNE_HOME and /tmp/neptune-*
+Never touches: ~/.neptune/logs/ or any system directory.
 """
 
 from __future__ import annotations
@@ -29,13 +29,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 try:
-    from lucifer_constants import get_lucifer_home
+    from neptune_constants import get_neptune_home
 except Exception:  # pragma: no cover — plugin may load before constants resolves
     import os
 
-    def get_lucifer_home() -> Path:  # type: ignore[no-redef]
-        val = (os.environ.get("LUCIFER_HOME") or "").strip()
-        return Path(val).resolve() if val else (Path.home() / ".lucifer").resolve()
+    def get_neptune_home() -> Path:  # type: ignore[no-redef]
+        val = (os.environ.get("NEPTUNE_HOME") or "").strip()
+        return Path(val).resolve() if val else (Path.home() / ".neptune").resolve()
 
 
 logger = logging.getLogger(__name__)
@@ -46,8 +46,8 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 def get_state_dir() -> Path:
-    """State dir — separate from ``$LUCIFER_HOME/logs/``."""
-    return get_lucifer_home() / "disk-cleanup"
+    """State dir — separate from ``$NEPTUNE_HOME/logs/``."""
+    return get_neptune_home() / "disk-cleanup"
 
 
 def get_tracked_file() -> Path:
@@ -55,7 +55,7 @@ def get_tracked_file() -> Path:
 
 
 def get_log_file() -> Path:
-    """Audit log — intentionally NOT under ``$LUCIFER_HOME/logs/``."""
+    """Audit log — intentionally NOT under ``$NEPTUNE_HOME/logs/``."""
     return get_state_dir() / "cleanup.log"
 
 
@@ -64,19 +64,19 @@ def get_log_file() -> Path:
 # ---------------------------------------------------------------------------
 
 def is_safe_path(path: Path) -> bool:
-    """Accept only paths under LUCIFER_HOME or ``/tmp/lucifer-*``.
+    """Accept only paths under NEPTUNE_HOME or ``/tmp/neptune-*``.
 
     Rejects Windows mounts (``/mnt/c`` etc.) and any system directory.
     """
-    lucifer_home = get_lucifer_home()
+    neptune_home = get_neptune_home()
     try:
-        path.resolve().relative_to(lucifer_home)
+        path.resolve().relative_to(neptune_home)
         return True
     except (ValueError, OSError):
         pass
-    # Allow /tmp/lucifer-* explicitly
+    # Allow /tmp/neptune-* explicitly
     parts = path.parts
-    if len(parts) >= 3 and parts[1] == "tmp" and parts[2].startswith("lucifer-"):
+    if len(parts) >= 3 and parts[1] == "tmp" and parts[2].startswith("neptune-"):
         return True
     return False
 
@@ -147,7 +147,7 @@ ALLOWED_CATEGORIES = {
 _EMPTY_DIR_PROTECTED_TOP_LEVEL = frozenset({
     "logs", "memories", "sessions", "cron", "cronjobs",
     "cache", "skills", "plugins", "disk-cleanup", "optional-skills",
-    "lucifer-agent", "backups", "profiles", ".worktrees",
+    "neptune-agent", "backups", "profiles", ".worktrees",
 })
 
 _EMPTY_DIR_SWEEP_PRUNE_DIRS = frozenset({
@@ -156,7 +156,7 @@ _EMPTY_DIR_SWEEP_PRUNE_DIRS = frozenset({
 })
 
 
-# Paths under $LUCIFER_HOME that must NEVER be deleted by quick(),
+# Paths under $NEPTUNE_HOME that must NEVER be deleted by quick(),
 # regardless of what the stored category says.  This is a defense-in-depth
 # guard against stale tracked.json entries from before #34840.
 _PROTECTED_CRON_PATHS: set[str] = set()
@@ -174,12 +174,12 @@ def _is_protected_cron_path(p: Path) -> bool:
     protected, because deleting it wholesale erases every job's retained run
     history at once.
     """
-    # Lazily build the set once per process so LUCIFER_HOME is resolved
+    # Lazily build the set once per process so NEPTUNE_HOME is resolved
     # exactly once.
     if not _PROTECTED_CRON_PATHS:
-        lucifer_home = get_lucifer_home()
+        neptune_home = get_neptune_home()
         for parent in ("cron", "cronjobs"):
-            base = lucifer_home / parent
+            base = neptune_home / parent
             _PROTECTED_CRON_PATHS.add(str(base))
             _PROTECTED_CRON_PATHS.add(str(base / "output"))
             _PROTECTED_CRON_PATHS.add(str(base / "jobs.json"))
@@ -213,7 +213,7 @@ def track(path_str: str, category: str, silent: bool = False) -> bool:
         return False
 
     if not is_safe_path(path):
-        _log(f"REJECT: {path} (outside LUCIFER_HOME)")
+        _log(f"REJECT: {path} (outside NEPTUNE_HOME)")
         return False
 
     size = path.stat().st_size if path.is_file() else 0
@@ -364,15 +364,15 @@ def quick() -> Dict[str, Any]:
         else:
             new_tracked.append(item)
 
-    # Remove empty dirs under LUCIFER_HOME, but never recurse into known
-    # durable state trees.  Some installs place the Lucifer checkout, venv,
-    # and desktop build under LUCIFER_HOME; a full rglob over that tree can
+    # Remove empty dirs under NEPTUNE_HOME, but never recurse into known
+    # durable state trees.  Some installs place the Neptune checkout, venv,
+    # and desktop build under NEPTUNE_HOME; a full rglob over that tree can
     # stall the gateway event loop for minutes.
-    lucifer_home = get_lucifer_home()
+    neptune_home = get_neptune_home()
     empty_removed = 0
     sweep_stack: List[Tuple[Path, bool]] = []
     try:
-        for top in lucifer_home.iterdir():
+        for top in neptune_home.iterdir():
             if (
                 top.is_dir()
                 and not top.is_symlink()
@@ -555,14 +555,14 @@ def guess_category(path: Path) -> Optional[str]:
         return None
 
     # Skip the state dir itself, logs, memory files, sessions, config.
-    lucifer_home = get_lucifer_home()
+    neptune_home = get_neptune_home()
     try:
-        rel = path.resolve().relative_to(lucifer_home)
+        rel = path.resolve().relative_to(neptune_home)
         top = rel.parts[0] if rel.parts else ""
         if top in {
             "disk-cleanup", "logs", "memories", "sessions", "config.yaml",
             "skills", "plugins", ".env", "USER.md", "MEMORY.md", "SOUL.md",
-            "auth.json", "lucifer-agent",
+            "auth.json", "neptune-agent",
         }:
             return None
         if top == "cron" or top == "cronjobs":
@@ -577,7 +577,7 @@ def guess_category(path: Path) -> Optional[str]:
         if top == "cache":
             return "temp"
     except ValueError:
-        # Path isn't under LUCIFER_HOME (e.g. /tmp/lucifer-*) — fall through.
+        # Path isn't under NEPTUNE_HOME (e.g. /tmp/neptune-*) — fall through.
         pass
 
     name = path.name

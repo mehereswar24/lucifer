@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Card, CardContent } from "@nous-research/ui/ui/components/card";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { Button } from "@neptune-research/ui/ui/components/button";
+import { Card, CardContent } from "@neptune-research/ui/ui/components/card";
+import { Input } from "@neptune-research/ui/ui/components/input";
+import { useToast } from "@neptune-research/ui/hooks/use-toast";
 import { Mic, Square, Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -149,7 +149,7 @@ export default function ConversationalAIPage() {
         <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-6 space-y-6">
           {messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-muted-foreground opacity-50 space-y-4">
-              <Mic className="h-16 w-16" />
+              <Mic className="h-10 w-10" />
               <p className="text-lg">Start a voice or text conversation</p>
             </div>
           ) : (
@@ -181,14 +181,14 @@ export default function ConversationalAIPage() {
           <div className="flex w-full items-center gap-4">
             <div 
               className={cn(
-                "flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition-all duration-500 cursor-pointer",
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-500 cursor-pointer",
                 isRecording ? "bg-red-500 text-white shadow-[0_0_20px_rgba(239,68,68,0.5)] animate-pulse" : 
                 isProcessing ? "bg-primary/20 text-primary cursor-not-allowed" : 
                 "bg-primary text-primary-foreground hover:bg-primary/90 hover:scale-105"
               )}
               onClick={!isProcessing ? (isRecording ? stopRecording : startRecording) : undefined}
             >
-              {isRecording ? <Square className="h-6 w-6" /> : isProcessing ? <Loader2 className="h-6 w-6 animate-spin" /> : <Mic className="h-6 w-6" />}
+              {isRecording ? <Square className="h-5 w-5" /> : isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mic className="h-5 w-5" />}
             </div>
 
             <Input 

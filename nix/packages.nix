@@ -1,4 +1,4 @@
-# nix/packages.nix — Lucifer Agent package built with uv2nix
+# nix/packages.nix — Neptune Agent package built with uv2nix
 { inputs, ... }:
 {
   perSystem =
@@ -9,7 +9,7 @@
       ...
     }:
     let
-      minimal = pkgs.callPackage ./lucifer-agent.nix {
+      minimal = pkgs.callPackage ./neptune-agent.nix {
         inherit (inputs) uv2nix pyproject-nix pyproject-build-systems;
         npm-lockfile-fix = inputs'.npm-lockfile-fix.packages.default;
         # Only embed clean revs — dirtyRev doesn't represent any upstream
@@ -55,9 +55,9 @@
           extraDependencyGroups = [ "messaging" ];
         };
 
-        tui = full.luciferTui;
-        web = full.luciferWeb;
-        desktop = full.luciferDesktop;
+        tui = full.neptuneTui;
+        web = full.neptuneWeb;
+        desktop = full.neptuneDesktop;
       };
     };
 }

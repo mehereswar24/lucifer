@@ -1,17 +1,17 @@
 # NeMo Relay Observability
 
-Optional Lucifer observability plugin that maps Lucifer observer hooks to
+Optional Neptune observability plugin that maps Neptune observer hooks to
 NeMo Relay scopes, LLM spans, tool spans, marks, ATOF, and ATIF.
 
 NeMo Relay is NVIDIA's runtime layer for agent execution boundaries. It does
-not replace Lucifer Agent's planner, tools, memory, model provider routing, or
-CLI UX. Instead, this plugin lets Lucifer emit NeMo Relay lifecycle events for
-the work Lucifer already owns: sessions, turns, provider/API calls, tool calls,
+not replace Neptune Agent's planner, tools, memory, model provider routing, or
+CLI UX. Instead, this plugin lets Neptune emit NeMo Relay lifecycle events for
+the work Neptune already owns: sessions, turns, provider/API calls, tool calls,
 approval prompts, and delegated subagents.
 
-With this plugin enabled, Lucifer Agent can:
+With this plugin enabled, Neptune Agent can:
 
-- Preserve Lucifer execution as NeMo Relay scopes, LLM spans, tool spans, and
+- Preserve Neptune execution as NeMo Relay scopes, LLM spans, tool spans, and
   mark events.
 - Export raw lifecycle events as Agent Trajectory Observability Format (ATOF)
   JSONL for debugging and offline inspection.
@@ -38,44 +38,44 @@ https://github.com/harbor-framework/harbor/blob/main/rfcs/0001-trajectory-format
 Enable the plugin before setting export options:
 
 ```bash
-lucifer plugins enable observability/nemo_relay
+neptune plugins enable observability/nemo_relay
 ```
 
-The `LUCIFER_NEMO_RELAY_*` environment variables below only configure an
+The `NEPTUNE_NEMO_RELAY_*` environment variables below only configure an
 already-enabled plugin. They do not enable plugin discovery by themselves.
 
-For isolated test homes, enable the plugin in the same `LUCIFER_HOME` that the
+For isolated test homes, enable the plugin in the same `NEPTUNE_HOME` that the
 agent run will use:
 
 ```bash
-env LUCIFER_HOME=/tmp/lucifer-nemo-relay-test \
-  lucifer plugins enable observability/nemo_relay
+env NEPTUNE_HOME=/tmp/neptune-nemo-relay-test \
+  neptune plugins enable observability/nemo_relay
 ```
 
 Runs started with `--ignore_user_config` skip the enabled-plugin state from
-`LUCIFER_HOME`, so local E2E tests should omit that flag unless the test harness
+`NEPTUNE_HOME`, so local E2E tests should omit that flag unless the test harness
 loads `observability/nemo_relay` explicitly another way.
 
-`LUCIFER_HOME` is the Lucifer profile/config home used by both
-`lucifer plugins enable ...` and the later `lucifer chat ...` run. If unset,
-Lucifer uses the user's default home, usually `~/.lucifer`. For isolated smoke
+`NEPTUNE_HOME` is the Neptune profile/config home used by both
+`neptune plugins enable ...` and the later `neptune chat ...` run. If unset,
+Neptune uses the user's default home, usually `~/.neptune`. For isolated smoke
 tests, choose any writable temporary directory and use the same value for every
 command in that test:
 
 ```bash
-export LUCIFER_HOME=/tmp/lucifer-nemo-relay-test
-lucifer plugins enable observability/nemo_relay
-lucifer chat --query 'Reply exactly ok' --provider custom --model qwen3.6:35b
+export NEPTUNE_HOME=/tmp/neptune-nemo-relay-test
+neptune plugins enable observability/nemo_relay
+neptune chat --query 'Reply exactly ok' --provider custom --model qwen3.6:35b
 ```
 
-For source checkouts, make sure the `lucifer` command you run is built from the
+For source checkouts, make sure the `neptune` command you run is built from the
 checkout that contains this plugin. A globally installed older CLI will not see
 new bundled plugins from your working tree.
 
 ```bash
 uv sync --extra nemo-relay
-uv run lucifer plugins enable observability/nemo_relay
-uv run lucifer chat --query 'Reply exactly ok' --provider custom --model qwen3.6:35b
+uv run neptune plugins enable observability/nemo_relay
+uv run neptune chat --query 'Reply exactly ok' --provider custom --model qwen3.6:35b
 ```
 
 To ship the updated CLI into another environment, build and install a fresh
@@ -83,9 +83,9 @@ wheel from this checkout, then install the official NeMo Relay runtime extra:
 
 ```bash
 uv build --wheel
-python -m pip install --force-reinstall dist/lucifer_agent-*.whl
+python -m pip install --force-reinstall dist/neptune_agent-*.whl
 python -m pip install "nemo-relay==0.3"
-lucifer plugins enable observability/nemo_relay
+neptune plugins enable observability/nemo_relay
 ```
 
 The plugin fails open when `nemo-relay` is not installed. Install and test it against the official NeMo Relay 0.3 PyPI distribution:
@@ -96,7 +96,7 @@ pip install "nemo-relay==0.3"
 
 ## Export Configuration
 
-The plugin can configure exporters directly from `LUCIFER_NEMO_RELAY_*`
+The plugin can configure exporters directly from `NEPTUNE_NEMO_RELAY_*`
 environment variables, or delegate exporter setup to a NeMo Relay
 `plugins.toml` component config.
 
@@ -110,29 +110,29 @@ OpenInference.
 Useful local export settings after the plugin is enabled:
 
 ```bash
-export LUCIFER_NEMO_RELAY_ATOF_ENABLED=1
-export LUCIFER_NEMO_RELAY_ATOF_OUTPUT_DIRECTORY=.nemo-relay/atof
-export LUCIFER_NEMO_RELAY_ATIF_ENABLED=1
-export LUCIFER_NEMO_RELAY_ATIF_OUTPUT_DIRECTORY=.nemo-relay/atif
+export NEPTUNE_NEMO_RELAY_ATOF_ENABLED=1
+export NEPTUNE_NEMO_RELAY_ATOF_OUTPUT_DIRECTORY=.nemo-relay/atof
+export NEPTUNE_NEMO_RELAY_ATIF_ENABLED=1
+export NEPTUNE_NEMO_RELAY_ATIF_OUTPUT_DIRECTORY=.nemo-relay/atif
 ```
 
 Optional overrides:
 
-- `LUCIFER_NEMO_RELAY_ATOF_FILENAME`
-- `LUCIFER_NEMO_RELAY_ATOF_MODE` (`append` or `overwrite`)
-- `LUCIFER_NEMO_RELAY_ATIF_FILENAME_TEMPLATE`
-- `LUCIFER_NEMO_RELAY_ATIF_AGENT_NAME`
-- `LUCIFER_NEMO_RELAY_ATIF_AGENT_VERSION`
-- `LUCIFER_NEMO_RELAY_ATIF_MODEL_NAME`
-- `LUCIFER_NEMO_RELAY_ATIF_SUBAGENT_EXPORT_MODE` (`embedded` by default; set `all` to also write standalone child files)
+- `NEPTUNE_NEMO_RELAY_ATOF_FILENAME`
+- `NEPTUNE_NEMO_RELAY_ATOF_MODE` (`append` or `overwrite`)
+- `NEPTUNE_NEMO_RELAY_ATIF_FILENAME_TEMPLATE`
+- `NEPTUNE_NEMO_RELAY_ATIF_AGENT_NAME`
+- `NEPTUNE_NEMO_RELAY_ATIF_AGENT_VERSION`
+- `NEPTUNE_NEMO_RELAY_ATIF_MODEL_NAME`
+- `NEPTUNE_NEMO_RELAY_ATIF_SUBAGENT_EXPORT_MODE` (`embedded` by default; set `all` to also write standalone child files)
 
 ### NeMo Relay Component Config
 
 To initialize NeMo Relay from a component config, create a `plugins.toml` file
-and point Lucifer at it:
+and point Neptune at it:
 
 ```bash
-export LUCIFER_NEMO_RELAY_PLUGINS_TOML=.nemo-relay/plugins.toml
+export NEPTUNE_NEMO_RELAY_PLUGINS_TOML=.nemo-relay/plugins.toml
 ```
 
 Minimal ATOF and ATIF config:
@@ -157,17 +157,17 @@ mode = "overwrite"
 enabled = true
 output_directory = ".nemo-relay/atif"
 filename_template = "trajectory-{session_id}.json"
-agent_name = "Lucifer Agent"
+agent_name = "Neptune Agent"
 agent_version = "local"
 ```
 
-When `LUCIFER_NEMO_RELAY_PLUGINS_TOML` is set and initializes successfully, NeMo
+When `NEPTUNE_NEMO_RELAY_PLUGINS_TOML` is set and initializes successfully, NeMo
 Relay owns exporter lifecycle through that config. The direct
-`LUCIFER_NEMO_RELAY_ATOF_*` fallback setup is skipped. If the same
+`NEPTUNE_NEMO_RELAY_ATOF_*` fallback setup is skipped. If the same
 `plugins.toml` observability config enables `atif`, the direct
-`LUCIFER_NEMO_RELAY_ATIF_*` fallback setup is also skipped so Lucifer does not
+`NEPTUNE_NEMO_RELAY_ATIF_*` fallback setup is also skipped so Neptune does not
 double-export trajectories on teardown. If `plugins.toml` initialization fails,
-Lucifer keeps the direct env-var fallbacks active for that run.
+Neptune keeps the direct env-var fallbacks active for that run.
 
 To enable NeMo Relay managed execution intercepts for provider and tool calls,
 include an adaptive component in the same `plugins.toml`:
@@ -182,14 +182,14 @@ mode = "observe_only"
 ```
 
 When the adaptive component is enabled and the installed NeMo Relay runtime
-exposes `llm.execute(...)` / `tools.execute(...)`, Lucifer routes LLM and tool
+exposes `llm.execute(...)` / `tools.execute(...)`, Neptune routes LLM and tool
 execution through those middleware boundaries. The observer hooks still emit
 session, turn, approval, and subagent marks; the plugin skips its manual
 `llm.call` and `tools.call` spans for executions that are already managed by
 NeMo Relay. `tool_parallelism.mode = "observe_only"` keeps tool scheduling
 observational while still wrapping the real execution boundary.
 
-For the full generic Lucifer middleware contract, see
+For the full generic Neptune middleware contract, see
 [`docs/middleware/README.md`](../../../docs/middleware/README.md).
 
 ## Canonical Local Examples
@@ -200,10 +200,10 @@ distribution and a local Ollama model served through the OpenAI-compatible API.
 ```bash
 pip install "nemo-relay==0.3"
 
-export LUCIFER_HOME=/tmp/lucifer-nemo-relay-docs/lucifer-home
-mkdir -p "$LUCIFER_HOME"
+export NEPTUNE_HOME=/tmp/neptune-nemo-relay-docs/neptune-home
+mkdir -p "$NEPTUNE_HOME"
 
-cat > "$LUCIFER_HOME/config.yaml" <<'YAML'
+cat > "$NEPTUNE_HOME/config.yaml" <<'YAML'
 model:
   provider: custom
   default: qwen3.6:35b
@@ -225,22 +225,22 @@ YAML
 
 ### Delegated Subagent Tool Call
 
-This run starts a parent Lucifer session, delegates to a child subagent, has the
+This run starts a parent Neptune session, delegates to a child subagent, has the
 child call `terminal`, and writes both ATOF and ATIF.
 
 ```bash
-export LUCIFER_NEMO_RELAY_ATOF_ENABLED=1
-export LUCIFER_NEMO_RELAY_ATOF_OUTPUT_DIRECTORY=/tmp/lucifer-nemo-relay-docs/subagent/atof
-export LUCIFER_NEMO_RELAY_ATOF_FILENAME=nested-subagent-atof.jsonl
-export LUCIFER_NEMO_RELAY_ATOF_MODE=overwrite
-export LUCIFER_NEMO_RELAY_ATIF_ENABLED=1
-export LUCIFER_NEMO_RELAY_ATIF_OUTPUT_DIRECTORY=/tmp/lucifer-nemo-relay-docs/subagent/atif
-export LUCIFER_NEMO_RELAY_ATIF_FILENAME_TEMPLATE='nested-subagent-atif-{session_id}.json'
-export LUCIFER_NEMO_RELAY_ATIF_AGENT_NAME='Lucifer Agent E2E'
-export LUCIFER_NEMO_RELAY_ATIF_AGENT_VERSION=docs-example
-export LUCIFER_NEMO_RELAY_ATIF_SUBAGENT_EXPORT_MODE=all
+export NEPTUNE_NEMO_RELAY_ATOF_ENABLED=1
+export NEPTUNE_NEMO_RELAY_ATOF_OUTPUT_DIRECTORY=/tmp/neptune-nemo-relay-docs/subagent/atof
+export NEPTUNE_NEMO_RELAY_ATOF_FILENAME=nested-subagent-atof.jsonl
+export NEPTUNE_NEMO_RELAY_ATOF_MODE=overwrite
+export NEPTUNE_NEMO_RELAY_ATIF_ENABLED=1
+export NEPTUNE_NEMO_RELAY_ATIF_OUTPUT_DIRECTORY=/tmp/neptune-nemo-relay-docs/subagent/atif
+export NEPTUNE_NEMO_RELAY_ATIF_FILENAME_TEMPLATE='nested-subagent-atif-{session_id}.json'
+export NEPTUNE_NEMO_RELAY_ATIF_AGENT_NAME='Neptune Agent E2E'
+export NEPTUNE_NEMO_RELAY_ATIF_AGENT_VERSION=docs-example
+export NEPTUNE_NEMO_RELAY_ATIF_SUBAGENT_EXPORT_MODE=all
 
-lucifer chat \
+neptune chat \
   --query 'Use delegate_task exactly once. Ask the child subagent to use the terminal tool exactly once to run printf docs_nested_leaf_function. After the child returns, reply with exactly: parent received nested subagent result.' \
   --provider custom \
   --model qwen3.6:35b \
@@ -261,7 +261,7 @@ Sanitized ATOF excerpt:
 
 ```jsonl
 {"kind":"scope","category":"tool","name":"delegate_task","scope_category":"start","metadata":{"session_id":"docs-parent-session","tool_call_id":"call_delegate"},"data":{"goal":"Run the command `printf docs_nested_leaf_function` using the terminal tool.","toolsets":["terminal"]}}
-{"kind":"mark","name":"lucifer.subagent.start","metadata":{"parent_session_id":"docs-parent-session","session_id":"docs-child-session","subagent_id":"sa-0-docs","child_role":"leaf"}}
+{"kind":"mark","name":"neptune.subagent.start","metadata":{"parent_session_id":"docs-parent-session","session_id":"docs-child-session","subagent_id":"sa-0-docs","child_role":"leaf"}}
 {"kind":"scope","category":"tool","name":"terminal","scope_category":"end","metadata":{"session_id":"docs-child-session","tool_call_id":"call_terminal","status":"ok"},"data":"{\"output\":\"docs_nested_leaf_function\",\"exit_code\":0,\"error\":null}"}
 {"kind":"scope","category":"tool","name":"delegate_task","scope_category":"end","metadata":{"session_id":"docs-parent-session","tool_call_id":"call_delegate","status":"ok"}}
 ```
@@ -272,7 +272,7 @@ Sanitized ATIF excerpt:
 {
   "schema_version": "ATIF-v1.7",
   "session_id": "docs-parent-session",
-  "agent": {"name": "Lucifer Agent E2E", "version": "docs-example", "model_name": "qwen3.6:35b"},
+  "agent": {"name": "Neptune Agent E2E", "version": "docs-example", "model_name": "qwen3.6:35b"},
   "steps": [
     {
       "source": "agent",
@@ -306,26 +306,26 @@ Sanitized ATIF excerpt:
 ### Parallel Tool Calls
 
 This run asks the model to emit two `read_file` tool calls in the same assistant
-message. Lucifer dispatches the read-only tools as one batch, and NeMo Relay
+message. Neptune dispatches the read-only tools as one batch, and NeMo Relay
 records both tool invocations.
 
 ```bash
-mkdir -p /tmp/lucifer-nemo-relay-docs/workdir
-printf 'docs_parallel_alpha_function\n' > /tmp/lucifer-nemo-relay-docs/workdir/alpha.txt
-printf 'docs_parallel_beta_function\n' > /tmp/lucifer-nemo-relay-docs/workdir/beta.txt
-cd /tmp/lucifer-nemo-relay-docs/workdir
+mkdir -p /tmp/neptune-nemo-relay-docs/workdir
+printf 'docs_parallel_alpha_function\n' > /tmp/neptune-nemo-relay-docs/workdir/alpha.txt
+printf 'docs_parallel_beta_function\n' > /tmp/neptune-nemo-relay-docs/workdir/beta.txt
+cd /tmp/neptune-nemo-relay-docs/workdir
 
-export LUCIFER_NEMO_RELAY_ATOF_ENABLED=1
-export LUCIFER_NEMO_RELAY_ATOF_OUTPUT_DIRECTORY=/tmp/lucifer-nemo-relay-docs/parallel/atof
-export LUCIFER_NEMO_RELAY_ATOF_FILENAME=parallel-tools-atof.jsonl
-export LUCIFER_NEMO_RELAY_ATOF_MODE=overwrite
-export LUCIFER_NEMO_RELAY_ATIF_ENABLED=1
-export LUCIFER_NEMO_RELAY_ATIF_OUTPUT_DIRECTORY=/tmp/lucifer-nemo-relay-docs/parallel/atif
-export LUCIFER_NEMO_RELAY_ATIF_FILENAME_TEMPLATE='parallel-tools-atif-{session_id}.json'
-export LUCIFER_NEMO_RELAY_ATIF_AGENT_NAME='Lucifer Agent E2E'
-export LUCIFER_NEMO_RELAY_ATIF_AGENT_VERSION=docs-example
+export NEPTUNE_NEMO_RELAY_ATOF_ENABLED=1
+export NEPTUNE_NEMO_RELAY_ATOF_OUTPUT_DIRECTORY=/tmp/neptune-nemo-relay-docs/parallel/atof
+export NEPTUNE_NEMO_RELAY_ATOF_FILENAME=parallel-tools-atof.jsonl
+export NEPTUNE_NEMO_RELAY_ATOF_MODE=overwrite
+export NEPTUNE_NEMO_RELAY_ATIF_ENABLED=1
+export NEPTUNE_NEMO_RELAY_ATIF_OUTPUT_DIRECTORY=/tmp/neptune-nemo-relay-docs/parallel/atif
+export NEPTUNE_NEMO_RELAY_ATIF_FILENAME_TEMPLATE='parallel-tools-atif-{session_id}.json'
+export NEPTUNE_NEMO_RELAY_ATIF_AGENT_NAME='Neptune Agent E2E'
+export NEPTUNE_NEMO_RELAY_ATIF_AGENT_VERSION=docs-example
 
-lucifer chat \
+neptune chat \
   --query 'Use exactly two read_file tool calls in the same assistant message. Read alpha.txt and beta.txt. Do not call terminal. After both tool results are available, reply with exactly: parallel tools complete.' \
   --provider custom \
   --model qwen3.6:35b \
@@ -358,7 +358,7 @@ Sanitized ATIF excerpt:
 {
   "schema_version": "ATIF-v1.7",
   "session_id": "docs-parallel-session",
-  "agent": {"name": "Lucifer Agent E2E", "version": "docs-example", "model_name": "qwen3.6:35b"},
+  "agent": {"name": "Neptune Agent E2E", "version": "docs-example", "model_name": "qwen3.6:35b"},
   "steps": [
     {
       "source": "agent",
@@ -382,9 +382,9 @@ Sanitized ATIF excerpt:
 
 The plugin keeps NeMo Relay's native event model:
 
-- Lucifer sessions map to `agent` scopes.
-- Lucifer API request hooks map to `llm` scope start/end events.
-- Lucifer tool hooks map to `tool` scope start/end events.
+- Neptune sessions map to `agent` scopes.
+- Neptune API request hooks map to `llm` scope start/end events.
+- Neptune tool hooks map to `tool` scope start/end events.
 - Turn, approval, subagent, and diagnostic fallback events map to `mark`
   events.
 
@@ -396,7 +396,7 @@ separate trajectories.
 
 ## Adaptive Middleware Example
 
-The `observability/nemo_relay` plugin uses Lucifer execution middleware to hand
+The `observability/nemo_relay` plugin uses Neptune execution middleware to hand
 LLM and tool calls to NeMo Relay managed execution when an adaptive component is
 enabled.
 
@@ -413,26 +413,26 @@ enabled = true
 mode = "observe_only"
 ```
 
-Enable it for Lucifer:
+Enable it for Neptune:
 
 ```bash
-export LUCIFER_NEMO_RELAY_PLUGINS_TOML=/tmp/lucifer-middleware-test/plugins.toml
+export NEPTUNE_NEMO_RELAY_PLUGINS_TOML=/tmp/neptune-middleware-test/plugins.toml
 ```
 
 When the adaptive component is enabled and the installed NeMo Relay runtime
-exposes `llm.execute(...)` and `tools.execute(...)`, Lucifer routes execution
+exposes `llm.execute(...)` and `tools.execute(...)`, Neptune routes execution
 through these boundaries:
 
 ```text
-Lucifer provider call
+Neptune provider call
   -> llm_execution middleware
     -> nemo_relay.llm.execute(...)
-      -> Lucifer provider adapter next_call(...)
+      -> Neptune provider adapter next_call(...)
 
-Lucifer tool call
+Neptune tool call
   -> tool_execution middleware
     -> nemo_relay.tools.execute(...)
-      -> Lucifer tool dispatcher next_call(...)
+      -> Neptune tool dispatcher next_call(...)
 ```
 
 The plugin still emits observer marks for sessions, turns, approvals, and
@@ -443,16 +443,16 @@ for the same execution.
 ### Local Adaptive E2E
 
 This example enables both NeMo Relay observability export and adaptive execution
-middleware for a local Lucifer run. This path requires a NeMo Relay runtime that
+middleware for a local Neptune run. This path requires a NeMo Relay runtime that
 supports `[components.config.tool_parallelism]`; the `nemo-relay==0.3`
 install used by the earlier observability-only examples does not support this
 adaptive config.
 
 ```bash
-export LUCIFER_HOME=/tmp/lucifer-middleware-test/lucifer-home
-mkdir -p "$LUCIFER_HOME" /tmp/lucifer-middleware-test/nemo-relay
+export NEPTUNE_HOME=/tmp/neptune-middleware-test/neptune-home
+mkdir -p "$NEPTUNE_HOME" /tmp/neptune-middleware-test/nemo-relay
 
-cat > "$LUCIFER_HOME/config.yaml" <<'YAML'
+cat > "$NEPTUNE_HOME/config.yaml" <<'YAML'
 model:
   provider: custom
   default: qwen3.6:35b
@@ -463,7 +463,7 @@ plugins:
     - observability/nemo_relay
 YAML
 
-cat > /tmp/lucifer-middleware-test/nemo-relay/plugins.toml <<'TOML'
+cat > /tmp/neptune-middleware-test/nemo-relay/plugins.toml <<'TOML'
 version = 1
 
 [[components]]
@@ -475,15 +475,15 @@ version = 1
 
 [components.config.atof]
 enabled = true
-output_directory = "/tmp/lucifer-middleware-test/atof"
+output_directory = "/tmp/neptune-middleware-test/atof"
 filename = "middleware-events.jsonl"
 mode = "overwrite"
 
 [components.config.atif]
 enabled = true
-output_directory = "/tmp/lucifer-middleware-test/atif"
+output_directory = "/tmp/neptune-middleware-test/atif"
 filename_template = "middleware-trajectory-{session_id}.json"
-agent_name = "Lucifer Middleware E2E"
+agent_name = "Neptune Middleware E2E"
 agent_version = "local"
 
 [[components]]
@@ -494,9 +494,9 @@ enabled = true
 mode = "observe_only"
 TOML
 
-export LUCIFER_NEMO_RELAY_PLUGINS_TOML=/tmp/lucifer-middleware-test/nemo-relay/plugins.toml
+export NEPTUNE_NEMO_RELAY_PLUGINS_TOML=/tmp/neptune-middleware-test/nemo-relay/plugins.toml
 
-lucifer chat \
+neptune chat \
   --query 'Use the terminal tool exactly once to run printf middleware_execution_ok. Then reply with exactly the command output.' \
   --provider custom \
   --model qwen3.6:35b \
@@ -528,7 +528,7 @@ Expected ATIF shape:
   "schema_version": "ATIF-v1.7",
   "session_id": "middleware-demo-session",
   "agent": {
-    "name": "Lucifer Middleware E2E",
+    "name": "Neptune Middleware E2E",
     "version": "local",
     "model_name": "qwen3.6:35b"
   },

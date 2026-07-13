@@ -1,8 +1,8 @@
 import { atom } from 'nanostores'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { LuciferConnection } from '@/global'
-import type { ProfileInfo } from '@/types/lucifer'
+import type { NeptuneConnection } from '@/global'
+import type { ProfileInfo } from '@/types/neptune'
 
 // Keep profile.ts's side-effecting imports inert: the gateway socket layer and
 // the REST query client must not run for real in a unit test.
@@ -11,7 +11,7 @@ const $gateway = atom<unknown>({ id: 'live-socket' })
 const resetStarmapGraph = vi.fn()
 
 vi.mock('@/store/gateway', () => ({ $gateway, ensureGatewayForProfile }))
-vi.mock('@/lucifer', () => ({
+vi.mock('@/neptune', () => ({
   getProfiles: vi.fn(async () => ({ profiles: [] })),
   setApiRequestProfile: vi.fn()
 }))
@@ -21,25 +21,25 @@ vi.mock('@/store/starmap', () => ({ resetStarmapGraph }))
 const { $activeGatewayProfile, $profiles, ensureGatewayProfile, refreshProfiles } = await import('./profile')
 const { $connection } = await import('./session')
 const { queryClient } = await import('@/lib/query-client')
-const { getProfiles } = await import('@/lucifer')
+const { getProfiles } = await import('@/neptune')
 
 const profile = (name: string, isDefault = false): ProfileInfo => ({
   has_env: false,
   is_default: isDefault,
   model: null,
   name,
-  path: `/tmp/lucifer/${name}`,
+  path: `/tmp/neptune/${name}`,
   provider: null,
   skill_count: 0
 })
 
-const remoteConn = (over: Partial<LuciferConnection> = {}): LuciferConnection =>
-  ({ baseUrl: 'https://lucifer-roy.tail.ts.net', mode: 'remote', profile: 'vps-remote', ...over }) as LuciferConnection
+const remoteConn = (over: Partial<NeptuneConnection> = {}): NeptuneConnection =>
+  ({ baseUrl: 'https://neptune-roy.tail.ts.net', mode: 'remote', profile: 'vps-remote', ...over }) as NeptuneConnection
 
-const localConn = (over: Partial<LuciferConnection> = {}): LuciferConnection =>
-  ({ baseUrl: '', mode: 'local', profile: 'default', ...over }) as LuciferConnection
+const localConn = (over: Partial<NeptuneConnection> = {}): NeptuneConnection =>
+  ({ baseUrl: '', mode: 'local', profile: 'default', ...over }) as NeptuneConnection
 
-const getConnection = vi.fn<(profile?: string | null) => Promise<LuciferConnection>>()
+const getConnection = vi.fn<(profile?: string | null) => Promise<NeptuneConnection>>()
 
 beforeEach(() => {
   getConnection.mockReset()
@@ -48,7 +48,7 @@ beforeEach(() => {
   $activeGatewayProfile.set('default')
   $connection.set(localConn())
   $profiles.set([])
-  vi.stubGlobal('window', { luciferDesktop: { getConnection } })
+  vi.stubGlobal('window', { neptuneDesktop: { getConnection } })
   vi.mocked(queryClient.invalidateQueries).mockClear()
   resetStarmapGraph.mockClear()
 })

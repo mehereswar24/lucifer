@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getGlobalModelOptions } from '@/lucifer'
+import { getGlobalModelOptions } from '@/neptune'
 
 import { requestModelOptions } from './model-options'
 
-const globalOptions = { model: 'lucifer-4', provider: 'nous', providers: [] }
+const globalOptions = { model: 'neptune-4', provider: 'neptune', providers: [] }
 
-vi.mock('@/lucifer', () => ({
+vi.mock('@/neptune', () => ({
   getGlobalModelOptions: vi.fn(() => Promise.resolve(globalOptions))
 }))
 

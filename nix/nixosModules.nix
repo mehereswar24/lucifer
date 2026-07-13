@@ -1,56 +1,56 @@
-# nix/nixosModules.nix — NixOS module for lucifer-agent
+# nix/nixosModules.nix — NixOS module for neptune-agent
 #
 # Two modes:
 #   container.enable = false (default) → native systemd service
 #   container.enable = true            → OCI container (persistent writable layer)
 #
-# Container mode: lucifer runs from /nix/store bind-mounted read-only into a
+# Container mode: neptune runs from /nix/store bind-mounted read-only into a
 # plain Ubuntu container. The writable layer (apt/pip/npm installs) persists
 # across restarts and agent updates. Only image/volume/options changes trigger
-# container recreation. Environment variables are written to $LUCIFER_HOME/.env
-# and read by lucifer at startup — no container recreation needed for env changes.
+# container recreation. Environment variables are written to $NEPTUNE_HOME/.env
+# and read by neptune at startup — no container recreation needed for env changes.
 #
-# Tool resolution: the lucifer wrapper uses --suffix PATH for nix store tools,
+# Tool resolution: the neptune wrapper uses --suffix PATH for nix store tools,
 # so apt/uv-installed versions take priority. The container entrypoint provisions
 # extensible tools on first boot: nodejs/npm via apt, uv via curl, and a Python
 # 3.11 venv (bootstrapped entirely by uv) at ~/.venv with pip seeded. Agents get
 # writable tool prefixes for npm i -g, pip install, uv tool install, etc.
 #
 # Usage:
-#   services.lucifer-agent = {
+#   services.neptune-agent = {
 #     enable = true;
 #     settings.model = "anthropic/claude-sonnet-4";
-#     environmentFiles = [ config.sops.secrets."lucifer/env".path ];
+#     environmentFiles = [ config.sops.secrets."neptune/env".path ];
 #   };
 #
 { inputs, ... }: {
   flake.nixosModules.default = { config, lib, pkgs, ... }:
 
   let
-    cfg = config.services.lucifer-agent;
+    cfg = config.services.neptune-agent;
     effectivePackage =
       if cfg.extraPythonPackages == [ ] && cfg.extraDependencyGroups == [ ]
       then cfg.package
       else cfg.package.override { inherit (cfg) extraPythonPackages extraDependencyGroups; };
-    lucifer-agent = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    neptune-agent = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
-    # Deep-merge config type (from 0xrsydn/nix-lucifer-agent)
+    # Deep-merge config type (from 0xrsydn/nix-neptune-agent)
     deepConfigType = lib.types.mkOptionType {
-      name = "lucifer-config-attrs";
-      description = "Lucifer YAML config (attrset), merged deeply via lib.recursiveUpdate.";
+      name = "neptune-config-attrs";
+      description = "Neptune YAML config (attrset), merged deeply via lib.recursiveUpdate.";
       check = builtins.isAttrs;
       merge = _loc: defs: lib.foldl' lib.recursiveUpdate { } (map (d: d.value) defs);
     };
 
     # Generate config.yaml from Nix attrset (YAML is a superset of JSON)
     configJson = builtins.toJSON cfg.settings;
-    generatedConfigFile = pkgs.writeText "lucifer-config.yaml" configJson;
+    generatedConfigFile = pkgs.writeText "neptune-config.yaml" configJson;
     configFile = if cfg.configFile != null then cfg.configFile else generatedConfigFile;
 
     configMergeScript = pkgs.callPackage ./configMergeScript.nix { };
 
     # config.yaml mode: group-writable (0660) when interactive users share this
-    # LUCIFER_HOME via addToSystemPackages, so they can save settings through the
+    # NEPTUNE_HOME via addToSystemPackages, so they can save settings through the
     # CLI/TUI without hitting EACCES; otherwise group-read-only (0640). Secrets
     # (.env) stay 0640 regardless — see below.
     configYamlMode = if cfg.addToSystemPackages then "0660" else "0640";
@@ -60,21 +60,21 @@
       lib.mapAttrsToList (k: v: "${k}=${v}") cfg.environment
     );
     # Build documents derivation (from 0xrsydn)
-    documentDerivation = pkgs.runCommand "lucifer-documents" { } (
+    documentDerivation = pkgs.runCommand "neptune-documents" { } (
       ''
         mkdir -p $out
       '' + lib.concatStringsSep "\n" (
         lib.mapAttrsToList (name: value:
           if builtins.isPath value || lib.isStorePath value
           then "cp ${value} $out/${name}"
-          else "cat > $out/${name} <<'LUCIFER_DOC_EOF'\n${value}\nLUCIFER_DOC_EOF"
+          else "cat > $out/${name} <<'NEPTUNE_DOC_EOF'\n${value}\nNEPTUNE_DOC_EOF"
         ) cfg.documents
       )
     );
 
-    containerName = "lucifer-agent";
+    containerName = "neptune-agent";
     containerDataDir = "/data";     # stateDir mount point inside container
-    containerHomeDir = "/home/lucifer";
+    containerHomeDir = "/home/neptune";
 
     # ── Container mode helpers ──────────────────────────────────────────
     containerBin = if cfg.container.backend == "docker"
@@ -82,54 +82,54 @@
       else "${pkgs.podman}/bin/podman";
 
     # Runs as root inside the container on every start. Provisions the
-    # lucifer user + sudo on first boot (writable layer persists), then
+    # neptune user + sudo on first boot (writable layer persists), then
     # drops privileges. Supports arbitrary base images (Debian, Alpine, etc).
-    containerEntrypoint = pkgs.writeShellScript "lucifer-container-entrypoint" ''
+    containerEntrypoint = pkgs.writeShellScript "neptune-container-entrypoint" ''
       set -eu
 
-      LUCIFER_UID="''${LUCIFER_UID:?LUCIFER_UID must be set}"
-      LUCIFER_GID="''${LUCIFER_GID:?LUCIFER_GID must be set}"
+      NEPTUNE_UID="''${NEPTUNE_UID:?NEPTUNE_UID must be set}"
+      NEPTUNE_GID="''${NEPTUNE_GID:?NEPTUNE_GID must be set}"
 
-      # ── Group: ensure a group with GID=$LUCIFER_GID exists ──
+      # ── Group: ensure a group with GID=$NEPTUNE_GID exists ──
       # Check by GID (not name) to avoid collisions with pre-existing groups
       # (e.g. GID 100 = "users" on Ubuntu)
-      EXISTING_GROUP=$(getent group "$LUCIFER_GID" 2>/dev/null | cut -d: -f1 || true)
+      EXISTING_GROUP=$(getent group "$NEPTUNE_GID" 2>/dev/null | cut -d: -f1 || true)
       if [ -n "$EXISTING_GROUP" ]; then
         GROUP_NAME="$EXISTING_GROUP"
       else
-        GROUP_NAME="lucifer"
+        GROUP_NAME="neptune"
         if command -v groupadd >/dev/null 2>&1; then
-          groupadd -g "$LUCIFER_GID" "$GROUP_NAME"
+          groupadd -g "$NEPTUNE_GID" "$GROUP_NAME"
         elif command -v addgroup >/dev/null 2>&1; then
-          addgroup -g "$LUCIFER_GID" "$GROUP_NAME" 2>/dev/null || true
+          addgroup -g "$NEPTUNE_GID" "$GROUP_NAME" 2>/dev/null || true
         fi
       fi
 
-      # ── User: ensure a user with UID=$LUCIFER_UID exists ──
-      PASSWD_ENTRY=$(getent passwd "$LUCIFER_UID" 2>/dev/null || true)
+      # ── User: ensure a user with UID=$NEPTUNE_UID exists ──
+      PASSWD_ENTRY=$(getent passwd "$NEPTUNE_UID" 2>/dev/null || true)
       if [ -n "$PASSWD_ENTRY" ]; then
         TARGET_USER=$(echo "$PASSWD_ENTRY" | cut -d: -f1)
         TARGET_HOME=$(echo "$PASSWD_ENTRY" | cut -d: -f6)
       else
-        TARGET_USER="lucifer"
-        TARGET_HOME="/home/lucifer"
+        TARGET_USER="neptune"
+        TARGET_HOME="/home/neptune"
         if command -v useradd >/dev/null 2>&1; then
-          useradd -u "$LUCIFER_UID" -g "$LUCIFER_GID" -m -d "$TARGET_HOME" -s /bin/bash "$TARGET_USER"
+          useradd -u "$NEPTUNE_UID" -g "$NEPTUNE_GID" -m -d "$TARGET_HOME" -s /bin/bash "$TARGET_USER"
         elif command -v adduser >/dev/null 2>&1; then
-          adduser -u "$LUCIFER_UID" -D -h "$TARGET_HOME" -s /bin/sh -G "$GROUP_NAME" "$TARGET_USER" 2>/dev/null || true
+          adduser -u "$NEPTUNE_UID" -D -h "$TARGET_HOME" -s /bin/sh -G "$GROUP_NAME" "$TARGET_USER" 2>/dev/null || true
         fi
       fi
       mkdir -p "$TARGET_HOME"
-      chown "$LUCIFER_UID:$LUCIFER_GID" "$TARGET_HOME"
+      chown "$NEPTUNE_UID:$NEPTUNE_GID" "$TARGET_HOME"
       chmod 0750 "$TARGET_HOME"
 
-      # Ensure LUCIFER_HOME is owned by the target user.
+      # Ensure NEPTUNE_HOME is owned by the target user.
       # Use find instead of chown -R: chown strips the setgid bit (kernel
       # behavior), destroying the 2770 permissions the NixOS activation
       # script sets for group access by hostUsers.  Only touch files with
       # wrong ownership so correctly-owned dirs keep their permission bits.
-      if [ -n "''${LUCIFER_HOME:-}" ] && [ -d "$LUCIFER_HOME" ]; then
-        find "$LUCIFER_HOME" \! -user "$LUCIFER_UID" -exec chown "$LUCIFER_UID:$LUCIFER_GID" {} +
+      if [ -n "''${NEPTUNE_HOME:-}" ] && [ -d "$NEPTUNE_HOME" ]; then
+        find "$NEPTUNE_HOME" \! -user "$NEPTUNE_UID" -exec chown "$NEPTUNE_UID:$NEPTUNE_GID" {} +
       fi
 
       # ── Provision apt packages (first boot only, cached in writable layer) ──
@@ -137,7 +137,7 @@
       # nodejs/npm: writable node so npm i -g works (nix store copies are read-only)
       #   Node 22 via NodeSource — Ubuntu 24.04 ships Node 18 which is EOL.
       # curl: needed for uv installer + NodeSource setup
-      if [ ! -f /var/lib/lucifer-tools-provisioned ] && command -v apt-get >/dev/null 2>&1; then
+      if [ ! -f /var/lib/neptune-tools-provisioned ] && command -v apt-get >/dev/null 2>&1; then
         echo "First boot: provisioning agent tools..."
         apt-get update -qq
         apt-get install -y -qq sudo curl ca-certificates gnupg
@@ -148,13 +148,13 @@
           > /etc/apt/sources.list.d/nodesource.list
         apt-get update -qq
         apt-get install -y -qq nodejs
-        touch /var/lib/lucifer-tools-provisioned
+        touch /var/lib/neptune-tools-provisioned
       fi
 
-      if command -v sudo >/dev/null 2>&1 && [ ! -f /etc/sudoers.d/lucifer ]; then
+      if command -v sudo >/dev/null 2>&1 && [ ! -f /etc/sudoers.d/neptune ]; then
         mkdir -p /etc/sudoers.d
-        echo "$TARGET_USER ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/lucifer
-        chmod 0440 /etc/sudoers.d/lucifer
+        echo "$TARGET_USER ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/neptune
+        chmod 0440 /etc/sudoers.d/neptune
       fi
 
       # uv (Python manager) — not in Ubuntu repos, retry-safe outside the sentinel
@@ -179,7 +179,7 @@
       fi
 
       if command -v setpriv >/dev/null 2>&1; then
-        exec setpriv --reuid="$LUCIFER_UID" --regid="$LUCIFER_GID" --init-groups "$@"
+        exec setpriv --reuid="$NEPTUNE_UID" --regid="$NEPTUNE_GID" --init-groups "$@"
       elif command -v su >/dev/null 2>&1; then
         exec su -s /bin/sh "$TARGET_USER" -c 'exec "$0" "$@"' -- "$@"
       else
@@ -190,7 +190,7 @@
 
     # Identity hash — only recreate container when structural config changes.
     # Package and entrypoint use stable symlinks (current-package, current-entrypoint)
-    # so they can update without recreation. Env vars go through $LUCIFER_HOME/.env.
+    # so they can update without recreation. Env vars go through $NEPTUNE_HOME/.env.
     containerIdentity = builtins.hashString "sha256" (builtins.toJSON {
       schema = 4; # bump when identity inputs change (4: Node 18→22 via NodeSource)
       image = cfg.container.image;
@@ -200,7 +200,7 @@
 
     identityFile = "${cfg.stateDir}/.container-identity";
 
-    # Default: /var/lib/lucifer/workspace → /data/workspace.
+    # Default: /var/lib/neptune/workspace → /data/workspace.
     # Custom paths outside stateDir pass through unchanged (user must add extraVolumes).
     containerWorkDir =
       if lib.hasPrefix "${cfg.stateDir}/" cfg.workingDirectory
@@ -208,26 +208,26 @@
       else cfg.workingDirectory;
 
   in {
-    options.services.lucifer-agent = with lib; {
-      enable = mkEnableOption "Lucifer Agent gateway service";
+    options.services.neptune-agent = with lib; {
+      enable = mkEnableOption "Neptune Agent gateway service";
 
       # ── Package ──────────────────────────────────────────────────────────
       package = mkOption {
         type = types.package;
-        default = lucifer-agent;
-        description = "The lucifer-agent package to use.";
+        default = neptune-agent;
+        description = "The neptune-agent package to use.";
       };
 
       # ── Service identity ─────────────────────────────────────────────────
       user = mkOption {
         type = types.str;
-        default = "lucifer";
+        default = "neptune";
         description = "System user running the gateway.";
       };
 
       group = mkOption {
         type = types.str;
-        default = "lucifer";
+        default = "neptune";
         description = "System group running the gateway.";
       };
 
@@ -240,8 +240,8 @@
       # ── Directories ──────────────────────────────────────────────────────
       stateDir = mkOption {
         type = types.str;
-        default = "/var/lib/lucifer";
-        description = "State directory. Contains .lucifer/ subdir (LUCIFER_HOME).";
+        default = "/var/lib/neptune";
+        description = "State directory. Contains .neptune/ subdir (NEPTUNE_HOME).";
       };
 
       workingDirectory = mkOption {
@@ -265,7 +265,7 @@
         type = deepConfigType;
         default = { };
         description = ''
-          Declarative Lucifer config (attrset). Deep-merged across module
+          Declarative Neptune config (attrset). Deep-merged across module
           definitions and rendered as config.yaml.
         '';
         example = literalExpression ''
@@ -284,8 +284,8 @@
         default = [ ];
         description = ''
           Paths to environment files containing secrets (API keys, tokens).
-          Contents are merged into $LUCIFER_HOME/.env at activation time.
-          Lucifer reads this file on every startup via load_lucifer_dotenv().
+          Contents are merged into $NEPTUNE_HOME/.env at activation time.
+          Neptune reads this file on every startup via load_neptune_dotenv().
         '';
       };
 
@@ -293,7 +293,7 @@
         type = types.attrsOf types.str;
         default = { };
         description = ''
-          Non-secret environment variables. Merged into $LUCIFER_HOME/.env
+          Non-secret environment variables. Merged into $NEPTUNE_HOME/.env
           at activation time. Do NOT put secrets here — use environmentFiles.
         '';
       };
@@ -368,7 +368,7 @@
               default = null;
               description = ''
                 Authentication method. Set to "oauth" for OAuth 2.1 PKCE flow
-                (remote MCP servers). Tokens are stored in $LUCIFER_HOME/mcp-tokens/.
+                (remote MCP servers). Tokens are stored in $NEPTUNE_HOME/mcp-tokens/.
               '';
             };
 
@@ -461,7 +461,7 @@
       extraArgs = mkOption {
         type = types.listOf types.str;
         default = [ ];
-        description = "Extra command-line arguments for `lucifer gateway`.";
+        description = "Extra command-line arguments for `neptune gateway`.";
       };
 
       extraPackages = mkOption {
@@ -471,7 +471,7 @@
           Extra packages available to the agent — terminal commands, skills,
           cron jobs, and the service process all see them.
 
-          Implemented via the lucifer user's per-user profile
+          Implemented via the neptune user's per-user profile
           (`/etc/profiles/per-user/${cfg.user}/bin`), which NixOS includes
           in PATH for login shells.  The packages are also added to the
           systemd service PATH for direct process access.
@@ -482,16 +482,16 @@
         type = types.listOf types.package;
         default = [ ];
         description = ''
-          Directory-based plugin packages to symlink into the lucifer plugins
+          Directory-based plugin packages to symlink into the neptune plugins
           directory. Each package should contain a plugin.yaml and __init__.py
-          at its root. Lucifer discovers these automatically on startup.
+          at its root. Neptune discovers these automatically on startup.
         '';
         example = literalExpression ''
           [
             (pkgs.fetchFromGitHub {
               owner = "stephenschoettler";
-              repo = "lucifer-lcm";
-              name = "lucifer-lcm";
+              repo = "neptune-lcm";
+              name = "neptune-lcm";
               rev = "v0.7.0";
               hash = "sha256-...";
             })
@@ -505,17 +505,17 @@
         description = ''
           Python packages to add to PYTHONPATH for entry-point plugin discovery.
           These are pip-packaged plugins that register via the
-          lucifer_agent.plugins entry-point group. Each package must be built
-          with the same Python interpreter as lucifer (python312).
+          neptune_agent.plugins entry-point group. Each package must be built
+          with the same Python interpreter as neptune (python312).
         '';
         example = literalExpression ''
           [
             (pkgs.python312Packages.buildPythonPackage {
-              pname = "rtk-lucifer";
+              pname = "rtk-neptune";
               version = "1.0.0";
               src = pkgs.fetchFromGitHub {
                 owner = "ogallotti";
-                repo = "rtk-lucifer";
+                repo = "rtk-neptune";
                 rev = "main";
                 hash = "sha256-...";
               };
@@ -532,7 +532,7 @@
           the sealed Python venv. These are resolved by uv alongside core
           dependencies — no PYTHONPATH patching or collision risk.
 
-          Use this for optional extras already declared in lucifer-agent's
+          Use this for optional extras already declared in neptune-agent's
           pyproject.toml (e.g. "hindsight", "honcho", "voice").
           Use extraPythonPackages for external packages not in pyproject.toml.
         '';
@@ -555,8 +555,8 @@
         type = types.bool;
         default = false;
         description = ''
-          Add the lucifer CLI to environment.systemPackages and export
-          LUCIFER_HOME system-wide (via environment.variables) so interactive
+          Add the neptune CLI to environment.systemPackages and export
+          NEPTUNE_HOME system-wide (via environment.variables) so interactive
           shells share state with the gateway service.
         '';
       };
@@ -594,8 +594,8 @@
           type = types.listOf types.str;
           default = [ ];
           description = ''
-            Interactive users who get a ~/.lucifer symlink to the service
-            stateDir. These users are automatically added to the lucifer group.
+            Interactive users who get a ~/.neptune symlink to the service
+            stateDir. These users are automatically added to the neptune group.
           '';
           example = [ "sidbin" ];
         };
@@ -606,7 +606,7 @@
 
       # ── Merge MCP servers into settings ────────────────────────────────
       (lib.mkIf (cfg.mcpServers != { }) {
-        services.lucifer-agent.settings.mcp_servers = lib.mapAttrs (_name: srv:
+        services.neptune-agent.settings.mcp_servers = lib.mapAttrs (_name: srv:
           # Stdio transport
           lib.optionalAttrs (srv.command != null) { inherit (srv) command args; }
           // lib.optionalAttrs (srv.env != { }) { inherit (srv) env; }
@@ -649,12 +649,12 @@
       })
 
       # ── Host CLI ──────────────────────────────────────────────────────
-      # Add the lucifer CLI to system PATH and export LUCIFER_HOME system-wide
+      # Add the neptune CLI to system PATH and export NEPTUNE_HOME system-wide
       # so interactive shells share state (sessions, skills, cron) with the
-      # gateway service instead of creating a separate ~/.lucifer/.
+      # gateway service instead of creating a separate ~/.neptune/.
       (lib.mkIf cfg.addToSystemPackages {
         environment.systemPackages = [ effectivePackage ];
-        environment.variables.LUCIFER_HOME = "${cfg.stateDir}/.lucifer";
+        environment.variables.NEPTUNE_HOME = "${cfg.stateDir}/.neptune";
       })
 
       # ── Host user group membership ─────────────────────────────────────
@@ -670,7 +670,7 @@
           names = map lib.getName cfg.extraPlugins;
         in [{
           assertion = (lib.length names) == (lib.length (lib.unique names));
-          message = "services.lucifer-agent.extraPlugins: duplicate plugin names detected: ${toString names}. If using fetchFromGitHub, set name = \"plugin-name\" to disambiguate.";
+          message = "services.neptune-agent.extraPlugins: duplicate plugin names detected: ${toString names}. If using fetchFromGitHub, set name = \"plugin-name\" to disambiguate.";
         }];
       }
 
@@ -680,13 +680,13 @@
           names = map lib.getName cfg.extraPlugins;
         in [{
           assertion = (lib.length names) == (lib.length (lib.unique names));
-          message = "services.lucifer-agent.extraPlugins: duplicate plugin names detected: ${toString names}. If using fetchFromGitHub, set name = \"plugin-name\" to disambiguate.";
+          message = "services.neptune-agent.extraPlugins: duplicate plugin names detected: ${toString names}. If using fetchFromGitHub, set name = \"plugin-name\" to disambiguate.";
         }];
       }
 
       # ── Warnings ──────────────────────────────────────────────────────
       # ── Per-user profile for extraPackages ───────────────────────────
-      # Wire extraPackages into the lucifer user's per-user profile so the
+      # Wire extraPackages into the neptune user's per-user profile so the
       # login-shell snapshot (which rebuilds PATH from NixOS profiles) sees
       # them.  The systemd service PATH also includes them for direct access.
       (lib.mkIf (cfg.extraPackages != []) {
@@ -699,10 +699,10 @@
       (lib.mkIf (cfg.container.enable && !cfg.addToSystemPackages && cfg.container.hostUsers != []) {
         warnings = [
           ''
-            services.lucifer-agent: container.enable is true and container.hostUsers
-            is set, but addToSystemPackages is false. Without a host-installed lucifer
+            services.neptune-agent: container.enable is true and container.hostUsers
+            is set, but addToSystemPackages is false. Without a host-installed neptune
             binary, container routing will not work for interactive users.
-            Set addToSystemPackages = true or ensure lucifer is on PATH.
+            Set addToSystemPackages = true or ensure neptune is on PATH.
           ''
         ];
       })
@@ -711,12 +711,12 @@
       {
         systemd.tmpfiles.rules = [
           "d ${cfg.stateDir}                2770 ${cfg.user} ${cfg.group} - -"
-          "d ${cfg.stateDir}/.lucifer        2770 ${cfg.user} ${cfg.group} - -"
-          "d ${cfg.stateDir}/.lucifer/cron   2770 ${cfg.user} ${cfg.group} - -"
-          "d ${cfg.stateDir}/.lucifer/sessions 2770 ${cfg.user} ${cfg.group} - -"
-          "d ${cfg.stateDir}/.lucifer/logs   2770 ${cfg.user} ${cfg.group} - -"
-          "d ${cfg.stateDir}/.lucifer/memories 2770 ${cfg.user} ${cfg.group} - -"
-          "d ${cfg.stateDir}/.lucifer/plugins 2770 ${cfg.user} ${cfg.group} - -"
+          "d ${cfg.stateDir}/.neptune        2770 ${cfg.user} ${cfg.group} - -"
+          "d ${cfg.stateDir}/.neptune/cron   2770 ${cfg.user} ${cfg.group} - -"
+          "d ${cfg.stateDir}/.neptune/sessions 2770 ${cfg.user} ${cfg.group} - -"
+          "d ${cfg.stateDir}/.neptune/logs   2770 ${cfg.user} ${cfg.group} - -"
+          "d ${cfg.stateDir}/.neptune/memories 2770 ${cfg.user} ${cfg.group} - -"
+          "d ${cfg.stateDir}/.neptune/plugins 2770 ${cfg.user} ${cfg.group} - -"
           "d ${cfg.stateDir}/home           0750 ${cfg.user} ${cfg.group} - -"
           "d ${cfg.workingDirectory}         2770 ${cfg.user} ${cfg.group} - -"
         ];
@@ -724,26 +724,26 @@
 
       # ── Activation: link config + auth + documents ────────────────────
       {
-        system.activationScripts."lucifer-agent-setup" = lib.stringAfter ([ "users" ] ++ lib.optional (config.system.activationScripts ? setupSecrets) "setupSecrets") ''
+        system.activationScripts."neptune-agent-setup" = lib.stringAfter ([ "users" ] ++ lib.optional (config.system.activationScripts ? setupSecrets) "setupSecrets") ''
           # Ensure directories exist (activation runs before tmpfiles)
-          mkdir -p ${cfg.stateDir}/.lucifer
+          mkdir -p ${cfg.stateDir}/.neptune
           mkdir -p ${cfg.stateDir}/home
           mkdir -p ${cfg.workingDirectory}
-          chown ${cfg.user}:${cfg.group} ${cfg.stateDir} ${cfg.stateDir}/.lucifer ${cfg.stateDir}/home ${cfg.workingDirectory}
-          chmod 2770 ${cfg.stateDir} ${cfg.stateDir}/.lucifer ${cfg.workingDirectory}
+          chown ${cfg.user}:${cfg.group} ${cfg.stateDir} ${cfg.stateDir}/.neptune ${cfg.stateDir}/home ${cfg.workingDirectory}
+          chmod 2770 ${cfg.stateDir} ${cfg.stateDir}/.neptune ${cfg.workingDirectory}
           chmod 0750 ${cfg.stateDir}/home
 
           # Create subdirs, set setgid + group-writable, migrate existing files.
           # Nix-managed .env/.managed stay 0640/0644; config.yaml uses
           # configYamlMode (0660 under addToSystemPackages, else 0640).
-          find ${cfg.stateDir}/.lucifer -maxdepth 1 \
+          find ${cfg.stateDir}/.neptune -maxdepth 1 \
             \( -name "*.db" -o -name "*.db-wal" -o -name "*.db-shm" -o -name "SOUL.md" \) \
             -exec chmod g+rw {} + 2>/dev/null || true
           for _subdir in cron sessions logs memories plugins; do
-            mkdir -p "${cfg.stateDir}/.lucifer/$_subdir"
-            chown ${cfg.user}:${cfg.group} "${cfg.stateDir}/.lucifer/$_subdir"
-            chmod 2770 "${cfg.stateDir}/.lucifer/$_subdir"
-            find "${cfg.stateDir}/.lucifer/$_subdir" -type f \
+            mkdir -p "${cfg.stateDir}/.neptune/$_subdir"
+            chown ${cfg.user}:${cfg.group} "${cfg.stateDir}/.neptune/$_subdir"
+            chmod 2770 "${cfg.stateDir}/.neptune/$_subdir"
+            find "${cfg.stateDir}/.neptune/$_subdir" -type f \
               -exec chmod g+rw {} + 2>/dev/null || true
           done
 
@@ -751,65 +751,65 @@
           # Preserves user-added keys (skills, streaming, etc.); Nix keys win.
           # If configFile is user-provided (not generated), overwrite instead of merge.
           # Mode is configYamlMode (0660 under addToSystemPackages so interactive
-          # lucifer-group users can save settings via the CLI/TUI, else 0640).
+          # neptune-group users can save settings via the CLI/TUI, else 0640).
           ${if cfg.configFile != null then ''
-            install -o ${cfg.user} -g ${cfg.group} -m ${configYamlMode} -D ${configFile} ${cfg.stateDir}/.lucifer/config.yaml
+            install -o ${cfg.user} -g ${cfg.group} -m ${configYamlMode} -D ${configFile} ${cfg.stateDir}/.neptune/config.yaml
           '' else ''
-            ${configMergeScript} ${generatedConfigFile} ${cfg.stateDir}/.lucifer/config.yaml
-            chown ${cfg.user}:${cfg.group} ${cfg.stateDir}/.lucifer/config.yaml
-            chmod ${configYamlMode} ${cfg.stateDir}/.lucifer/config.yaml
+            ${configMergeScript} ${generatedConfigFile} ${cfg.stateDir}/.neptune/config.yaml
+            chown ${cfg.user}:${cfg.group} ${cfg.stateDir}/.neptune/config.yaml
+            chmod ${configYamlMode} ${cfg.stateDir}/.neptune/config.yaml
           ''}
 
           # Managed mode marker (so interactive shells also detect NixOS management)
-          touch ${cfg.stateDir}/.lucifer/.managed
-          chown ${cfg.user}:${cfg.group} ${cfg.stateDir}/.lucifer/.managed
-          chmod 0644 ${cfg.stateDir}/.lucifer/.managed
+          touch ${cfg.stateDir}/.neptune/.managed
+          chown ${cfg.user}:${cfg.group} ${cfg.stateDir}/.neptune/.managed
+          chmod 0644 ${cfg.stateDir}/.neptune/.managed
 
           # Container mode metadata — tells the host CLI to exec into the
           # container instead of running locally. Removed when container mode
           # is disabled so the host CLI falls back to native execution.
           ${if cfg.container.enable then ''
-            cat > ${cfg.stateDir}/.lucifer/.container-mode <<'LUCIFER_CONTAINER_MODE_EOF'
+            cat > ${cfg.stateDir}/.neptune/.container-mode <<'NEPTUNE_CONTAINER_MODE_EOF'
     # Written by NixOS activation script. Do not edit manually.
     backend=${cfg.container.backend}
     container_name=${containerName}
     exec_user=${cfg.user}
-    lucifer_bin=${containerDataDir}/current-package/bin/lucifer
-    LUCIFER_CONTAINER_MODE_EOF
-            chown ${cfg.user}:${cfg.group} ${cfg.stateDir}/.lucifer/.container-mode
-            chmod 0644 ${cfg.stateDir}/.lucifer/.container-mode
+    neptune_bin=${containerDataDir}/current-package/bin/neptune
+    NEPTUNE_CONTAINER_MODE_EOF
+            chown ${cfg.user}:${cfg.group} ${cfg.stateDir}/.neptune/.container-mode
+            chmod 0644 ${cfg.stateDir}/.neptune/.container-mode
           '' else ''
-            rm -f ${cfg.stateDir}/.lucifer/.container-mode
+            rm -f ${cfg.stateDir}/.neptune/.container-mode
 
             # Remove symlink bridge for hostUsers
             ${lib.concatStringsSep "\n" (map (user:
               let
                 userHome = config.users.users.${user}.home;
-                symlinkPath = "${userHome}/.lucifer";
+                symlinkPath = "${userHome}/.neptune";
               in ''
-                if [ -L "${symlinkPath}" ] && [ "$(readlink "${symlinkPath}")" = "${cfg.stateDir}/.lucifer" ]; then
+                if [ -L "${symlinkPath}" ] && [ "$(readlink "${symlinkPath}")" = "${cfg.stateDir}/.neptune" ]; then
                   rm -f "${symlinkPath}"
-                  echo "lucifer-agent: removed symlink ${symlinkPath}"
+                  echo "neptune-agent: removed symlink ${symlinkPath}"
                 fi
               '') cfg.container.hostUsers)}
           ''}
 
           # ── Symlink bridge for interactive users ───────────────────────
-          # Create ~/.lucifer -> stateDir/.lucifer for each hostUser so the
+          # Create ~/.neptune -> stateDir/.neptune for each hostUser so the
           # host CLI shares state with the container service.
           # Only runs when container mode is enabled.
           ${lib.optionalString cfg.container.enable
             (lib.concatStringsSep "\n" (map (user:
               let
                 userHome = config.users.users.${user}.home;
-                symlinkPath = "${userHome}/.lucifer";
-                target = "${cfg.stateDir}/.lucifer";
+                symlinkPath = "${userHome}/.neptune";
+                target = "${cfg.stateDir}/.neptune";
               in ''
                 if [ -d "${symlinkPath}" ] && [ ! -L "${symlinkPath}" ]; then
                   # Real directory — back it up, then create symlink.
                   # (ln -sfn cannot atomically replace a directory.)
                   _backup="${symlinkPath}.bak.$(date +%s)"
-                  echo "lucifer-agent: backing up existing ${symlinkPath} to $_backup"
+                  echo "neptune-agent: backing up existing ${symlinkPath} to $_backup"
                   mv "${symlinkPath}" "$_backup"
                 fi
                 # For everything else (existing symlink, doesn't exist, etc.)
@@ -821,23 +821,23 @@
           # Seed auth file if provided
           ${lib.optionalString (cfg.authFile != null) ''
             ${if cfg.authFileForceOverwrite then ''
-              install -o ${cfg.user} -g ${cfg.group} -m 0600 ${cfg.authFile} ${cfg.stateDir}/.lucifer/auth.json
+              install -o ${cfg.user} -g ${cfg.group} -m 0600 ${cfg.authFile} ${cfg.stateDir}/.neptune/auth.json
             '' else ''
-              if [ ! -f ${cfg.stateDir}/.lucifer/auth.json ]; then
-                install -o ${cfg.user} -g ${cfg.group} -m 0600 ${cfg.authFile} ${cfg.stateDir}/.lucifer/auth.json
+              if [ ! -f ${cfg.stateDir}/.neptune/auth.json ]; then
+                install -o ${cfg.user} -g ${cfg.group} -m 0600 ${cfg.authFile} ${cfg.stateDir}/.neptune/auth.json
               fi
             ''}
           ''}
 
           # Seed .env from Nix-declared environment + environmentFiles.
-          # Lucifer reads $LUCIFER_HOME/.env at startup via load_lucifer_dotenv(),
+          # Neptune reads $NEPTUNE_HOME/.env at startup via load_neptune_dotenv(),
           # so this is the single source of truth for both native and container mode.
           ${lib.optionalString (cfg.environment != {} || cfg.environmentFiles != []) ''
-            ENV_FILE="${cfg.stateDir}/.lucifer/.env"
+            ENV_FILE="${cfg.stateDir}/.neptune/.env"
             install -o ${cfg.user} -g ${cfg.group} -m 0640 /dev/null "$ENV_FILE"
-            cat > "$ENV_FILE" <<'LUCIFER_NIX_ENV_EOF'
+            cat > "$ENV_FILE" <<'NEPTUNE_NIX_ENV_EOF'
     ${envFileContent}
-    LUCIFER_NIX_ENV_EOF
+    NEPTUNE_NIX_ENV_EOF
             ${lib.concatStringsSep "\n" (map (f: ''
               if [ -f "${f}" ]; then
                 echo "" >> "$ENV_FILE"
@@ -853,7 +853,7 @@
 
         # ── Declarative plugins ─────────────────────────────────────────
         # Remove stale managed symlinks (plugins removed from config)
-        find ${cfg.stateDir}/.lucifer/plugins -maxdepth 1 -type l -name 'nix-managed-*' -delete 2>/dev/null || true
+        find ${cfg.stateDir}/.neptune/plugins -maxdepth 1 -type l -name 'nix-managed-*' -delete 2>/dev/null || true
 
         ${lib.concatStringsSep "\n" (map (plugin:
           let
@@ -863,8 +863,8 @@
               echo "ERROR: extraPlugins entry '${plugin}' has no plugin.yaml" >&2
               exit 1
             fi
-            ln -sfn ${plugin} ${cfg.stateDir}/.lucifer/plugins/nix-managed-${name}
-            chown -h ${cfg.user}:${cfg.group} ${cfg.stateDir}/.lucifer/plugins/nix-managed-${name}
+            ln -sfn ${plugin} ${cfg.stateDir}/.neptune/plugins/nix-managed-${name}
+            chown -h ${cfg.user}:${cfg.group} ${cfg.stateDir}/.neptune/plugins/nix-managed-${name}
           '') cfg.extraPlugins)}
         '';
       }
@@ -873,16 +873,16 @@
       # MODE A: Native systemd service (default)
       # ══════════════════════════════════════════════════════════════════
       (lib.mkIf (!cfg.container.enable) {
-        systemd.services.lucifer-agent = {
-          description = "Lucifer Agent Gateway";
+        systemd.services.neptune-agent = {
+          description = "Neptune Agent Gateway";
           wantedBy = [ "multi-user.target" ];
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
 
           environment = {
             HOME = cfg.stateDir;
-            LUCIFER_HOME = "${cfg.stateDir}/.lucifer";
-            LUCIFER_MANAGED = "true";
+            NEPTUNE_HOME = "${cfg.stateDir}/.neptune";
+            NEPTUNE_MANAGED = "true";
             MESSAGING_CWD = cfg.workingDirectory;
           };
 
@@ -892,11 +892,11 @@
             WorkingDirectory = cfg.workingDirectory;
 
             # cfg.environment and cfg.environmentFiles are written to
-            # $LUCIFER_HOME/.env by the activation script. load_lucifer_dotenv()
+            # $NEPTUNE_HOME/.env by the activation script. load_neptune_dotenv()
             # reads them at Python startup — no systemd EnvironmentFile needed.
 
             ExecStart = lib.concatStringsSep " " ([
-              "${effectivePackage}/bin/lucifer"
+              "${effectivePackage}/bin/neptune"
               "gateway"
             ] ++ cfg.extraArgs);
 
@@ -904,7 +904,7 @@
             RestartSec = cfg.restartSec;
 
             # Shared-state: files created by the gateway should be group-writable
-            # so interactive users in the lucifer group can read/write them.
+            # so interactive users in the neptune group can read/write them.
             UMask = "0007";
 
             # Hardening
@@ -934,8 +934,8 @@
         # Ensure the container runtime is available
         virtualisation.docker.enable = lib.mkDefault (cfg.container.backend == "docker");
 
-        systemd.services.lucifer-agent = {
-          description = "Lucifer Agent Gateway (container)";
+        systemd.services.neptune-agent = {
+          description = "Neptune Agent Gateway (container)";
           wantedBy = [ "multi-user.target" ];
           after = [ "network-online.target" ]
             ++ lib.optional (cfg.container.backend == "docker") "docker.service";
@@ -963,8 +963,8 @@
 
             if [ "$NEED_CREATE" = "true" ]; then
               # Resolve numeric UID/GID — passed to entrypoint for in-container user setup
-              LUCIFER_UID=$(${pkgs.coreutils}/bin/id -u ${cfg.user})
-              LUCIFER_GID=$(${pkgs.coreutils}/bin/id -g ${cfg.user})
+              NEPTUNE_UID=$(${pkgs.coreutils}/bin/id -u ${cfg.user})
+              NEPTUNE_GID=$(${pkgs.coreutils}/bin/id -g ${cfg.user})
 
               echo "Creating container..."
               ${containerBin} create \
@@ -975,15 +975,15 @@
                 --volume ${cfg.stateDir}:${containerDataDir} \
                 --volume ${cfg.stateDir}/home:${containerHomeDir} \
                 ${lib.concatStringsSep " " (map (v: "--volume ${v}") cfg.container.extraVolumes)} \
-                --env LUCIFER_UID="$LUCIFER_UID" \
-                --env LUCIFER_GID="$LUCIFER_GID" \
-                --env LUCIFER_HOME=${containerDataDir}/.lucifer \
-                --env LUCIFER_MANAGED=true \
+                --env NEPTUNE_UID="$NEPTUNE_UID" \
+                --env NEPTUNE_GID="$NEPTUNE_GID" \
+                --env NEPTUNE_HOME=${containerDataDir}/.neptune \
+                --env NEPTUNE_MANAGED=true \
                 --env HOME=${containerHomeDir} \
                 --env MESSAGING_CWD=${containerWorkDir} \
                 ${lib.concatStringsSep " " cfg.container.extraOptions} \
                 ${cfg.container.image} \
-                ${containerDataDir}/current-package/bin/lucifer gateway run --replace ${lib.concatStringsSep " " cfg.extraArgs}
+                ${containerDataDir}/current-package/bin/neptune gateway run --replace ${lib.concatStringsSep " " cfg.extraArgs}
 
               echo "${containerIdentity}" > ${identityFile}
             fi

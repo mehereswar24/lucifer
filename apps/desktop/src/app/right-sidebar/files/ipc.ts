@@ -1,10 +1,10 @@
 import ignore from 'ignore'
 
-import type { LuciferReadDirEntry, LuciferReadDirResult } from '@/global'
+import type { NeptuneReadDirEntry, NeptuneReadDirResult } from '@/global'
 import { desktopFsCacheKey, desktopGitRoot, readDesktopDir, readDesktopFileDataUrl } from '@/lib/desktop-fs'
 import { ALWAYS_EXCLUDED } from '@/lib/excluded-paths'
 
-export type ProjectTreeEntry = LuciferReadDirEntry
+export type ProjectTreeEntry = NeptuneReadDirEntry
 
 interface GitignoreRule {
   base: string
@@ -105,7 +105,7 @@ async function gitignoreFor(dir: string) {
   return cached
 }
 
-function ignoredBy(rules: GitignoreRule[], entry: LuciferReadDirEntry) {
+function ignoredBy(rules: GitignoreRule[], entry: NeptuneReadDirEntry) {
   return rules.some(rule => {
     const rel = relativeTo(rule.base, entry.path)
 
@@ -117,7 +117,7 @@ function ignoredBy(rules: GitignoreRule[], entry: LuciferReadDirEntry) {
   })
 }
 
-async function filterIgnored(entries: LuciferReadDirEntry[], rootPath: string, dirPath: string) {
+async function filterIgnored(entries: NeptuneReadDirEntry[], rootPath: string, dirPath: string) {
   const root = await gitRootFor(rootPath)
 
   if (!root) {
@@ -131,8 +131,8 @@ async function filterIgnored(entries: LuciferReadDirEntry[], rootPath: string, d
   return rules.length > 0 ? entries.filter(entry => !ignoredBy(rules, entry)) : entries
 }
 
-export async function readProjectDir(dirPath: string, rootPath = dirPath): Promise<LuciferReadDirResult> {
-  if (!window.luciferDesktop) {
+export async function readProjectDir(dirPath: string, rootPath = dirPath): Promise<NeptuneReadDirResult> {
+  if (!window.neptuneDesktop) {
     return { entries: [], error: 'no-bridge' }
   }
 

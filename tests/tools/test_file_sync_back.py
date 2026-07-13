@@ -100,7 +100,7 @@ class TestSyncBackNoop:
     def test_sync_back_noop_without_download_fn(self, tmp_path):
         mgr = _make_manager(tmp_path, bulk_download_fn=None)
         # Should return immediately without error
-        mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+        mgr.sync_back(neptune_home=tmp_path / ".neptune")
         # Nothing to assert beyond "no exception raised"
 
 
@@ -112,19 +112,19 @@ class TestSyncBackNoChanges:
         host_content = b'{"key": "val"}'
         _write_file(host_file, host_content)
 
-        remote_path = "/root/.lucifer/cred.json"
+        remote_path = "/root/.neptune/cred.json"
         mapping = [(str(host_file), remote_path)]
 
         # Remote tar contains the same content as was pushed
         download_fn = _make_download_fn({
-            "root/.lucifer/cred.json": host_content,
+            "root/.neptune/cred.json": host_content,
         })
 
         mgr = _make_manager(tmp_path, file_mapping=mapping, bulk_download_fn=download_fn)
         # Simulate that we already pushed this file with this hash
         mgr._pushed_hashes[remote_path] = _sha256_bytes(host_content)
 
-        mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+        mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         # Host file should be unchanged (same content, same bytes)
         assert host_file.read_bytes() == host_content
@@ -138,18 +138,18 @@ class TestSyncBackAppliesChanged:
         original_content = b"print('v1')"
         _write_file(host_file, original_content)
 
-        remote_path = "/root/.lucifer/skill.py"
+        remote_path = "/root/.neptune/skill.py"
         mapping = [(str(host_file), remote_path)]
 
         remote_content = b"print('v2 - edited on remote')"
         download_fn = _make_download_fn({
-            "root/.lucifer/skill.py": remote_content,
+            "root/.neptune/skill.py": remote_content,
         })
 
         mgr = _make_manager(tmp_path, file_mapping=mapping, bulk_download_fn=download_fn)
         mgr._pushed_hashes[remote_path] = _sha256_bytes(original_content)
 
-        mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+        mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         assert host_file.read_bytes() == remote_content
 
@@ -161,18 +161,18 @@ class TestSyncBackNewRemoteFile:
         # Existing mapping gives _infer_host_path a prefix to work with
         existing_host = tmp_path / "host" / "skills" / "existing.py"
         _write_file(existing_host, b"existing")
-        mapping = [(str(existing_host), "/root/.lucifer/skills/existing.py")]
+        mapping = [(str(existing_host), "/root/.neptune/skills/existing.py")]
 
         # Remote has a NEW file in the same directory that was never pushed
         new_remote_content = b"# brand new skill created on remote"
         download_fn = _make_download_fn({
-            "root/.lucifer/skills/new_skill.py": new_remote_content,
+            "root/.neptune/skills/new_skill.py": new_remote_content,
         })
 
         mgr = _make_manager(tmp_path, file_mapping=mapping, bulk_download_fn=download_fn)
         # No entry in _pushed_hashes for the new file
 
-        mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+        mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         # The new file should have been inferred and written to the host
         expected_host_path = tmp_path / "host" / "skills" / "new_skill.py"
@@ -188,7 +188,7 @@ class TestSyncBackConflict:
         original_content = b'{"v": 1}'
         _write_file(host_file, original_content)
 
-        remote_path = "/root/.lucifer/config.json"
+        remote_path = "/root/.neptune/config.json"
         mapping = [(str(host_file), remote_path)]
 
         # Host was modified after push
@@ -197,14 +197,14 @@ class TestSyncBackConflict:
         # Remote was also modified
         remote_content = b'{"v": 3, "remote-edit": true}'
         download_fn = _make_download_fn({
-            "root/.lucifer/config.json": remote_content,
+            "root/.neptune/config.json": remote_content,
         })
 
         mgr = _make_manager(tmp_path, file_mapping=mapping, bulk_download_fn=download_fn)
         mgr._pushed_hashes[remote_path] = _sha256_bytes(original_content)
 
         with caplog.at_level(logging.WARNING, logger="tools.environments.file_sync"):
-            mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+            mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         # Conflict warning was logged
         assert any("conflict" in r.message.lower() for r in caplog.records)
@@ -229,7 +229,7 @@ class TestSyncBackRetries:
             _make_tar({}, dest)
 
         mgr = _make_manager(tmp_path, bulk_download_fn=flaky_download)
-        mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+        mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         assert call_count == 3
         # Sleep called twice (between attempt 1->2 and 2->3)
@@ -246,7 +246,7 @@ class TestSyncBackRetries:
 
         with caplog.at_level(logging.WARNING, logger="tools.environments.file_sync"):
             # Should NOT raise -- failures are logged, not propagated
-            mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+            mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         # All retries were attempted
         assert mock_sleep.call_count == _SYNC_BACK_MAX_RETRIES - 1
@@ -262,7 +262,7 @@ class TestPushedHashesPopulated:
         host_file = tmp_path / "data.txt"
         host_file.write_bytes(b"hello world")
 
-        remote_path = "/root/.lucifer/data.txt"
+        remote_path = "/root/.neptune/data.txt"
         mapping = [(str(host_file), remote_path)]
 
         mgr = FileSyncManager(
@@ -280,7 +280,7 @@ class TestPushedHashesPopulated:
         host_file = tmp_path / "deleteme.txt"
         host_file.write_bytes(b"to be deleted")
 
-        remote_path = "/root/.lucifer/deleteme.txt"
+        remote_path = "/root/.neptune/deleteme.txt"
         mapping = [(str(host_file), remote_path)]
         current_mapping = list(mapping)
 
@@ -312,7 +312,7 @@ class TestSyncBackFileLock:
         download_fn = _make_download_fn({})
         mgr = _make_manager(tmp_path, bulk_download_fn=download_fn)
 
-        mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+        mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         # flock should have been called at least twice: LOCK_EX to acquire, LOCK_UN to release
         assert mock_flock.call_count >= 2
@@ -329,7 +329,7 @@ class TestSyncBackFileLock:
 
         with patch("tools.environments.file_sync.fcntl", None):
             # Should not raise — locking is skipped
-            mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+            mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
 
 class TestInferHostPath:
@@ -339,26 +339,26 @@ class TestInferHostPath:
         """Remote path in unmapped directory should return None."""
         host_file = tmp_path / "host" / "skills" / "a.py"
         _write_file(host_file, b"content")
-        mapping = [(str(host_file), "/root/.lucifer/skills/a.py")]
+        mapping = [(str(host_file), "/root/.neptune/skills/a.py")]
 
         mgr = _make_manager(tmp_path, file_mapping=mapping)
         result = mgr._infer_host_path(
-            "/root/.lucifer/cache/new.json",
+            "/root/.neptune/cache/new.json",
             file_mapping=mapping,
         )
         assert result is None
 
     def test_infer_partial_prefix_no_false_match(self, tmp_path):
-        """A partial prefix like /root/.lucifer/sk should NOT match /root/.lucifer/skills/."""
+        """A partial prefix like /root/.neptune/sk should NOT match /root/.neptune/skills/."""
         host_file = tmp_path / "host" / "skills" / "a.py"
         _write_file(host_file, b"content")
-        mapping = [(str(host_file), "/root/.lucifer/skills/a.py")]
+        mapping = [(str(host_file), "/root/.neptune/skills/a.py")]
 
         mgr = _make_manager(tmp_path, file_mapping=mapping)
-        # /root/.lucifer/skillsXtra/b.py shares prefix "skills" but the
-        # directory is different — should not match /root/.lucifer/skills/
+        # /root/.neptune/skillsXtra/b.py shares prefix "skills" but the
+        # directory is different — should not match /root/.neptune/skills/
         result = mgr._infer_host_path(
-            "/root/.lucifer/skillsXtra/b.py",
+            "/root/.neptune/skillsXtra/b.py",
             file_mapping=mapping,
         )
         assert result is None
@@ -367,11 +367,11 @@ class TestInferHostPath:
         """A file in a mapped directory should be correctly inferred."""
         host_file = tmp_path / "host" / "skills" / "a.py"
         _write_file(host_file, b"content")
-        mapping = [(str(host_file), "/root/.lucifer/skills/a.py")]
+        mapping = [(str(host_file), "/root/.neptune/skills/a.py")]
 
         mgr = _make_manager(tmp_path, file_mapping=mapping)
         result = mgr._infer_host_path(
-            "/root/.lucifer/skills/b.py",
+            "/root/.neptune/skills/b.py",
             file_mapping=mapping,
         )
         expected = str(tmp_path / "host" / "skills" / "b.py")
@@ -392,7 +392,7 @@ class TestSyncBackSIGINT:
         with patch("tools.environments.file_sync.signal.getsignal",
                     side_effect=original_getsignal) as mock_get, \
              patch("tools.environments.file_sync.signal.signal") as mock_set:
-            mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+            mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         # signal.getsignal was called to save the original handler
         assert mock_get.called
@@ -416,7 +416,7 @@ class TestSyncBackSIGINT:
             exc = []
             def run():
                 try:
-                    mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+                    mgr.sync_back(neptune_home=tmp_path / ".neptune")
                 except Exception as e:
                     exc.append(e)
 
@@ -437,19 +437,19 @@ class TestSyncBackSizeCap:
         # Build a download_fn that writes a small tar, but patch the cap
         # so the test doesn't need to produce a 2 GiB file.
         skill_host = _write_file(tmp_path / "host_skill.md", b"original")
-        files = {"root/.lucifer/skill.md": b"remote_version"}
+        files = {"root/.neptune/skill.md": b"remote_version"}
         download_fn = _make_download_fn(files)
 
         mgr = _make_manager(
             tmp_path,
-            file_mapping=[(skill_host, "/root/.lucifer/skill.md")],
+            file_mapping=[(skill_host, "/root/.neptune/skill.md")],
             bulk_download_fn=download_fn,
         )
 
         # Cap at 1 byte so any non-empty tar exceeds it
         with caplog.at_level(logging.WARNING, logger="tools.environments.file_sync"):
             with patch("tools.environments.file_sync._SYNC_BACK_MAX_BYTES", 1):
-                mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+                mgr.sync_back(neptune_home=tmp_path / ".neptune")
 
         # Host file should be untouched because extraction was skipped
         assert Path(skill_host).read_bytes() == b"original"
@@ -459,15 +459,15 @@ class TestSyncBackSizeCap:
     def test_sync_back_applies_when_under_cap(self, tmp_path):
         """A tar under the cap should extract normally (sanity check)."""
         host_file = _write_file(tmp_path / "host_skill.md", b"original")
-        files = {"root/.lucifer/skill.md": b"remote_version"}
+        files = {"root/.neptune/skill.md": b"remote_version"}
         download_fn = _make_download_fn(files)
 
         mgr = _make_manager(
             tmp_path,
-            file_mapping=[(host_file, "/root/.lucifer/skill.md")],
+            file_mapping=[(host_file, "/root/.neptune/skill.md")],
             bulk_download_fn=download_fn,
         )
 
         # Default cap (2 GiB) is far above our tiny tar; extraction should proceed
-        mgr.sync_back(lucifer_home=tmp_path / ".lucifer")
+        mgr.sync_back(neptune_home=tmp_path / ".neptune")
         assert Path(host_file).read_bytes() == b"remote_version"

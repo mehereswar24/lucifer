@@ -4,35 +4,35 @@
 # Differences from docker-compose.yml:
 #   - Removes `network_mode: host` (not supported on Docker Desktop for Windows)
 #   - Uses explicit port mappings instead
-#   - Uses Windows-style volume path for ~/.lucifer
+#   - Uses Windows-style volume path for ~/.neptune
 #
 # Usage:
 #   docker compose -f docker-compose.windows.yml up -d
 #
 services:
   gateway:
-    image: nousresearch/lucifer-agent:latest
-    container_name: lucifer
+    image: nousresearch/neptune-agent:latest
+    container_name: neptune
     restart: unless-stopped
     volumes:
-      - ${USERPROFILE}/.lucifer:/opt/data
+      - ${USERPROFILE}/.neptune:/opt/data
     environment:
-      - LUCIFER_UID=10000
-      - LUCIFER_GID=10000
+      - NEPTUNE_UID=10000
+      - NEPTUNE_GID=10000
     command: ["gateway", "run"]
 
   dashboard:
-    image: nousresearch/lucifer-agent:latest
-    container_name: lucifer-dashboard
+    image: nousresearch/neptune-agent:latest
+    container_name: neptune-dashboard
     restart: unless-stopped
     depends_on:
       - gateway
     volumes:
-      - ${USERPROFILE}/.lucifer:/opt/data
+      - ${USERPROFILE}/.neptune:/opt/data
     environment:
-      - LUCIFER_UID=10000
-      - LUCIFER_GID=10000
-      - LUCIFER_DASHBOARD_HOST=0.0.0.0
+      - NEPTUNE_UID=10000
+      - NEPTUNE_GID=10000
+      - NEPTUNE_DASHBOARD_HOST=0.0.0.0
     ports:
       - "127.0.0.1:9119:9119"
     command: ["dashboard", "--host", "0.0.0.0", "--port", "9119", "--no-open", "--insecure"]
