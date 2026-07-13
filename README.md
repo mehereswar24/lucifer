@@ -8,6 +8,8 @@ Neptune is an advanced, terminal-first AI agent framework and multi-platform aut
 - **Terminal UI (TUI):** A rich, interactive terminal user interface for monitoring the agent, managing tasks, and debugging workflows.
 - **Web Dashboard:** A local web-based dashboard (port 5191) to configure your models, manage sessions, and view agent transcripts.
 - **Tool Sandbox:** Connect the agent to your local files, shell commands, web browsers, and code execution environments.
+- **Conversational AI:** Experience fluid voice and text conversations with your assistant.
+- **Image Generation:** Easily generate and preview images using built-in agent capabilities.
 - **Extensible:** Easily build custom skills and plugins using Python or Node.js.
 
 ## Getting Started
