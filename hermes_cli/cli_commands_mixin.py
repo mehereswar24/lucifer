@@ -857,6 +857,24 @@ class CLICommandsMixin:
         # /sessions <id_or_title> behaves the same as /resume <id_or_title>.
         self._handle_resume_command(f"/resume {arg}")
 
+    def _handle_spotify_command(self, cmd_original: str) -> None:
+        """Handle /spotify — Search and play songs on Spotify via the desktop client URI scheme."""
+        from cli import _cprint, _ACCENT
+        import urllib.parse
+        import webbrowser
+        
+        # Remove the leading '/spotify'
+        parts = cmd_original.split(None, 1)
+        song = parts[1].strip() if len(parts) > 1 else ""
+        
+        if not song:
+            _cprint("Usage: /spotify <song name>", style="yellow")
+            return
+            
+        _cprint(f"[{_ACCENT}]Opening Spotify to search for:[/{_ACCENT}] {song}...")
+        query = urllib.parse.quote(song)
+        webbrowser.open(f"spotify:search:{query}")
+
     def _handle_branch_command(self, cmd_original: str) -> None:
         """Handle /branch [name] — fork the current session into a new independent copy.
 
