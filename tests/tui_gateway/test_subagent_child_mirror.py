@@ -20,12 +20,12 @@ def server():
     with patch.dict(
         "sys.modules",
         {
-            "hermes_constants": MagicMock(
-                get_hermes_home=MagicMock(return_value="/tmp/hermes_test_child_mirror")
+            "lucifer_constants": MagicMock(
+                get_lucifer_home=MagicMock(return_value="/tmp/lucifer_test_child_mirror")
             ),
-            "hermes_cli.env_loader": MagicMock(),
-            "hermes_cli.banner": MagicMock(),
-            "hermes_state": MagicMock(),
+            "lucifer_cli.env_loader": MagicMock(),
+            "lucifer_cli.banner": MagicMock(),
+            "lucifer_state": MagicMock(),
         },
     ):
         import importlib

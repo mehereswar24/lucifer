@@ -1,4 +1,4 @@
-import type { StarmapNode } from '@/types/hermes'
+import type { StarmapNode } from '@/types/lucifer'
 
 import type { GraphParams, Rgb, RingParams, Shape } from './types'
 

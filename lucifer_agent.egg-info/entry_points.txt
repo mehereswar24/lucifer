@@ -1,0 +1,4 @@
+[console_scripts]
+lucifer = lucifer_cli.main:main
+lucifer-acp = acp_adapter.entry:main
+lucifer-agent = run_agent:main

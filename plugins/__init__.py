@@ -1,1 +1,1 @@
-# Hermes plugins package
+# Lucifer plugins package

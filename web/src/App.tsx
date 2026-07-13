@@ -356,7 +356,7 @@ function buildRoutes(
   return routes;
 }
 
-const SIDEBAR_COLLAPSED_KEY = "hermes-sidebar-collapsed";
+const SIDEBAR_COLLAPSED_KEY = "lucifer-sidebar-collapsed";
 
 export default function App() {
   const { t } = useI18n();
@@ -701,7 +701,7 @@ export default function App() {
 
               {sidebarNav.pluginItems.length > 0 && (
                 <div
-                  aria-labelledby="hermes-sidebar-plugin-nav-heading"
+                  aria-labelledby="lucifer-sidebar-plugin-nav-heading"
                   className="flex flex-col border-t border-current/10 pb-2 mt-2"
                   role="group"
                 >
@@ -712,7 +712,7 @@ export default function App() {
                       isDesktopCollapsed ? "justify-center" : "justify-between"
                     )}
                     title={t.app.pluginNavSection}
-                    id="hermes-sidebar-plugin-nav-heading"
+                    id="lucifer-sidebar-plugin-nav-heading"
                   >
                     {isDesktopCollapsed ? (
                       <Puzzle className="h-4 w-4 shrink-0" />
@@ -938,7 +938,7 @@ function SidebarSystemActions({
   const navigate = useNavigate();
   const { activeAction, isBusy, isRunning, pendingAction, runAction } =
     useSystemActions();
-  const canUpdateLucifer = status?.can_update_hermes === true;
+  const canUpdateLucifer = status?.can_update_lucifer === true;
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
   const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
   const [updateConfirmInfo, setUpdateConfirmInfo] =
@@ -972,12 +972,12 @@ function SidebarSystemActions({
     if (updateConfirmInfo?.behind && updateConfirmInfo.behind > 0) {
       const cmd = updateConfirmInfo.update_command;
       const n = updateConfirmInfo.behind;
-      return `This will run 'hermes update' (${cmd}) and pull ${n} new commit${n === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`;
+      return `This will run 'lucifer update' (${cmd}) and pull ${n} new commit${n === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`;
     }
-    const cmd = updateConfirmInfo?.update_command ?? "hermes update";
+    const cmd = updateConfirmInfo?.update_command ?? "lucifer update";
     return (
       t.status.updateLuciferConfirmMessage ??
-      `This will run 'hermes update' (${cmd}) and restart the gateway when it finishes.`
+      `This will run 'lucifer update' (${cmd}) and restart the gateway when it finishes.`
     );
   }, [t.status.updateLuciferConfirmMessage, updateConfirmInfo]);
 

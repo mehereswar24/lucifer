@@ -1,7 +1,7 @@
-import { getGlobalModelOptions, type HermesGateway, type ModelOptionsResponse } from '@/hermes'
+import { getGlobalModelOptions, type LuciferGateway, type ModelOptionsResponse } from '@/lucifer'
 
 interface ModelOptionsRequest {
-  gateway?: HermesGateway
+  gateway?: LuciferGateway
   refresh?: boolean
   sessionId?: null | string
 }
