@@ -25,7 +25,7 @@ import "@xterm/xterm/css/xterm.css";
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Typography } from "@nous-research/ui/ui/components/typography/index";
 import { cn } from "@/lib/utils";
-import { PanelRight, RotateCcw, X, Plus } from "lucide-react";
+import { PanelRight, RotateCcw, X, Plus, Mic, Square, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
@@ -110,6 +110,147 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+
+  const [isDictating, setIsDictating] = useState(false);
+  const [isProcessingDictation, setIsProcessingDictation] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const silenceStartRef = useRef<number | null>(null);
+  const isSpeakingRef = useRef<boolean>(false);
+
+  const startDictation = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      mediaRecorderRef.current = mediaRecorder;
+      chunksRef.current = [];
+
+      // Set up AudioContext for VAD
+      const audioCtx = new AudioContext();
+      audioContextRef.current = audioCtx;
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.2;
+      source.connect(analyser);
+      analyserRef.current = analyser;
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+
+      mediaRecorder.start(200); // collect 200ms chunks
+
+      const detectVoiceActivity = () => {
+        if (!analyserRef.current) return;
+        const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
+        analyserRef.current.getByteFrequencyData(dataArray);
+        
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          sum += dataArray[i];
+        }
+        const average = sum / dataArray.length;
+        
+        // Threshold for voice detection (adjust as needed, usually 10-20)
+        const THRESHOLD = 15;
+
+        if (average > THRESHOLD) {
+          // Voice detected
+          if (!isSpeakingRef.current) {
+            isSpeakingRef.current = true;
+            // INTERRUPT: if user starts speaking, send Ctrl+C to terminal to cancel any ongoing AI generation
+            if (wsRef.current?.readyState === WebSocket.OPEN) {
+              wsRef.current.send("\x03"); // Ctrl+C
+            }
+          }
+          silenceStartRef.current = null;
+        } else {
+          // Silence detected
+          if (isSpeakingRef.current) {
+            if (silenceStartRef.current === null) {
+              silenceStartRef.current = performance.now();
+            } else if (performance.now() - silenceStartRef.current > 1500) {
+              // 1.5 seconds of silence -> flush the audio
+              isSpeakingRef.current = false;
+              flushAudio();
+            }
+          }
+        }
+        
+        animationFrameRef.current = requestAnimationFrame(detectVoiceActivity);
+      };
+
+      detectVoiceActivity();
+      setIsDictating(true);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const flushAudio = async () => {
+    if (chunksRef.current.length === 0) return;
+    setIsProcessingDictation(true);
+    
+    // Create blob from current chunks
+    const audioBlob = new Blob(chunksRef.current, { type: 'audio/webm' });
+    // Reset chunks immediately to continue listening
+    chunksRef.current = [];
+    
+    try {
+      const formData = new FormData();
+      formData.append("audio", audioBlob, "input.webm");
+
+      const response = await fetch("http://localhost:5192/api/voice", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (response.ok) {
+        const userText = response.headers.get("X-Transcription");
+        const aiText = response.headers.get("X-Response");
+        
+        if (userText && aiText) {
+           // Print to terminal visually without sending to the TUI backend
+           termRef.current?.writeln("\r\n\x1b[1;32m[Voice] You:\x1b[0m " + userText);
+           termRef.current?.writeln("\r\n\x1b[1;36m[Voice] AI:\x1b[0m " + aiText + "\r\n");
+           
+           // Play Audio
+           const blob = await response.blob();
+           const audioUrl = URL.createObjectURL(blob);
+           const audio = new Audio(audioUrl);
+           
+           // Keep isSpeakingRef true while audio plays to prevent accidental VAD interruption
+           const previousState = isSpeakingRef.current;
+           isSpeakingRef.current = true;
+           audio.onended = () => {
+             isSpeakingRef.current = previousState;
+           };
+           audio.play();
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsProcessingDictation(false);
+    }
+  };
+
+  const stopDictation = () => {
+    if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    if (audioContextRef.current) audioContextRef.current.close();
+    
+    if (mediaRecorderRef.current && isDictating) {
+      mediaRecorderRef.current.stop();
+      mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+      setIsDictating(false);
+      setIsProcessingDictation(false);
+    }
+  };
+
   // Exposed to the main metrics-sync effect so it can refit the terminal
   // the moment `isActive` flips back to true (display:none → display:flex
   // collapses the host's box, so ResizeObserver never fires on return).
@@ -1058,6 +1199,27 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
           )}
 
           {/* Copy button removed as requested */}
+
+          {/* Floating Voice Dictation Button */}
+          <Button
+            onClick={isProcessingDictation ? undefined : (isDictating ? stopDictation : startDictation)}
+            disabled={isProcessingDictation}
+            className={cn(
+              "absolute z-10",
+              "bottom-4 right-4 sm:bottom-6 sm:right-6",
+              "rounded-full w-14 h-14 shadow-lg p-0 flex items-center justify-center",
+              isDictating ? "bg-red-500 hover:bg-red-600 animate-pulse text-white" : "bg-primary text-primary-foreground hover:bg-primary/90"
+            )}
+            title="Dictate message"
+          >
+            {isProcessingDictation ? (
+              <Loader2 className="h-6 w-6 animate-spin" />
+            ) : isDictating ? (
+              <Square className="h-6 w-6" />
+            ) : (
+              <Mic className="h-6 w-6" />
+            )}
+          </Button>
         </div>
 
 

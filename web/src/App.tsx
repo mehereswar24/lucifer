@@ -36,6 +36,7 @@ import {
   KeyRound,
   Menu,
   MessageSquare,
+  Mic,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -94,6 +95,7 @@ import WebhooksPage from "@/pages/WebhooksPage";
 import SystemPage from "@/pages/SystemPage";
 import ChatPage from "@/pages/ChatPage";
 import ImageGeneratorPage from "@/pages/ImageGeneratorPage";
+import ConversationalAIPage from "@/pages/ConversationalAIPage";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 import { useI18n } from "@/i18n";
@@ -137,6 +139,7 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/": RootRedirect,
   "/sessions": SessionsPage,
   "/image-generator": ImageGeneratorPage,
+  "/conversational-ai": ConversationalAIPage,
   "/files": FilesPage,
   "/analytics": AnalyticsPage,
   "/models": ModelsPage,
@@ -171,6 +174,7 @@ const ADMIN_PATHS = new Set([
 
 const BUILTIN_NAV_REST: NavItem[] = [
   { path: "/image-generator", label: "Image Generator", icon: ImageIcon },
+  { path: "/conversational-ai", label: "Conversational AI", icon: Mic },
   {
     path: "/sessions",
     labelKey: "sessions",
@@ -216,6 +220,7 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   FolderOpen,
   KeyRound,
   MessageSquare,
+  Mic,
   Package,
   Settings,
   Puzzle,

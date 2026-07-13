@@ -1718,6 +1718,8 @@ def _ensure_tui_workspace(tui_dir: Path) -> None:
 
 
 def _make_tui_argv(tui_dir: Path, tui_dev: bool) -> tuple[list[str], Path]:
+    import time
+    print(f"[{time.time():.2f}] Entering _make_tui_argv", file=sys.stderr)
     """TUI: --dev → tsx src; else node dist (HERMES_TUI_DIR prebuilt or esbuild)."""
     _ensure_tui_node()
 
@@ -1779,6 +1781,7 @@ def _make_tui_argv(tui_dir: Path, tui_dev: bool) -> tuple[list[str], Path]:
         termux_need_rebuild = _tui_need_rebuild(tui_dir)
 
     skip_install_for_fresh_termux_bundle = True
+    print(f"[{time.time():.2f}] Checking skip_install", file=sys.stderr)
     if (
         not skip_install_for_fresh_termux_bundle
         and _tui_need_npm_install(tui_dir)
@@ -1882,6 +1885,7 @@ def _make_tui_argv(tui_dir: Path, tui_dev: bool) -> tuple[list[str], Path]:
             sys.exit(1)
 
     node = _node_bin("node")
+    print(f"[{time.time():.2f}] Returning node dist/entry.js", file=sys.stderr)
     return [node, "--expose-gc", str(tui_dir / "dist" / "entry.js")], tui_dir
 
 
