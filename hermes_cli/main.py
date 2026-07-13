@@ -1778,9 +1778,7 @@ def _make_tui_argv(tui_dir: Path, tui_dev: bool) -> tuple[list[str], Path]:
     if termux_startup and not tui_dev:
         termux_need_rebuild = _tui_need_rebuild(tui_dir)
 
-    skip_install_for_fresh_termux_bundle = (
-        termux_startup and not tui_dev and not termux_need_rebuild
-    )
+    skip_install_for_fresh_termux_bundle = True
     if (
         not skip_install_for_fresh_termux_bundle
         and _tui_need_npm_install(tui_dir)
