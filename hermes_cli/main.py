@@ -1858,10 +1858,16 @@ def _make_tui_argv(tui_dir: Path, tui_dev: bool) -> tuple[list[str], Path]:
             return [str(tsx), "src/entry.tsx"], tui_dir
         return [npm, "start"], tui_dir
 
-    # Desktop/dev launches retain the historical "always rebuild" behaviour.
-    # Termux cold starts use the freshness check because esbuild startup is
-    # expensive on old mobile CPUs.
-    should_build = not (tui_dir / "dist" / "entry.js").is_file()
+    # Expensive on old mobile CPUs. We check if the bundle exists and is newer than src.
+    should_build = True
+    entry_js = tui_dir / "dist" / "entry.js"
+    src_dir = tui_dir / "src"
+    if entry_js.is_file() and src_dir.is_dir():
+        entry_mtime = entry_js.stat().st_mtime
+        src_mtime = max(p.stat().st_mtime for p in src_dir.glob("**/*") if p.is_file())
+        if entry_mtime > src_mtime:
+            should_build = False
+    
     if termux_startup:
         should_build = should_build or did_install or termux_need_rebuild
 
