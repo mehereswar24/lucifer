@@ -1860,9 +1860,9 @@ def _make_tui_argv(tui_dir: Path, tui_dev: bool) -> tuple[list[str], Path]:
     # Desktop/dev launches retain the historical "always rebuild" behaviour.
     # Termux cold starts use the freshness check because esbuild startup is
     # expensive on old mobile CPUs.
-    should_build = True
+    should_build = not (tui_dir / "dist" / "entry.js").is_file()
     if termux_startup:
-        should_build = did_install or termux_need_rebuild
+        should_build = should_build or did_install or termux_need_rebuild
 
     if should_build:
         print("\r\nLoading TUI... (Building bundle)\r\n", flush=True)
